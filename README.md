@@ -6,7 +6,7 @@
 
 | 游戏 | 目录 | 当前阶段 |
 |---|---|---|
-| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | 首版设计基线；[14 份设计文档](games/time-survival/docs/README.md)，示例皮肤见 12 |
+| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.3 多英雄设计基线；[15 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器与逐页界面设计，示例皮肤见 12 |
 
 ## 目录约定
 

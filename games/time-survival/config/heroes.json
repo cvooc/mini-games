@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "hero_bound_weapons": [
+    "W09",
+    "W11",
+    "W12",
+    "W13",
+    "W14",
+    "W15",
+    "W16",
+    "W17"
+  ],
+  "heroes": [
+    {
+      "id": "C01",
+      "enabled": true,
+      "default_owned": true,
+      "qualification_achievement": null,
+      "hire_cost": 0,
+      "starting_weapon": "W01",
+      "weapon_pool": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W10"
+      ],
+      "passive_pool": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08"
+      ],
+      "exclusive_cards": [],
+      "skins": {
+        "W10": "SKIN_W10_B"
+      }
+    },
+    {
+      "id": "C02",
+      "enabled": true,
+      "default_owned": false,
+      "qualification_achievement": "A04",
+      "hire_cost": 150,
+      "starting_weapon": "W03",
+      "weapon_pool": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W10"
+      ],
+      "passive_pool": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08"
+      ],
+      "exclusive_cards": [],
+      "skins": {
+        "W10": "SKIN_W10_B"
+      }
+    },
+    {
+      "id": "C03",
+      "enabled": true,
+      "default_owned": false,
+      "qualification_achievement": "A09",
+      "hire_cost": 300,
+      "starting_weapon": "W05",
+      "weapon_pool": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W10"
+      ],
+      "passive_pool": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08"
+      ],
+      "exclusive_cards": [],
+      "skins": {
+        "W10": "SKIN_W10_B"
+      }
+    },
+    {
+      "id": "C04",
+      "enabled": true,
+      "default_owned": false,
+      "qualification_achievement": "A10",
+      "hire_cost": 500,
+      "starting_weapon": "W06",
+      "weapon_pool": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W10"
+      ],
+      "passive_pool": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08"
+      ],
+      "exclusive_cards": [],
+      "skins": {
+        "W10": "SKIN_W10_B"
+      }
+    },
+    {
+      "id": "C05",
+      "enabled": true,
+      "default_owned": false,
+      "qualification_achievement": "A21",
+      "hire_cost": 200,
+      "starting_weapon": "W09",
+      "weapon_pool": [
+        "W09"
+      ],
+      "passive_pool": [],
+      "exclusive_cards": [
+        "SI01",
+        "SI02",
+        "SI03",
+        "SI04"
+      ],
+      "skins": {}
+    },
+    {
+      "id": "C06",
+      "enabled": true,
+      "default_owned": false,
+      "qualification_achievement": "A23",
+      "hire_cost": 350,
+      "starting_weapon": "W10",
+      "weapon_pool": [
+        "W10",
+        "W11",
+        "W12",
+        "W13",
+        "W14",
+        "W15",
+        "W16",
+        "W17"
+      ],
+      "passive_pool": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08"
+      ],
+      "exclusive_cards": [],
+      "skins": {
+        "W10": "SKIN_W10_A"
+      }
+    }
+  ]
+}
