@@ -6,7 +6,7 @@
 
 | 游戏 | 目录 | 当前阶段 |
 |---|---|---|
-| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.4.0 多英雄、素材与平台调研基线；[17 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、素材清单与 AI 提示词、三平台上架规范，并附独立占位素材；示例皮肤见 12 |
+| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.4.1 文档治理修订基线；[17 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、素材清单与 AI 提示词、三平台上架规范，并附独立占位素材；示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
 
 ## 目录约定
 
@@ -15,3 +15,4 @@
 - **入口清楚**：每个游戏目录有 `README.md`，说明游戏定位、当前状态和进入方式；根目录 README 只做索引。
 - **隔离优先**：游戏之间不直接引用对方的私有文件。以后若出现跨游戏共享的代码或资源，再单独设公共目录并约定依赖方式。
 - **新增游戏**：创建 `games/<游戏标识>/README.md`，然后在本文的「游戏」表中加一行。
+- **先读游戏级 AGENTS.md**：每款进入实现或维护的游戏在游戏目录提供 `AGENTS.md`，记录该游戏的文档架构、权威归属、设计铁律、版本纪律、开发与校验规范；动手前先读它。
