@@ -6,7 +6,7 @@
 
 | 游戏 | 目录 | 当前阶段 |
 |---|---|---|
-| 《守夜灯》（暂定名） | [`games/shouyedeng/`](games/shouyedeng/README.md) | 首版设计基线；[12 篇设计文档](games/shouyedeng/docs/README.md) |
+| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | 首版设计基线；[14 份设计文档](games/time-survival/docs/README.md)，示例皮肤见 12 |
 
 ## 目录约定
 
