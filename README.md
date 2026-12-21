@@ -6,7 +6,7 @@
 
 | 游戏 | 目录 | 当前阶段 |
 |---|---|---|
-| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.5.0 广告盈利设计基线；[18 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、素材清单与 AI 提示词、三平台上架规范、盈利设计与广告变现，并附独立占位素材；示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
+| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.6.0 开发硬规范基线；[19 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、素材清单与 AI 提示词、三平台上架规范、盈利设计与广告变现、95 条必须解耦的开发设计规范，并附独立占位素材；示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
 
 ## 目录约定
 
