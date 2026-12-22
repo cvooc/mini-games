@@ -6,7 +6,7 @@
 
 | 游戏 | 目录 | 当前阶段 |
 |---|---|---|
-| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.8.0 程序化音频基线；[21 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、图像素材清单与 AI 提示词、三平台上架规范、盈利设计与广告变现、95 条必须解耦的开发设计规范、开发框架选型（原生 TypeScript + Canvas2D + 薄适配层）、程序化音频设计（全部代码实时合成、`src/audio/` 单目录、零音频文件），并附 362 个独立占位图像；示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
+| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.8.1 素材总纲与中文占位基线；[21 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、页头图片总纲与 362 张图像素材清单及 AI 提示词、三平台上架规范、盈利设计与广告变现、95 条必须解耦的开发设计规范、开发框架选型（原生 TypeScript + Canvas2D + 薄适配层）、程序化音频设计（全部代码实时合成、`src/audio/` 单目录、零音频文件），并附 362 个中文占位图像；示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
 
 ## 目录约定
 

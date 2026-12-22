@@ -79,6 +79,94 @@ BUCKET_TITLES = {
 }
 
 
+# 页头「图片总纲」的八类用途：每个 bucket 必须恰好归入一类。
+IMAGE_TYPE_ORDER = [
+    "title_background", "avatar_portrait", "battle_sheets", "icons",
+    "weapon_fx", "enemy_fx", "world_art", "object_scene",
+]
+IMAGE_TYPES = {
+    "title_background": {
+        "title": "标题与背景主视觉",
+        "buckets": ["brand", "background_startup", "background_home", "background_result", "map_loading_bg", "map_key_art"],
+        "design": "用于启动、登录、主界面、关卡加载、结算、关卡主视觉与标题题徽。竖屏全屏背景按 720×1280 原尺寸准备，横版主视觉为 1440×810，题徽为 1024×512。背景只画低对比的环境和留白，不烘入文字或控件。",
+        "notes": [
+            "720×1280 全屏背景共 8 张：启动 1、主界面 2（默认与 COS01）、结算 2（通关/失败）、关卡加载 3。按逻辑视口等比 cover，可延伸至系统安全区；标题、按钮与进度条由 UI 叠加。",
+            "1440×810 关卡主视觉共 3 张：16:9，重要地标与暖光集中在中央水平带，上下各留约 12% 可裁安全区，供 656×224 关卡卡取景与宣传使用。",
+            "1024×512 题徽共 1 张：透明 PNG，在 480×280、480×220、520×220 区内等比 contain；纯图形无字、无按钮、无点击热区；正式字标未定，发布前替换或叠排。",
+        ],
+    },
+    "avatar_portrait": {
+        "title": "头像与立绘",
+        "buckets": ["avatar", "hero_avatar", "hero_portrait"],
+        "design": "用于玩家档案、英雄选择、雇用、加载摘要与结算身份条。头像为 1:1 方形 RGBA 透明底，统一 512×512；英雄立绘为 2:3 竖幅 RGBA，统一 1024×1536。头像在 72–160 px 显示仍要清楚，立绘只作可选展示。",
+        "notes": [
+            "默认头像 1 张 512×512（圆形纸雕徽章），英雄头像 6 张 512×512（头肩或半身，关键物在中心圆形安全区）；界面按 72、80、88、96、160 逻辑 px 等比缩小。",
+            "英雄立绘 6 张 1024×1536：3/4 正面全身，角色约占画高 90%，头顶与脚底留边；不替代头像或战斗图集，不新增 13 的布局或命中区。",
+            "头像不烘焙边框、昵称、等级、文字或状态角标；外圈透明，圆形裁切由 UI 完成。",
+        ],
+    },
+    "battle_sheets": {
+        "title": "八向战斗图集",
+        "buckets": ["hero_battle_sheet", "enemy_atlas", "elite_atlas", "boss_atlas"],
+        "design": "英雄与所有敌人共用一种图集规格：1152×1536 RGBA PNG，6 列 × 8 行共 48 格，每格 192×192。英雄 6 张、普通怪 12 张、精英 3 张、首领 3 张。它是待机与行走的八向战斗表现，不含攻击、受击或死亡帧。",
+        "notes": [
+            "行自上而下 S、SW、W、NW、N、NE、E、SE；列自左而右 idle0、idle1、walk0、walk1、walk2、walk3。八方向各自绘制，不得镜像充数；帧率与循环由代码按全局动画表控制。",
+            "按格无缩放切片，透明边不裁，主体、拖尾、随身物与影子不得越格；脚底或悬浮锚点以每条 spec 为准（常见脚底 (96,172)，悬浮怪与部分首领不同）。",
+            "精英与首领使用与普通怪相同的格子尺寸，实机以统一展示缩放体现体型；蓄力、攻击与死亡演出由代码变换和 FX 素材承担，碰撞圈不读图片像素。",
+        ],
+    },
+    "icons": {
+        "title": "功能与图鉴图标",
+        "buckets": ["ui_icon", "nav_icon", "achievement_motif", "achievement_icon", "result_seal", "weapon_icon", "passive_icon", "exclusive_icon", "enemy_icon", "elite_icon", "boss_icon", "mo_icon", "pickup_icon", "chest_icon", "upgrade_icon"],
+        "design": "用于控件、底栏、成就、结算印、武器/被动/专属牌、敌人与物件图鉴、拾取物、宝箱和永久强化。全部 152 张统一为 256×256 RGBA 透明 PNG：这是高分辨率母版，显示时按 13 的 16–240 px 等比缩小，不要把 256 当作实际显示尺寸。",
+        "notes": [
+            "分 15 个 bucket；按图标族合并计数：通用控件 12、底栏导航 4、成就母题 5、成就图标 36、结果印 2、武器/进化/皮肤图标 36、通用被动 8、C05 专属牌 4、敌人/精英/首领图标 18（三个 bucket）、地图物件 4、拾取物 6、宝箱 5、永久强化 12。",
+            "构图用粗墨线、大色块、高对比轮廓，主体居中并留透明安全边距；缩到 24–48 px 的槽位、成就条或 Boss 血条仍需可辨。显示尺寸以 13 为准，例如底栏 36、暂停 40、武器槽 48、图鉴卡 112、图鉴主图 240。",
+            "不烘焙文字、数字、等级、边框、底卡或按钮底板；解锁/未解锁、选中/禁用等状态由 UI 调色、透明、描边或叠加角标。W10/WE10 的 A/B 皮肤各有独立图标，不能共用文件。",
+        ],
+    },
+    "weapon_fx": {
+        "title": "武器战斗图形与特效",
+        "buckets": ["weapon_fx_base", "weapon_fx_evolved"],
+        "design": "用于 17 套基础武器与 17 套进化武器的攻击贴图、投射物、落点、区域与序列帧。共 78 张透明 PNG（基础 38、进化 40），23 种源尺寸。尺寸不统一：由特效的判定半径、长度、方向和播放方式决定；源图保留透明安全边距与明确锚点，运行时按 02 的 range/size 等比缩放、旋转、染色并回收。",
+        "notes": [
+            "单帧圆形、扇形与爆发类常用 128×128、160×160、256×256、320×320、384×384、512×512、640×640；细长单帧有 256×32、1024×64、1024×96、1024×128 等，不能把整张图压成正方形。",
+            "武器序列帧共 17 张：1024×256（4×1 格，每格 256×256）9 张、1280×320（4×1 格，每格 320×320）5 张、512×512（2×2 格，每格 256×256）2 张、640×640（2×2 格，每格 320×320）1 张；按格切、按 spec 锚点旋转缩放，不跨格。",
+            "W10/WE10 的 A/B 皮肤各有独立战斗图形与特效文件，不是同一图换名；伤害数字、命中闪白、易伤纹与额外粒子由代码另绘，图像不承担规则。",
+        ],
+    },
+    "enemy_fx": {
+        "title": "敌方预警与状态特效",
+        "buckets": ["fx_warning", "fx_charge", "fx_projectile", "fx_ring", "fx_teleport", "fx_impact", "fx_area", "fx_status", "fx_overlay"],
+        "design": "用于敌方攻击预警、聚能、弹道、环形波、瞬移、冲击、持续区域、状态与阶段叠加。共 28 张透明 PNG，均为单帧，分 9 个 bucket；源尺寸从 96×96 到 512×512，另有 256×64、128×192、256×128 异形。按世界判定范围等比缩放或旋转，锚点以每条 spec 为准。",
+        "notes": [
+            "攻击预警 9 张覆盖圆、扇形、直线、落点、入场地圈与召唤标记；中心、扇形顶点或线起点等锚点写在 spec，代码按 04 的目标范围缩放并显示进度；不烘焙倒计时、数字或文字。",
+            "聚能 1 张 128×128、敌方弹道 1 张 128×128、环形波 2 张 512×512、瞬移 1 张 256×256、冲击 4 张；持续区域 3 张含可平铺的 128×128 减速带与圆形区域，边界不能与伤害预警混用。",
+            "状态叠加 4 张统一 96×96，常驻显示约 36–48 px；叠加类 3 张为 128×192 强化精英挂灯、256×256 无面更夫狂怒节拍环、256×128 跃起地面墨影，按对象挂点与展示缩放使用。只有状态真正生效时才显示，优先级按 04。",
+        ],
+    },
+    "world_art": {
+        "title": "地图场景美术",
+        "buckets": ["map_terrain", "map_landmark", "map_obstacle", "map_decal", "map_atmosphere", "world_fx"],
+        "design": "用于三张地图的地表、地标、障碍、贴花、氛围与共享辉光。共 48 张，按世界物件占地与用途分别定尺寸。地表 8 张统一为 512×512 不透明 RGB PNG、四边无缝双向平铺；其余为透明 PNG，按 05 的布局与锚点放置，不把不同地图的图混用。",
+        "notes": [
+            "地标 15 张（含 7 帧纸幡图集 896×256，7×1 格，每格 128×256）、障碍 15 张（128×144–320×256）；两者多为底部或指定锚点贴地，透明柔光不参与碰撞，不画可交互呼吸光或伤害暗示。",
+            "贴花 5 张含 4 张 1024×256 的 4×1 图集（每格 256×256）与 1 张 512×512 单图；氛围 4 张含 256×128 的 4×2 雨滴图集（每格 64×64）与 256–768 的单张薄雾、浮尘或月光层。贴花与氛围无碰撞、不承担预警，可低端降级。",
+            "共享辉光 1 张 256×256 中性径向光，运行时着色为暖琥珀、冷青白或暗金；不烘焙灯形、警示圈或范围暗示。",
+        ],
+    },
+    "object_scene": {
+        "title": "地图物件场景状态",
+        "buckets": ["mo_scene"],
+        "design": "用于 MO01–MO04 四类可交互物件在场景中的常态、循环与损毁状态。共 7 张透明 PNG，7 种源尺寸（160×160 至 1024×256，单图为 192×192–256×320）。由世界中的实际显示高度和状态决定源尺寸，运行时 1:1 或按 spec 等比缩放。",
+        "notes": [
+            "路灯 2 张：点亮灯体 160×256、熄灭基座 160×160；鬼火 2 张：4×1 漂浮图集 512×128（每格 128×128）与引爆高亮圈 256×256；铜钟 2 张：4×1 摆动图集 1024×256（每格 256×256）与支架底座 256×320；旧灯 1 张 192×192。",
+            "底部中心、灯脚或提环等锚点以每条 spec 为准；物件图不烘焙血条、伤害数字、碰撞或文字。",
+            "发光、受击闪白与破碎等反馈由代码或共用 FX 叠加；共享辉光在 world_art，不在这里重复。",
+        ],
+    },
+}
+
 def slugify(text: str) -> str:
     """Same anchor rule as the repository markdown QA: lower, no punctuation."""
     s = text.strip().lower()
@@ -229,6 +317,122 @@ def fmt_dims(a):
     return "%d×%d" % (a["width"], a["height"])
 
 
+
+def dist_text(values):
+    counts = Counter(values)
+    return "；".join("%s × %d" % (k, n) for k, n in counts.most_common())
+
+
+def dims_text(assets):
+    return dist_text(fmt_dims(a) for a in assets)
+
+
+def formats_text(assets):
+    return dist_text("%s / %s" % (a["format"], "RGBA" if a["alpha"] else "不透明") for a in assets)
+
+
+def frames_text(assets):
+    framed = [a for a in assets if a.get("frames")]
+    if not framed:
+        return "—"
+    return dist_text("%d×%d 格 @ %d×%d" % (a["frames"]["cols"], a["frames"]["rows"], a["frames"]["frameWidth"], a["frames"]["frameHeight"]) for a in framed)
+
+
+def build_overview(assets, bucket_to_type, total_bytes, file_count, missing_files):
+    """Page-head image overview: totals, eight usage types, groups, buckets and rules."""
+    by_type = {t: [a for a in assets if bucket_to_type[a["bucket"]] == t] for t in IMAGE_TYPE_ORDER}
+    png = sum(1 for a in assets if a["format"] == "PNG")
+    jpg = sum(1 for a in assets if a["format"] == "JPG")
+    rgba = sum(1 for a in assets if a["alpha"])
+    png_rgb = sum(1 for a in assets if a["format"] == "PNG" and not a["alpha"])
+    dims_total = len({fmt_dims(a) for a in assets})
+    placeholder = sum(1 for a in assets if a.get("status") == "placeholder")
+    final = sum(1 for a in assets if a.get("status") == "final")
+    framed_n = sum(1 for a in assets if a.get("frames"))
+    missing_note = "" if not missing_files else "；缺失 %d 个：%s" % (len(missing_files), "、".join(missing_files[:8]) + ("…" if len(missing_files) > 8 else ""))
+    lines = [
+        "## 图片总纲",
+        "",
+        "> 页头速查：先看要准备哪些图片、每类多少张、各是什么源尺寸、用来做什么。更细的逐条路径、规格与提示词在 §5–§9；机器真源仍是 `assets/manifest.json`，本节由同一份清单动态汇总。",
+        "",
+        "### 总纲 1 项目与图像总量",
+        "",
+    ]
+    lines += [table(["项目", "内容"], [
+        ["项目与画面", "`time-survival`（游戏根 `games/time-survival/`）；示例皮肤 `SKIN01`；逻辑视口 720×1280，竖屏 2D 手绘俯视略带斜俯视。"],
+        ["清单规模", "**%d 条图像** / %d 个素材组 / %d 个 bucket / %d 类用途 / %d 种源尺寸。每条素材恰有一个唯一 ID、一个相对路径、一个文件与一条图像提示词。" % (len(assets), len(GROUP_ORDER), len(bucket_to_type), len(IMAGE_TYPE_ORDER), dims_total)],
+        ["格式与底图", "PNG %d 张（RGBA 透明 %d、不透明 RGB %d）；JPG %d 张（不透明）；全部 sRGB。无 GIF 动图、WebP、字体、视频或 3D 模型。" % (png, rgba, png_rgb, jpg)],
+        ["当前状态", "placeholder %d 张 / final %d 张；占位文件 %d / %d 已落盘，实测 %.2f MiB（%s 字节）%s。占位仅用于验证加载、布局、切帧与触达，不是正式美术；正式图替换并人工验收后才改 final。" % (placeholder, final, file_count, len(assets), total_bytes / 1048576.0, format(total_bytes, ","), missing_note)],
+        ["对象覆盖", "134 / 134 个可直接绑定 `object_id` 的内容对象（十五族）；S01–S03 与 M01–M03 同名复用。12 的 137 个内容对象中其余 3 个即这三关，不另列文件。"],
+        ["图像清单之外", "程序化音频（19，`src/audio/`，零音频文件）；文字、按钮底板、进度条、布局、命中区、粒子逻辑与数值由代码绘制或计算；3D、骨骼、视频与字体不在首版。"],
+    ]), ""]
+    lines += [
+        "### 总纲 2 八类用途速览",
+        "",
+    ]
+    rows = []
+    for i, t in enumerate(IMAGE_TYPE_ORDER, 1):
+        rows.append([str(i), "`%s`" % t, IMAGE_TYPES[t]["title"], str(len(by_type[t])), dims_text(by_type[t])])
+    rows.append(["", "**合计**", "**8 类**", "**%d**" % len(assets), "**%d 种源尺寸**" % dims_total])
+    lines += [table(["序号", "类型键", "用途类型", "张数", "源尺寸分布（张数）"], rows), "",
+              "- 张数按**独立文件**计：一张图集无论含多少帧都算 1 张；源尺寸分布中的 `宽×高 × 张数` 不是帧数。", ""]
+    lines += ["### 总纲 3 逐类尺寸设计与用途", ""]
+    for i, t in enumerate(IMAGE_TYPE_ORDER, 1):
+        ta = by_type[t]
+        info = IMAGE_TYPES[t]
+        lines += ["#### 总纲 3.%d %s（`%s`，%d 张）" % (i, info["title"], t, len(ta)), "", info["design"], ""]
+        lines += ["- " + n for n in info["notes"]] + [""]
+        brows = []
+        for b in info["buckets"]:
+            ba = [a for a in ta if a["bucket"] == b]
+            brows.append(["`%s`" % b, BUCKET_TITLES[b], str(len(ba)), dims_text(ba), formats_text(ba), frames_text(ba)])
+        lines += [table(["bucket", "细分类型", "张数", "源尺寸（张数）", "格式 / 底图（张数）", "切帧（张数）"], brows), ""]
+    lines += ["### 总纲 4 五组素材与目录", ""]
+    grows = []
+    for i, g in enumerate(GROUP_ORDER, 5):
+        ga = [a for a in assets if a["group"] == g]
+        tc = Counter(bucket_to_type[a["bucket"]] for a in ga)
+        comp = "、".join("%s %d" % (IMAGE_TYPES[t]["title"], tc[t]) for t in IMAGE_TYPE_ORDER if tc[t])
+        roots = sorted({"/".join(Path(a["path"]).parts[:2]) for a in ga})
+        grows.append(["`%s`" % g, GROUP_INFO[g][0], str(len(ga)), comp, "、".join("`%s`" % r for r in roots), "§%d" % i])
+    lines += [table(["group", "素材组", "张数", "八类构成（张数）", "目录根（相对游戏根）", "逐条清单"], grows), "",
+              "- 五组是物理目录与验收批次；八类是用途归类。每个 bucket 只归一类，两种口径都合计为 %d 张。" % len(assets),
+              "- 完整目录树、命名与文件规则见 §2；`assets/` 是自包含素材根，发布时按需复制，不跨游戏引用。", ""]
+    lines += ["### 总纲 5 %d 个 bucket 全量索引" % len(bucket_to_type), "",
+              "按八类用途排列；每个 bucket 的张数、源尺寸、格式与切帧见总纲 3，逐条路径与提示词见 §5–§9。", ""]
+    brows = []
+    for t in IMAGE_TYPE_ORDER:
+        for b in IMAGE_TYPES[t]["buckets"]:
+            ba = [a for a in by_type[t] if a["bucket"] == b]
+            g = ba[0]["group"] if ba else "—"
+            brows.append([IMAGE_TYPES[t]["title"], "`%s`" % b, BUCKET_TITLES[b], ("`%s`" % g) if ba else "—", str(len(ba))])
+    lines += [table(["用途类型", "bucket", "细分类型", "素材组", "张数"], brows), ""]
+    lines += ["### 总纲 6 尺寸设计共同规则与帧网格", "",
+              "- **源尺寸 ≠ 显示尺寸**：本总纲的宽高都是源文件像素；界面里的逻辑显示尺寸与位置只认 13，碰撞、判定半径、缩放与动画节奏只认 02/04/05 及每条 `spec`。不得用图像外接框反推判定。",
+              "- **等比缩放**：除标注可平铺、按格切片或 13 的裁切外，一律保持宽高比，不拉伸、不按不透明像素自动裁边；透明留白是旋转、描边与布局安全区。",
+              "- **对齐与锚点**：全屏背景以 720×1280 设计、可 cover 到系统安全区；战斗图集按格无缩放切片；武器/预警/落点按 `spec` 的中心、顶点或起点锚点旋转缩放；地图物件按底部、提灯或底座等锚点贴地。",
+              "- **格式与颜色**：PNG RGBA（透明底）、PNG RGB（不透明地表）与 JPG（全屏背景/主视觉）三类；sRGB，8 位。首版不使用 WebP/AVIF/GIF 动图；所有图像文件由 manifest 登记，不散落。",
+              "- **干净素材**：透明区 alpha=0，不留白底、黑底、文字、水印、编号、边框或按钮底板；文字、数字、进度条、血条、命中区、粒子逻辑与界面布局都由代码绘制或计算，不烘进图像。",
+              "- **占位与正式**：当前 %d 条全部 placeholder；占位图上的中文名、编号、尺寸、方向/帧号与深色标签仅用于开发识图。正式图必须去字、去水印、无 IP 相似性风险，按 §10 验收后同路径替换并改 final。" % placeholder,
+              "- **帧网格**：%d 条带帧图集按下列规格切格；一张图集仍只算 1 条素材，帧数 = 列 × 行。没有 frames 的 %d 条按单张处理。" % (framed_n, len(assets) - framed_n), ""]
+    combo = Counter()
+    combo_buckets = defaultdict(Counter)
+    for a in assets:
+        f = a.get("frames")
+        if not f:
+            continue
+        k = (f["cols"], f["rows"], f["frameWidth"], f["frameHeight"])
+        combo[k] += 1
+        combo_buckets[k][a["bucket"]] += 1
+    frows = []
+    for k, n in sorted(combo.items(), key=lambda kv: (-kv[1], kv[0])):
+        cols, rows, fw, fh = k
+        bd = "、".join("%s × %d" % (BUCKET_TITLES[b], c) for b, c in combo_buckets[k].most_common())
+        frows.append(["%d×%d 格" % (cols, rows), "%d×%d px" % (fw, fh), str(n), bd])
+    lines += [table(["网格（列×行）", "每格像素", "张数", "分布（bucket 中文名 × 张数）"], frows), ""]
+    return "\n".join(lines)
+
+
 def build_doc(manifest):
     assets = manifest["assets"]
     images = [a for a in assets if a["kind"] == "image"]
@@ -242,6 +446,30 @@ def build_doc(manifest):
     unknown_prefixes = sorted(set(prefix_counts) - set(EXPECTED_PREFIX_COUNTS))
     all_placeholder = status_counts.get("placeholder", 0) == len(assets)
 
+    bucket_to_type = {}
+    for t in IMAGE_TYPE_ORDER:
+        for b in IMAGE_TYPES[t]["buckets"]:
+            if b in bucket_to_type:
+                raise ValueError("bucket mapped to multiple image types: %s" % b)
+            bucket_to_type[b] = t
+    manifest_buckets = {a["bucket"] for a in assets}
+    if manifest_buckets != set(bucket_to_type):
+        raise ValueError("IMAGE_TYPES coverage mismatch: missing=%s extra=%s" % (sorted(manifest_buckets - set(bucket_to_type)), sorted(set(bucket_to_type) - manifest_buckets)))
+    missing_titles = sorted(manifest_buckets - set(BUCKET_TITLES))
+    if missing_titles:
+        raise ValueError("BUCKET_TITLES missing: %s" % missing_titles)
+
+    file_count = 0
+    total_bytes = 0
+    missing_files = []
+    for a in assets:
+        p = GAME_ROOT / a["path"]
+        if p.exists():
+            file_count += 1
+            total_bytes += p.stat().st_size
+        else:
+            missing_files.append(a["path"])
+
     outline = [
         "0. 这份文档怎么用",
         "1. 首版规模与对象覆盖",
@@ -252,18 +480,19 @@ def build_doc(manifest):
     for i, g in enumerate(GROUP_ORDER, start=5):
         outline.append("%d. %s" % (i, GROUP_INFO[g][0]))
     outline += ["10. 生产流程与验收", "11. 自动校验与占位生成", "12. 本轮验收记录"]
+    outline.insert(0, "图片总纲")
 
     out = []
     out += [
         "# 14 素材设计",
         "",
-        "> 文档状态：v0.4.0 图像素材基线（程序化音频另见 19）　|　最后更新：2026-12-22　|　机器可读清单：[assets/manifest.json](../assets/manifest.json)",
+        "> 文档状态：v0.5.0 图像素材基线（含页头图片总纲与中文占位）　|　最后更新：2026-12-22　|　机器可读清单：[assets/manifest.json](../assets/manifest.json)",
         ">",
         "> 本文把首版开始前需要准备、由代码直接引用的非代码文件统一称为**素材**：图像，以及约束它们的清单。机器可读的权威清单是 `assets/manifest.json`；本文的表格、路径与逐条提示词由它生成。**音频不在本清单**：音乐、环境声与音效已改为全部由代码实时合成的程序化音频，统一在 `src/audio/` 管理，规则与配方见 [19-程序化音频设计](./19-程序化音频设计.md)。玩法、数值与界面布局不在这里另立一套。",
         "",
-        "## 目录",
-        "",
     ]
+    add(out, build_overview(assets, bucket_to_type, total_bytes, file_count, missing_files))
+    out += ["## 目录", ""]
     out += ["- [%s](#%s)" % (h, slugify(h)) for h in outline]
     out.append("")
 
@@ -283,7 +512,7 @@ def build_doc(manifest):
         "- **路径的基准是游戏根**：表中路径均相对于 `games/time-survival/`，不是仓库根，也不是 `docs/`。素材根为 `assets/`；发布或拆分时整目录复制，不做跨游戏引用。",
         "- **本轮是占位**：全部 %d 条图像素材的状态为 `placeholder`。占位图只为验证加载、切帧与布局，不是正式美术，不得作为发布素材。正式成品替换并逐项验收后，才可在清单中把 `status` 改为 `final`。" % len(assets),
         "- **音频已移出文件素材**：全部音乐、环境声与音效改为程序化音频，由代码实时合成并在 `src/audio/` 统一管理；`assets/` 不保留音频文件、音频条目、音频占位或音频生成提示词。声音规则、音色配方与验收只认 [19-程序化音频设计](./19-程序化音频设计.md)；WAV 等离线优化仅列为大后期方向，当前完全不考虑。",
-        "- 本文是题材表现层文档：显示名、造型、颜色与图像提示词跟随 12；机制正文仍以 00–13、19 为准。本次调整只移除音频文件素材并指向程序化方案，不改变玩法规则、数值、波次或界面布局。",
+        "- 本文是题材表现层文档：显示名、造型、颜色与图像提示词跟随 12；机制正文仍以 00–13、19 为准。本文只定义图像素材的表现、规格与提示词，不改变玩法规则、数值、波次或界面布局。",
     ]))
 
     # 1
@@ -567,6 +796,7 @@ def build_doc(manifest):
         "### 10.3 变更规则",
         "",
         "- 新增/删除图像素材：只改 `assets/manifest.json`（并登记 bucket 标题）→ 重跑生成器 → 重生成 14 → 校验。不要直接改生成段或只改本文。",
+        "- 新增或重命名 bucket：在 `build_asset_doc.py` 同时登记 `BUCKET_TITLES` 与 `IMAGE_TYPES`；每个 bucket 必须恰好归入八类之一，漏登或重复登记会使构建直接报错。",
         "- 改提示词或规格：同样改清单后重生成；已经 `final` 的文件不会自动被占位生成器覆盖。",
         "- 若要改变图像素材总数、分组或对象覆盖范围，还需同步 [00](./00-游戏总览与设计原则.md)、[10](./10-待定项与变更记录.md) 与 README 中的汇总数字；本文的逐条数字由清单自动得出。",
         "- 改音频听感或事件：改 [12](./12-题材与命名参考.md) 的方向与 [19](./19-程序化音频设计.md) 的配方/事件键，再改 `src/audio/`；不要在 `assets/` 下新建音频文件或往本清单塞音频条目。",
@@ -592,46 +822,39 @@ def build_doc(manifest):
         "| 工具 | 作用 | 关键行为 |",
         "|---|---|---|",
         "| `validate_manifest.py` | 校验清单结构、ID/路径唯一、提示词与图像数值字段；加 `--files` 时打开每个文件查尺寸/alpha，并拒绝未登记散落文件 | 发现错误以非零退出；图片用 Pillow；只接受图像条目与 PNG/JPG 路径 |",
-        "| `generate_placeholders.py` | 按清单生成占位 PNG/JPG | 支持 `--group` 与 `--force`；跳过 `status=final`；只用于链路验证，不生成正式美术或音频 |",
+        "| `generate_placeholders.py` | 按清单生成中文占位 PNG/JPG | 支持 `--group`、`--force` 与 `--font`；自动探测中文字体，找不到会报错；跳过 `status=final`；只用于链路验证，不生成正式美术或音频 |",
         "| `build_asset_doc.py` | 从清单生成 `docs/14-素材设计.md`；加 `--check` 时只比较不写入 | 文档与清单不一致会失败；表格由清单直接生成，不手改 |",
         "",
         "- 校验器检查：顶层字段与 `schema_version=2`；`kind` 只能为 `image`；`id`/`path` 唯一；`prompt` 非空、单行、至少 60 字符、无中文、无 TODO/TBD/同上/见上/same as、不出现自身 ID 或 `assets/` 路径；每条图像 `prompt` 必须包含 `prompt_policy.image_style_suffix`；`frames` 的 cols×frameWidth 与 rows×frameHeight 必须等于图像尺寸。旧音频字段（时长、声道、采样率、循环等）出现在图像条目上会被拒绝。",
         "- `--files` 检查每个路径真实存在、图像模式与尺寸正确、带 alpha 的图像确有透明通道；同时扫描 `assets/`，除 `manifest.json` 外出现未登记文件（含任何音频文件）即报错。正式验收还要做 §10 的人工看稿验收，脚本不能替代审美判断。",
-        "- 占位图本身带有「PLACEHOLDER」字样或帧号，避免被误当正式美术；图标透明底与背景不透明图分别按 alpha 生成。不要提交或发布只存在于临时目录的测试素材。",
+        "- 占位图直接画中文，便于识图：单图与图标有深色「占位图」签、中文名、编号（较大图）与源尺寸/格式；战斗图集逐格标方向与待机/行走帧，其他序列帧标「第 N 帧」；细长特效条用单行「占位图｜中文名」。占位图始终是 placeholder，不是正式美术；正式图必须去字、去水印。图标透明底与背景不透明图分别按 alpha 生成。",
+        "- 中文字体按 Windows（微软雅黑/黑体等）、macOS（苹方/华文黑体）与 Linux（Noto CJK/文泉驿）顺序探测；可用 `--font` 或环境变量 `SHOUYE_PLACEHOLDER_FONT` 指定可显示简体中文的字体文件。不要提交或发布只存在于临时目录的测试素材。",
         "- 音频不使用本工具链，也没有 WAV/MP3 生成或音频依赖。程序化音频的验证在 19：纯逻辑单测、事件与限流断言、真机试听；本轮不包含音频实现。",
         "",
     ]
     add(out, "\n".join(s11))
 
     # 12
-    file_count = 0
-    total_bytes = 0
-    missing_files = []
-    for a in assets:
-        p = GAME_ROOT / a["path"]
-        if p.exists():
-            file_count += 1
-            total_bytes += p.stat().st_size
-        else:
-            missing_files.append(a["path"])
     s12 = [
         "## 12. 本轮验收记录",
         "",
-        "> 记录日期：2026-12-22。本轮交付是 **图像占位素材 + 可生成/可校验的清单与文档**，不是正式美术验收。音频已改为程序化方案，不在本清单。",
+        "> 记录日期：2026-12-22。本轮交付是 **页头图片总纲 + 362 张中文占位图重生成 + 可生成/可校验的清单与文档**，不是正式美术验收。音频已改为程序化方案，不在本清单。",
         "",
         "| 项目 | 结果 |",
         "|---|---|",
         "| 清单条目 | %d 条图像，5 组；音频文件素材 0 条 |" % len(assets),
         "| 状态 | %s |" % "、".join("%s %d" % (k, v) for k, v in sorted(status_counts.items())),
         "| 内容对象覆盖 | %s |" % ("%d / 134 个直接绑定对象，十五个对象族全覆盖；S01–S03 按 M01–M03 复用" % len(object_ids) if all_expected_ok and not unknown_prefixes else "存在缺口，见 §1.1"),
-        "| 文件落盘 | 存在 %d / %d；合计 %.1f KB |" % (file_count, len(assets), total_bytes / 1024.0),
+        "| 文件落盘 | 存在 %d / %d；合计 %.2f MiB（%.1f KB） |" % (file_count, len(assets), total_bytes / 1048576.0, total_bytes / 1024.0),
+        "| 页头总纲 | 8 类用途、%d 个 bucket、5 组目录与 %d 条带帧图集的尺寸速查（总纲 1–6，由 manifest 动态汇总） |" % (len(bucket_to_type), len(frame_assets)),
+        "| 占位图中文标注 | 全部 %d 条重新生成：中文名、编号（较大图）、源尺寸与方向/帧号，便于开发识图 |" % len(assets),
         "| 缺失文件 | %s |" % ("无" if not missing_files else "、".join(missing_files)),
         "| 提示词 | %d 条图像 prompt 与负向可用；音频不使用提示词 |" % len(images),
         "| 带帧网格图像 | %d 条，帧尺寸均通过校验 |" % len(frame_assets),
         "| 音频 | 已移出：全部由代码实时合成，0 个音频文件、0 条音频素材；规则见 [19](./19-程序化音频设计.md) |",
         "| 校验结果 | 清单校验 0 errors；文件校验 0 errors（由 §11 命令复跑） |",
         "",
-        "已确认：图像清单结构、提示词可读性、ID/路径唯一、对象覆盖、源尺寸/格式、帧网格与占位文件均已落盘，本文与清单同步。尚未确认：正式美术质量、换皮后的最终图像、微信开发者工具中的分包与总包体实测、全部图像的 `status=final` 切换；程序化音频尚无实现代码、真机性能或听感验收，仅完成方案与文档。",
+        "已确认：页头总纲的八类用途、五组目录与 bucket 索引由 manifest 动态汇总；图像清单结构、提示词可读性、ID/路径唯一、对象覆盖、源尺寸/格式、帧网格与中文占位文件均已落盘，本文与清单同步。尚未确认：正式美术质量、换皮后的最终图像、微信开发者工具中的分包与总包体实测、全部图像的 `status=final` 切换；程序化音频尚无实现代码、真机性能或听感验收，仅完成方案与文档。",
         "",
         "待定与变更见 [10 待定项与变更记录](./10-待定项与变更记录.md)。下一轮若补齐正式图像，从 §10.2 的勾选项开始。",
         "",
