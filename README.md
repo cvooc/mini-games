@@ -6,7 +6,7 @@
 
 | 游戏 | 目录 | 当前阶段 |
 |---|---|---|
-| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.9.0 非人物图形程序化基线；[22 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、54 张角色位图素材与 AI 提示词、三平台上架规范、盈利设计与广告变现、103 条必须解耦的开发设计规范、开发框架选型（原生 TypeScript + Canvas2D + 薄适配层）、程序化音频（`src/audio/`）与程序化图形（`src/graphics/`，界面/图标/背景/场景/武器图形/敌方特效全部代码实时绘制，零图片文件），并附 54 个中文占位角色位图；示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
+| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.10.0 像素精灵与程序化动效基线；[22 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、三平台上架规范、盈利设计与广告变现、103 条必须解耦的开发设计规范、开发框架选型（原生 TypeScript + Canvas2D + 薄适配层）、程序化音频（`src/audio/`）与程序化动效（`src/graphics/`）。静态图形统一为 Pixel Art Atlas 16×16 单帧像素精灵：277 条可检索的 `assets/pixel-atlas/query.json` 已交付，唯一图集待用户检索导出；每名英雄只有一个精灵，形变/残影/尘土与预警/拖尾/UI 合成由代码实时生成。示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
 
 ## 目录约定
 

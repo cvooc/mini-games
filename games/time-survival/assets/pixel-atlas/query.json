@@ -1,0 +1,1667 @@
+{
+  "items": [
+    {
+      "id": "hero_c01_wen_deng",
+      "query": "lantern traveler",
+      "desc": "C01 闻灯：玩家英雄唯一 16×16 静态精灵；战场×4=64，头像、选角、图鉴与 HUD 复用同一张，8向移动与生命感由20的形变、残影与尘土表现。短披风、手提暖黄纸灯；优先选提灯旅人轮廓，灯火与圆暖灯晕明显，16×16缩小时灯和披风仍可读。",
+      "limit": 999
+    },
+    {
+      "id": "hero_c02_shi_san",
+      "query": "blacksmith apron",
+      "desc": "C02 石三：玩家英雄唯一 16×16 静态精灵；战场×4=64，头像、选角、图鉴与 HUD 复用同一张，8向移动与生命感由20的形变、残影与尘土表现。石匠家老三，肩宽步稳、圆钝厚重；选系厚围裙的壮实铁匠/匠人，石青粗布宽袖、赭石配饰，别选尖瘦轮廓。",
+      "limit": 999
+    },
+    {
+      "id": "hero_c03_qing_he",
+      "query": "herbalist basket",
+      "desc": "C03 青禾：玩家英雄唯一 16×16 静态精灵；战场×4=64，头像、选角、图鉴与 HUD 复用同一张，8向移动与生命感由20的形变、残影与尘土表现。采药人，长袖、背药篓、草绿衣缘灯金边；优先选挎篮/采药草的少年身形，篮中草药与青穗纹样是识别点，避免纯商贩或盔甲。",
+      "limit": 999
+    },
+    {
+      "id": "hero_c04_a_zhi",
+      "query": "apprentice mage",
+      "desc": "C04 阿纸：玩家英雄唯一 16×16 静态精灵；战场×4=64，头像、选角、图鉴与 HUD 复用同一张，8向移动与生命感由20的形变、残影与尘土表现。纸扎铺学徒，纸灰短褂、轻薄身形，纸鹤与纸引相伴；图库没有纸扎学徒，先取年轻学徒体态（如法师学徒），再改纸灰配色并补纸鹤朱砂。",
+      "limit": 999
+    },
+    {
+      "id": "hero_c05_sword_apprentice",
+      "query": "blademaster",
+      "desc": "C05 炼气期小弟子：玩家英雄唯一 16×16 静态精灵；战场×4=64，头像、选角、图鉴与 HUD 复用同一张，8向移动与生命感由20的形变、残影与尘土表现。青布小袍、束发素流苏，御柳叶飞剑；优先选带发髻的持剑修士/剑客（库中 blademaster），青墨霜白配一点灯金，不要重甲武夫。",
+      "limit": 999
+    },
+    {
+      "id": "hero_c06_outlaw_gunner",
+      "query": "cowboy gunslinger",
+      "desc": "C06 法外狂徒：玩家英雄唯一 16×16 静态精灵；战场×4=64，头像、选角、图鉴与 HUD 复用同一张，8向移动与生命感由20的形变、残影与尘土表现。宽檐旧帽、褪色红巾、旧皮短氅和铜扣弹带，腰挎短铳；选戴牛仔帽的持枪枪手，烤蓝、旧铜与火芯暖橘，保持独行法外的松弛感。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e01_wandering_soul",
+      "query": "ghost",
+      "desc": "E01 游魂：章节普通敌人战斗精灵，用于地图上移动与包围玩家，单一静态精灵，朝向与动势由20表现。半透明长袖人形、冷白鬼火，低伏直行；16×16以淡边与浮空下摆显轻薄，不用僵尸或骷髅的实体腿。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e02_moth",
+      "query": "moth",
+      "desc": "E02 飞蛾：普通敌群单位，成团结群从暗处扑向英雄。小蛾成群、冷白磷光、短拖尾；选带粉翅或鬼火的蛾，图要缩成清楚的小剪影，不选写实大蚕蛾。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e03_paper_effigy",
+      "query": "cursed doll",
+      "desc": "E03 纸人：普通敌人战斗精灵，成队逼近、被击碎时散纸。直筒纸身、折纸肩线、朱砂符纹；优先选脸带符纹的布偶/式神纸人，纸灰白配朱砂，能区别于半透明游魂。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e04_stone_idol",
+      "query": "stone golem",
+      "desc": "E04 石俑：高威胁普通敌人，缓慢逼近、挡路；需要厚重可畏。方正崩角、厚肩粗腿、石面生苔；优先选有棱角的岩石/魔像，石青灰，不选圆滚滚小石头或亮水晶。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e05_clay_dummy",
+      "query": "clay golem",
+      "desc": "E05 泥偶：普通敌人，泥塑替身、歪斜行动；用于被击倒后复起或混战。歪斜泥坯、裂纹里透暗光、关节不齐；可选陶土/泥浆傀儡，与E04石俑区分：它更软更歪更脏。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e06_nuo_mask",
+      "query": "dragon mask",
+      "desc": "E06 傩面：浮空远程敌人，悬着大傩戏面具逼近并散符。厚额、夸张口鼻、獠牙，边沿缀细铃；选整脸龙/兽面具（dragon mask），别选西式半脸假面或只挡眼的眼罩。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e07_corpse_bloom",
+      "query": "carnivorous plant monster",
+      "desc": "E07 尸花：定点花形敌人，扎根远处吐孢子。暗紫花瓣、鼓胀花苞、根须拖地；选有怪物牙口/球状花头的食虫植物，暗紫灰绿，区别于普通盆栽与绿色植物。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e08_grudge_shadow",
+      "query": "shadow blob",
+      "desc": "E08 怨影：贴地爬行的小怪，从边缘墨迹滑出；细长黑影、边缘拉丝游移、冷色残线眼。选低矮墨团/阴影精灵形，不能选直立人形；偏黑蓝，眼睛只留两点。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e09_bronze_bell_puppet",
+      "query": "summoning bell",
+      "desc": "E09 铜铃傀：普通敌人，宽肩无面、提铃震地；用铃声削弱玩家，是移动的召唤铃。宽肩、无面罩、手提铜铃；无合适人形时取带符文微光的大铃作器灵替身，冷铜配青光。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e10_candle_weeper",
+      "query": "candle monster",
+      "desc": "E10 烛泪怪：普通敌人，半融蜡身缓慢逼近并滴落烛火。半融烛蜡、灰白蜡泪堆叠、头顶将熄冷焰；选多烛泪/大蜡烛怪，灰白蜡身，焰为冷白或青，避免暖黄暖光。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e11_iron_nuo",
+      "query": "demon mask",
+      "desc": "E11 铁傩：重甲精英级小怪，挡路、硬直高。披铁甲、宽肩甲、冷硬面具、关节露暗红符光；选戴恶鬼/武将面甲的披甲武士（demon mask），宽厚对称，不要赤膊或轻甲。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_e12_shade",
+      "query": "hooded assassin",
+      "desc": "E12 影魅：高速刺客型敌人，短暂显形后闪到英雄身后。细长易散黑影、边缘拉丝、眼部两点寒光；优先选戴兜帽的暗影刺客/忍者，身形窄长，配色几乎全黑，别选重甲。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_el01_night_watch_ghost",
+      "query": "night watchman",
+      "desc": "EL01 打更鬼：精英敌人，提铜锣巡更、用锣声预警。佝偻背锣、铜槌过肩，比游魂高一头；选夜行更夫/提灯巡夜人（night watchman）为体态，冷青皮、旧铜锣，动作可另取gong补充。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_el02_coffin_haunter",
+      "query": "mimic coffin",
+      "desc": "EL02 抬棺煞：精英怪，背负巨棺缓慢冲撞，棺盖震响时封条泛红。巨棺朱封、四角白幡；图库无抬棺人形，取有活物感的巨棺 mimic coffin/sarcophagus，有牙口/半开盖更佳，另补白幡红衣。",
+      "limit": 999
+    },
+    {
+      "id": "enemy_el03_clocktower_herald",
+      "query": "clock tower",
+      "desc": "EL03 钟楼司晨：精英怪，背驮小钟楼报时，以指针手臂横扫。钟罩为躯、指针为臂、高而对称；可取带发条的大钟机偶/钟楼机兵（clock tower 首条为背负发条的机偶），深铜与机械青锈。",
+      "limit": 999
+    },
+    {
+      "id": "boss_b01_myriad_eye_shadow",
+      "query": "lantern monster",
+      "desc": "B01 百目灯影：首领战巨型花灯影，夜空里睁开多只眼、喷幽绿鬼火。优先选百目/多眼的灯笼怪或鬼脸巨灯，暗纸灯身包住幽绿眼光，轮廓要大而空，区别于普通纸灯。",
+      "limit": 999
+    },
+    {
+      "id": "boss_b02_mountain_mandrill",
+      "query": "baboon",
+      "desc": "B02 山魈：首领战山兽，四肢伏地突进、岩石骨甲护背。青面獠牙、背覆碎石骨甲；选凶悍狒狒/山魈（baboon）作脸与四肢，石青灰，背上另叠层岩甲。",
+      "limit": 999
+    },
+    {
+      "id": "boss_b03_faceless_watchman",
+      "query": "hooded lantern",
+      "desc": "B03 无面更夫：最终首领，提两盏冷灯巡夜、灯下悬铃。无面高冠、修长对称、两盏冷灯；选戴兜帽提灯的引路者/收魂人，去掉面孔只留暗面，冷白灯配灯下铃，别选矮壮怪。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w01_lantern",
+      "query": "lantern",
+      "desc": "W01 灯火（基础武器图标）：用于 UI13 战斗武器槽、UI14 升级三选一卡、UI15 武器行/奖励、UI08 图鉴。掌中暖黄纸灯、圆暖灯晕；从 lantern 大类优先挑可手提、纸罩、暖黄光的古式纸灯，避开街灯/提灯怪。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we01_everlantern",
+      "query": "fire swirl",
+      "desc": "WE01 长明灯（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。常明灯焰拉长成轮、一圈灯带；取由焰流卷成的环形灯轮（fire swirl 等），暖金主色，圆形中心留空，勿选通用爆炸。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w02_coin_dart",
+      "query": "stamped coin",
+      "desc": "W02 铜钱镖（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。指尖捻一枚旧铜钱作飞镖；取压印纹的旧式铜币（stamped coin），改旧铜暖金色，正面居中、只留一枚，别选金元宝或金币堆。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we02_thousand_coin_rain",
+      "query": "scattered gold coins",
+      "desc": "WE02 千钱雨（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。成串铜钱如雨倾落；取多枚铜钱散落/串成一线的形态，旧铜暖金，需与 W02 单枚铜钱明确区分。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w03_soul_bell",
+      "query": "hand bell",
+      "desc": "W03 镇魂铃（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。手摇小铜铃，铃身暖铜、铃舌清楚；选单只或成对可握持的铜手铃，16×16铃口与铃舌可辨，避开大钟与圣诞铃铛。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we03_dustless_bell",
+      "query": "ship's bell",
+      "desc": "WE03 无尘钟（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。古钟庄严、清音成涟漪；取 ship's bell 一类宽口大铜钟，旧铜带青绿锈，顶部有悬梁，轮廓大于手铃，勿与手摇铃重复。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w04_peach_sword",
+      "query": "training sword",
+      "desc": "W04 桃木剑（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。短桃木剑挑起朱砂符；从 training sword 短木剑形里选圆钝直身、暖棕木色的一把，剑尖/剑身可加点朱砂符与红流苏，避免钢刃。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we04_night_breaker",
+      "query": "crossed swords",
+      "desc": "WE04 斩夜（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。双剑交错如一线破夜；选交叉双剑（crossed swords）中剑刃细长、寒白一点朱红的，X 形中缝留一线夜黑，别用双斧。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w05_censer",
+      "query": "brazier",
+      "desc": "W05 香炉（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。小香炉一缕青烟；选有盖或双耳的三足旧铜香炉（brazier 类也可），炉口青烟细细向上，暖铜包浆，不要取西式香薰炉或火锅。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we05_ten_mile_incense",
+      "query": "wisp",
+      "desc": "WE05 十里香（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。长香烟带铺开、火星点点；从 wisp 类里选烟焰状、尾迹拖长的青白灵体/火苗，配一点金火星，烟带要能横向铺开。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w06_paper_crane",
+      "query": "origami crane",
+      "desc": "W06 纸鹤（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。单只折纸鹤，纸灰白配一点朱砂/灯金；取 origami crane，翅膀斜张、折痕清楚，16×16能读成鸟形，别选真鹤或纸飞机。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we06_crane_return",
+      "query": "crane bird",
+      "desc": "WE06 鹤归（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。群鹤回旋、纸翼带灯火；取振翅的鹤群（crane bird 多只或含群鸟的构图），白纸翼尖点暖灯金，构图旋转成圈，区别于单只纸鹤。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w07_ink_ward",
+      "query": "black slime",
+      "desc": "W07 墨障（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。悬空墨团；取 black slime 黑色黏团作墨障，圆滚滚但边缘有滴落，黑蓝墨色带一点冷青高光，16×16不画容器，不要粉色史莱姆。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we07_ink_sea",
+      "query": "ocean wave",
+      "desc": "WE07 墨海（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。墨浪如海铺开；选一股卷起的潮浪（ocean wave）改作墨黑蓝浪，浪尖一点冷白，不用圆形墨团；浪头剪影需能读出动势。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w08_firecracker",
+      "query": "firecracker",
+      "desc": "W08 爆竹（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。红纸裹粗爆竹，腰间金/纸灰箍，引线短；取 firecracker 单枚红筒，筒身红色、引信清楚，别选现代 TNT 炸药筒、炸弹或烟花火箭，缩小时红色竖形可辨。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we08_thunder_fire",
+      "query": "lightning bomb",
+      "desc": "WE08 雷火劫（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。雷火连落、红屑金点；选 lightning bomb 类雷火球形弹药，红金雷纹盘绕、电芒外溢，区别于 W08 的纸筒和通用爆炸。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w09_flying_sword",
+      "query": "leaf-blade sword",
+      "desc": "W09 飞剑（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。素色流苏柳叶小飞剑，剑脊霜白、细长微弯如柳叶；取 leaf-blade sword 的叶形剑刃，青墨剑柄红流苏，16×16以斜向单剑为主，别选重剑长枪。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we09_myriad_sword_tenet",
+      "query": "circular saw blade",
+      "desc": "WE09 万剑归宗（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。环形剑阵、长短飞剑层叠、剑光成霜月；图库无环形剑阵 subject，退取 circular saw blade 的密集环状刃口做阵轮底形，改冷银白并添长短剑影，不要暖色电锯。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w10a_machine_gun",
+      "query": "submachine gun",
+      "desc": "W10A 机关枪（基础武器图标，C06 专属皮肤）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。黄铜齿轮咬合短铳身、纸壳弹带半环；从 submachine gun 取紧凑木托短枪身，加黄铜齿轮与弹带，烤蓝枪管，与 W16 炮塔明确不同。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we10a_bullet_storm",
+      "query": "minigun",
+      "desc": "WE10A 弹幕风暴（进化武器图标，C06 专属皮肤）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。机括飞旋成环、铜色弹道风暴；取 minigun 多管旋转轮廓，铜色/烤蓝，枪口或身周加环形铜齿与弹道流光，不能保持静止单枪。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w10b_flying_needle",
+      "query": "sewing kit",
+      "desc": "W10B 飞针（基础武器图标，C01–C04 共用皮肤）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。素白梨花衬乌木小针匣、银花蕊；图库无梨花针匣，取 sewing kit 小盒作乌木针匣，盒中露银针、旁点白花，冷白配乌木，区别于枪。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we10b_pear_needle_rain",
+      "query": "knitting needles",
+      "desc": "WE10B 暴雨梨花针（进化武器图标，C01–C04 共用皮肤）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。针匣全展如梨花、冷白针雨；取 knitting needles 细长多针成束/扇形展开的形态，冷银白带乌木托，配一点梨花瓣，体现密集针雨。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w11_shotgun",
+      "query": "double-barreled shotgun",
+      "desc": "W11 霰弹枪（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。阔口双管铜铳、木托、纸壳弹；取 double-barreled shotgun 的平齐双管与粗短木托，旧铜箍与烤蓝管，16×16 双管并排的阔口清楚，勿选单管步枪。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we11_storm_shotgun",
+      "query": "blunderbuss",
+      "desc": "WE11 风暴霰弹（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。铳口卷风、扇面火光雷暴雨；取 blunderbuss 宽大喇叭口古铳为身，口缘卷白灰风旋、喷碎金火星，木托烤蓝旧铜，强调比 W11 更大的阔口。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w12_sniper",
+      "query": "sniper rifle",
+      "desc": "W12 狙击长枪（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。细长烤蓝枪管、铜筒小镜、星形准星；取 sniper rifle 长管与瞄准镜剪影，加一点寒白准星微光，冷蓝灰+旧铜，16×16要保留细长枪管，别选短手枪。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we12_star_piercer",
+      "query": "railgun",
+      "desc": "WE12 贯星射线（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。星芒主光贯穿、后有两道折射光；取 railgun 细长电磁轨道枪身作底，枪口前拉出笔直寒白星芒与两道折线，蓝白冷光，与 W12 的普通枪形有明显光束。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w13_cannon",
+      "query": "cannon",
+      "desc": "W13 大炮（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。短粗铜箍炮筒架木轮；取 cannon 古炮的厚铜箍圆筒与木轮，炮口朝斜上，旧铜棕木，16×16 炮口圆洞清楚，不要选现代火箭筒或坦克。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we13_repeating_cannon",
+      "query": "naval cannon",
+      "desc": "WE13 连环重炮（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。重炮披双层铜箍、炮口连环火、落点余火；取 naval cannon 更庞大厚重的炮身，双道铜箍，炮口烧红并带连环火舌，深褐旧铜，明显比 W13 更重。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w14_laser_gun",
+      "query": "ray gun",
+      "desc": "W14 激光枪（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。玻璃灯管束在长柄铜托上、幽青芯；取 ray gun 复古射线手枪的圆灯管轮廓，青蓝发光灯芯、黄铜托柄，带老式灯管感，区别于现代黑铁激光枪。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we14_light_wheel",
+      "query": "pinwheel",
+      "desc": "WE14 旋转光轮（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。两缕细光相背绕成轮，如纺车牵月；取 pinwheel 纸风车/风轮叶片的旋转轮廓，叶尖冷青白月光、中心铜轴，形成发光轮而非普通手枪。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w15_hook_spear",
+      "query": "harpoon",
+      "desc": "W15 钩枪（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。月牙铜钩系乌木长竿、盘绳；取 harpoon 长柄带倒钩的鱼叉/钩铦，弯月金属钩明显，木柄缠皮绳、旧铜，斜向摆放，别选短飞镖或纯钩子。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we15_chain_traction",
+      "query": "chain whip",
+      "desc": "WE15 连锁牵引（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。数枚铜钩由光索相连、向内收拢；取 chain whip 或 rope dart 的多节链索，链节间透暖铜光与青白牵引线，钩头可读，比 W15 单杆钩枪更有连锁感。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w16_machine_turret",
+      "query": "machine gun turret",
+      "desc": "W16 机枪塔（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。小木架托黄铜连珠管塔、外露齿盘；取 machine gun turret 多管塔形，木三脚架+黄铜枪管/弹鼓，外露黄铜齿轮，烤蓝旧铜，别选手持枪或单管炮。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we16_heavy_turret",
+      "query": "cannon turret",
+      "desc": "WE16 重装炮台（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。双管重炮台、深铜护板、铁箍；取 cannon turret 装甲炮塔的厚重炮盾与双管，大块深铜包铁铆钉，填满画面，比 W16 更宽更重且带明显重炮弹。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_w17_rocket_launcher",
+      "query": "rocket launcher",
+      "desc": "W17 导弹发射器（基础武器图标）：用于 UI13 武器槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。肩扛多联短筒、铜箍漆木、皮背带红绳纸签；取 rocket launcher 发射筒/火箭发射器，加漆红木、旧铜箍与小纸签，斜向长形，选多管/肩托感，别用单发细火箭。",
+      "limit": 999
+    },
+    {
+      "id": "weapon_we17_saturation_strike",
+      "query": "missile turret",
+      "desc": "WE17 饱和打击（进化武器图标）：用于 UI13 武器槽、UI15 行/奖励、UI08 图鉴（不进 UI14 升级卡）。更多小火箭纸鸢尾焰四散、天灯回落、密集火树；取 missile turret 多联发射架/成排火箭的密集弹幕构图，暖红橙尾焰、铜箍漆木，画面呈多弹齐发而非单筒。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p01_candle_wick",
+      "query": "candle",
+      "desc": "P01 灯芯（通用被动图标，C01–C04/C06 可用）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。一截捻好棉灯芯，尖端一点金火；取 candle 的短芯/短烛形态，暖米白棉线，16×16 只保留小芯与金点，边缘留空，别选整支大蜡烛。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p02_wind_chime",
+      "query": "wind chime",
+      "desc": "P02 风铃（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。檐下小铜风铃、红绳结；取 wind chime 中带细管/吊片的小铜铃，暖铜配红绳，轮廓轻，和 W03 手摇铜铃（手持铃体）区分开，别用大钟。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p03_tuning_mallet",
+      "query": "mallet",
+      "desc": "P03 定音锤（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。小木槌、槌头缠红线；取 mallet 圆木槌单头木柄，槌颈绕一点朱红，暖木棕，裁小到16×16，和锤子工具区分：更圆巧、红线是识别点。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p04_cinnabar",
+      "query": "paint palette",
+      "desc": "P04 朱砂（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。小瓷碟盛朱砂、旁搁细笔；图库无朱砂碟，取 paint palette 的红色颜料块/调色盘，只抠深红一撮作朱砂堆，瓷碟与笔可手补，暖白底配朱红。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p05_long_incense",
+      "query": "herb bundle",
+      "desc": "P05 长香（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。一束细长线香、青烟不断；图库无线香，取 herb bundle 细长草束作香束，改暖褐香枝、束腰红线，顶端点青灰烟；避免中草药绿味太重。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p06_paper_fuse",
+      "query": "rolled scroll",
+      "desc": "P06 纸引（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。卷起的引火纸捻、纸边微卷；取 rolled scroll 细纸卷，米白粗纸、边缘翘起焦色，一端点火/红绳扎紧，16×16 以斜向细纸卷和一点火星辨认，不要书卷文字。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p07_inkstone",
+      "query": "inkwell",
+      "desc": "P07 砚台（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。一方旧砚、砚池映灯；图库无砚台，取 inkwell 墨水瓶/墨池的方圆墨色轮廓替代，青黑石质、池心一点暖金灯映，边缘留砚石厚边，不要钢笔。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p08_oil_pot",
+      "query": "olive oil bottle",
+      "desc": "P08 灯油壶（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。带嘴小油壶、灯照发亮；取 olive oil bottle 小油瓶的带嘴瓶身，改暖黄陶壶/琥珀灯油，瓶口滴一点金油光；勿选塑料瓶或现代油桶。",
+      "limit": 999
+    },
+    {
+      "id": "card_si01_sword_momentum",
+      "query": "sword up arrow icon",
+      "desc": "SI01 剑势（C05 专属功法被动牌图标）：用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。青墨纸签上一道斜挑霜白剑纹、锋尖朱砂；图库无纸签剑纹，先取 sword up arrow icon 的向上剑形，裁成青黑纸签纹，霜白剑脊+朱砂剑尖。",
+      "limit": 999
+    },
+    {
+      "id": "card_si02_sword_domain",
+      "query": "rune tile",
+      "desc": "SI02 剑域（C05 专属功法牌图标）：用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。青墨纸签四周一环霜白剑纹，围成领域；取 rune tile 的石/玉质符板，把环状符纹改作细白剑环，青墨底、霜白线，强调闭环与域界。",
+      "limit": 999
+    },
+    {
+      "id": "card_si03_sword_speed",
+      "query": "crossed swords icon",
+      "desc": "SI03 剑速（C05 专属功法牌图标）：用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。青墨纸签上两道斜掠霜白剑影、轻快风线；取 crossed swords icon 的交叉双剑，去方形边框按纸签裁青墨底，剑影霜白、添两道淡青风线，表现迅疾。",
+      "limit": 999
+    },
+    {
+      "id": "card_si04_sword_heart",
+      "query": "talisman",
+      "desc": "SI04 剑心（C05 专属功法牌图标）：用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。青墨纸签中央澄净霜白小剑、四周细纹；图库无专用剑心卡，取 talisman 纸符形状作青墨纸签底，把中心符改成一柄端正小剑，霜白配一点灯金。",
+      "limit": 999
+    },
+    {
+      "id": "extra_w01_spirit_flame",
+      "query": "spirit flame",
+      "desc": "W01 灯火补充弹体：灯焰离手后的追敌火灵，半透明青白灯焰、内心一点暖金，可拖细尾；取 spirit flame 的灵火形，用于 W01 灯焰投射物或 WE01 环身火点，不是通用爆炸。",
+      "limit": 999
+    },
+    {
+      "id": "extra_w02_spinning_coin",
+      "query": "spinning coin",
+      "desc": "W02 铜钱镖补充弹体：飞行中旋转的单枚旧铜钱，带一闪铜面与旋转残光；取 spinning coin 的带光影铜钱，改旧铜暖金色，用于 W02 投射物或 WE02 千钱雨中的单枚钱弹。",
+      "limit": 999
+    },
+    {
+      "id": "extra_w10b_sewing_needle",
+      "query": "sewing needle",
+      "desc": "W10B/WE10B 飞针弹体：单根冷银细针、针尖在外，针尾带一缕白线或一点梨花瓣；取 sewing needle 的长黑针身改冷银白，缩成16×16小弹体，与 W10B 针匣图标区分。",
+      "limit": 999
+    },
+    {
+      "id": "extra_we10b_pincushion",
+      "query": "pincushion",
+      "desc": "WE10B 暴雨梨花针补充针簇：圆形小针垫上密插冷银针，似一簇未散的梨花；取 pincushion 的插针圆垫作命中/爆发针簇图案，冷白针+乌木托，要与 W10B 针匣、普通E02飞蛾区分。",
+      "limit": 999
+    },
+    {
+      "id": "extra_w11_shotgun_shell",
+      "query": "shotgun shell",
+      "desc": "W11/WE11 霰弹补充弹药：黄铜底火、红纸壳的短粗霰弹壳，壳口露几粒铅丸；取 shotgun shell 的纸壳弹形，用于换弹/击发抛壳及图标弹带细节，旧铜红纸配烤蓝，不要现代塑料壳。",
+      "limit": 999
+    },
+    {
+      "id": "extra_w17_missile",
+      "query": "missile",
+      "desc": "W17/WE17 发射器补充弹体：铜箍漆木的小火箭，尾部纸鸢尾焰与火星，弹头红绳纸签；取 missile 的短弹体，改红木/旧铜配色，用于发射器飞行弹和 WE17 多弹齐发。",
+      "limit": 999
+    },
+    {
+      "id": "extra_el01_gong",
+      "query": "gong",
+      "desc": "EL01 打更鬼持械补充：圆铜锣的旧铜锣面、暗红系绳与短铜槌，可配 night watchman 人形；取 gong 的圆盘和悬绳，冷青灰夜色调、局部暗铜反光，用于打更鬼提锣/震铃声源道具，不替代 W03。",
+      "limit": 999
+    },
+    {
+      "id": "item01_glimmer_light",
+      "query": "small golden light orb",
+      "desc": "ITEM01 微光：米粒大的暖金白圆润光点，蜡白亮核外晕一圈柔光；作经验小光自动吸附的拾取物，也可放大作吸附拖尾。不要青白鬼火、金币或大星芒。（稳定 ID：WORLD_ITEM01_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "item02_clay_oil_jug",
+      "query": "small clay oil jug with amber drop",
+      "desc": "ITEM02 灯油：小口圆腹粗陶油壶，短弯壶嘴挂一滴饱和琥珀油滴；陶褐灰壶身只以琥珀金为唯一点亮，作局外货币立即入账的拾取图标。别画大灯盏、燃烧灯芯或油碗，不与 U01/U10 混。（稳定 ID：WORLD_ITEM02_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "item03_hot_soup_bowl",
+      "query": "hot soup bowl with steam",
+      "desc": "ITEM03 热汤：略俯视粗陶碗，亮黄暖金汤面冒两三缕蜡白卷曲蒸汽；拾取即时回血 25 的补给图标。只画素汤，无勺筷、肉块或碗身字纹。（稳定 ID：WORLD_ITEM03_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "item04_soul_bell",
+      "query": "jingle bell with red ribbon",
+      "desc": "ITEM04 引魂铃：小巧清亮的小铜铃，系红绳结与短穗，可伴 2–3 个清亮音波或光点；拾取时收拢全部经验球和金币。铃口圆润无字，不是 MO03 大铜钟，也不是 CHEST01 的还愿木牌。（稳定 ID：WORLD_ITEM04_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "item05_thunder_talisman",
+      "query": "paper talisman with lightning spark",
+      "desc": "ITEM05 惊雷符：杏黄竖幅符纸、朱砂红粗边与抽象雷纹，缘边迸出少量明黄折线电光；拾取时屏内 100 伤害并清弹（Boss/精英有效，90 秒一次）。必须为友方暖金符纸，无可读文字、数字或宗教符号。（稳定 ID：WORLD_ITEM05_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "item06_lamp_chest",
+      "query": "old wooden box with lamp symbol",
+      "desc": "ITEM06 宝匣：带盖圆角旧木匣，正面古铜扣，盖面极简暖金小灯纹；拾取后开启普通还愿匣 CHEST01 或天灯宝匣 CHEST02。暖木褐配旧铜金，不画朱漆匣、天灯纸匣或金币堆，无文字，也不作通用宝箱堆。（稳定 ID：WORLD_ITEM06_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "chest01_closed_votive_chest",
+      "query": "sealed red wooden treasure chest",
+      "desc": "CHEST01 还愿匣（闭合）：朱漆小木匣，盖身分界清楚，朱砂红漆配暗褐旧木边与暗金铜扣，红绳绕束并系空白旧木还愿牌；约 76% 画幅居中。普通升级宝箱，不画字、奖励或金币堆。（稳定 ID：WORLD_CHEST01_ICON_CLOSED）",
+      "limit": 999
+    },
+    {
+      "id": "chest01_open_votive_chest",
+      "query": "open red wooden treasure chest",
+      "desc": "CHEST01 还愿匣（开启）：同构朱漆圆盖向后上方掀约 50–60°，红绳松垂两侧、旧木还愿牌斜靠一侧；匣内只透暖金或蜡白纸灯余光与极少量碎金纸屑，不画具体奖励或金币堆，线条同闭合态。（稳定 ID：WORLD_CHEST01_ICON_OPEN）",
+      "limit": 999
+    },
+    {
+      "id": "chest02_closed_sky_lantern_box",
+      "query": "sealed paper lantern box",
+      "desc": "CHEST02 天灯宝匣（闭合）：孔明灯形纸宝匣，上宽下略收的圆角方筒，米白蜡纸面配暖金竹骨肋条，底部有盖缝与古铜暗扣、朱砂红或暖金短飘带。必须读作有盖纸匣，不是升空天灯；4:00 固定进化宝箱。（稳定 ID：WORLD_CHEST02_ICON_CLOSED）",
+      "limit": 999
+    },
+    {
+      "id": "chest02_open_sky_lantern_box",
+      "query": "open paper lantern box",
+      "desc": "CHEST02 天灯宝匣（开启）：象牙纸盖向上掀成数片花瓣状纸瓣，露出更亮的暖金竹骨灯腔，少量暖白或金色光屑上升，朱砂短带轻飘；不画明火舌、金币、武器或数字，保持纸匣未升空。（稳定 ID：WORLD_CHEST02_ICON_OPEN）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade01_eternal_lamp_oil",
+      "query": "ancient oil lamp with amber flame",
+      "desc": "U01 长明灯油：浅圆古灯盏盛满灯油，暗铜绿或深褐灯盏，一朵饱满水滴形长明火独占最亮，蜡白亮芯、暖琥珀焰；永久强化图标，HP 上限 +10。无等级数字或十字心形，别与 U10 无焰油盏混。（稳定 ID：WORLD_U01_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade02_spring_revival",
+      "query": "green sprout on twig",
+      "desc": "U02 回春诀：一截斜向弯曲的褐裂枯枝破皮生出 2–3 枚饱满青玉绿嫩芽，芽缘点一丝暖金；永久强化图标，效果为回复 +0.2/s。不是花束、整棵树或药瓶。（稳定 ID：WORLD_U02_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade03_paper_talisman",
+      "query": "folded paper talisman red string",
+      "desc": "U03 护身符：朱砂符纸斜叠成三角，红绳绕系小结或短穗，折边露少量暖黄内纸；永久强化图标，护甲 +1。无可读字，不是盾牌或吊坠金属牌。（稳定 ID：WORLD_U03_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade04_night_walking_boots",
+      "query": "old cloth boot with gold cuff",
+      "desc": "U04 夜行靴：单只侧视旧布靴，靴尖朝右，暗青黑或墨蓝旧棉布配薄软布底，靴口一圈旧暖金镶边或系带；永久强化图标，移速 +3%。朴素略旧无破洞，不画现代运动鞋或人物腿。（稳定 ID：WORLD_U04_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade05_finger_flame",
+      "query": "finger with small flame",
+      "desc": "U05 引火术：简化手部局部，单食指向上挑着一小朵暖金琥珀灯花或火花，蜡白亮芯、2–3 圆瓣；永久强化图标，威力 +5%。手为低饱和蜡纸米褐或冷青灰剪影，不画整个人、火把或打火机。（稳定 ID：WORLD_U05_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade06_wide_paper_lampshade",
+      "query": "wide paper lampshade with gold border",
+      "desc": "U06 广照灯罩：单个倒钟形喇叭口米白或蜡纸灯罩，罩口大幅外撇，沿口一圈干净旧金描边，顶部小古铜环扣；永久强化图标，范围 +5%。极简透光，不画灯杆、油碗、大火焰或现代玻璃布艺罩。（稳定 ID：WORLD_U06_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade07_wind_listening_ear",
+      "query": "ear wind chime head",
+      "desc": "U07 顺风耳：朝右深青黑侧脸头颈剪影，夸张放大耳朵，旁有 2–3 股粗圆风带，右下系红绳的旧铜小风铃；永久强化图标，弹速 +5%。非恐怖非写实，不画音符或全身。（稳定 ID：WORLD_U07_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade08_calming_incense",
+      "query": "clay pot with smoke wisp",
+      "desc": "U08 凝神香：古铜绿三足双耳圆腹小香炉中立一支细香，香端朱金火点，一缕粗柔冷蜡白烟笔直上升、末端微卷；永久强化图标，冷却 -3%。炉暗青铜绿，烟浅冷白占上半，无文字符咒。（稳定 ID：WORLD_U08_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade09_fate_spark_ring",
+      "query": "golden sparkle ring with red braided cord",
+      "desc": "U09 福缘聚魂：约 6 个暖金白小光点围成清楚圆环，环心醒目朱砂红盘长结或同心结，环外可有一两点游离微光；永久强化图标，幸运 +5%、拾取范围 +10%。无青白鬼火、金币或铃铛。（稳定 ID：WORLD_U09_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade10_coin_lamp_bowl",
+      "query": "oil lamp with string of copper coins",
+      "desc": "U10 勤修聚财：深铜绿或暗褐圆腹浅灯盏，无灯芯无火焰，盏内清亮琥珀灯油满至盏沿并有 2–3 道反光；盏前一小串 3–4 枚外圆方孔旧铜钱穿细朱砂红绳；永久强化图标，经验/金币 +5%。勿与 U01 火焰灯盏混。（稳定 ID：WORLD_U10_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade11_wick_continuation",
+      "query": "two crossed candle flame",
+      "desc": "U11 续灯：两截粗织米白偏暖金灯芯由左下、右下斜向交叠于正中的 V 形接点，接点点起唯一一朵暖琥珀小火，蜡白亮芯、圆润金焰；永久强化图标，复活 +1。无整盏油灯、炉或烛台。（稳定 ID：WORLD_U11_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "upgrade12_bitter_night_tea",
+      "query": "crescent moon tea cup oil lamp",
+      "desc": "U12 苦夜：上方冷青白残月，下方深青灰粗陶小茶盏盛深褐苦茶并映月影，旁侧仅一小盏孤灯透出克制的暖琥珀微光；永久强化图标，诅咒 +10%。冷灰青或墨绿占主，剪影平涂，无文字、哭笑、骷髅或恶魔。（稳定 ID：WORLD_U12_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "fx_fireball",
+      "query": "small fireball",
+      "desc": "共享像素火弹：小型圆润橙金火球，蜡白亮芯、短焰尾和少量火星，静态火弹主形，旋动与拖尾由20合成；用于火系武器与火系敌弹的通用投射体。非武器专属，不画现代导弹或写实火焰。（共享特效 fx_fireball）",
+      "limit": 999
+    },
+    {
+      "id": "fx_flame_burst",
+      "query": "flame burst",
+      "desc": "近身焰爆：橙金到琥珀色火焰成团或扇形迸开，蜡白亮芯、外缘暖金；仅取静态焰爆主形，扩散与明灭由20合成；用于火系命中、燃烧触发或近战命中的共享爆燃。须与大型爆炸、持续火柱和火弹弹体区分。（共享特效 fx_flame_burst）",
+      "limit": 999
+    },
+    {
+      "id": "fx_fire_pillar",
+      "query": "fire pillar",
+      "desc": "火柱：竖直向上的暖金橙色烈焰柱，底宽上收，内部蜡白亮点；仅取静态焰柱主形，喷发动画由20合成；用于火系范围技能或地面火区的周期燃烧表现。与横向扩散的爆炸不同，勿画写实火灾或烟囱。（共享特效 fx_fire_pillar）",
+      "limit": 999
+    },
+    {
+      "id": "fx_ring_of_fire",
+      "query": "ring of fire",
+      "desc": "火焰环：一圈橙金火舌向外或向内收放，仅取静态火环点缀，扩散与收放由20合成；用于环形火区、灼烧范围或火系升级反馈。须保留可见环形中心空洞，与单团爆炸、火柱及纯冲击波环区分。（共享特效 fx_ring_of_fire）",
+      "limit": 999
+    },
+    {
+      "id": "fx_ember_spark",
+      "query": "fire spark ember",
+      "desc": "余烬火星：几粒暖金、琥珀到朱红的小光点向上飘散，带短尾和大小节奏，静态火星簇，飘散循环由20合成；用于火焰消失后的余烬、燃烧附着或飞弹尾迹粒子。不要画成星芒大爆或青白冷火。（共享特效 fx_ember_spark）",
+      "limit": 999
+    },
+    {
+      "id": "fx_explosion_burst",
+      "query": "cartoon explosion burst",
+      "desc": "主爆炸主形：橙金外焰、明黄中层、蜡白亮芯的圆团爆燃，轮廓不规则、外圈烟边；用于击杀或爆裂的统一爆炸种子，只取单张静态主形，帧序列由20合成。和火球、火柱区分，不叠加伤害数字、血条或文字。（共享特效 fx_explosion_burst）",
+      "limit": 999
+    },
+    {
+      "id": "fx_impact_burst",
+      "query": "impact burst",
+      "desc": "小型命中爆点：中心蜡白小爆、四散短金线和少量碎屑，静态小爆点，缩放与消隐由20合成；用于近战或子弹命中反馈及爆炸落点。比主爆炸小、偏星芒放射，不可替代大爆炸或持续火区。（共享特效 fx_impact_burst）",
+      "limit": 999
+    },
+    {
+      "id": "fx_shockwave_ring",
+      "query": "shockwave ring",
+      "desc": "冲击波环：薄而清晰的圆环由内向外扩张，中心透明，边缘亮白至暖金，仅取静态环，扩张由20合成；用于重击落地、爆炸外圈或击退波。须有明显中心空洞，区别于实心爆炸、火环和冷绿预警圈。（共享特效 fx_shockwave_ring）",
+      "limit": 999
+    },
+    {
+      "id": "fx_dust_puff",
+      "query": "dust puff",
+      "desc": "尘土团：低饱和灰褐或暖灰的几团小烟尘向两侧鼓起后消散，仅取静态尘团，鼓起与消散由20合成；用于砸地、冲锋起步、脚步或敌人出场落地的扬尘。不要冷绿毒雾、黑烟柱或带火星的爆炸。（共享特效 fx_dust_puff）",
+      "limit": 999
+    },
+    {
+      "id": "fx_spark_burst",
+      "query": "spark burst",
+      "desc": "星火命中闪：几粒暖白或暖金小星点从一点四向弹出，中心极短亮光，静态闪点，弹出与消隐由20合成；用于普通命中、格挡或拾取瞬间的轻量闪点。区别于有橙焰的主爆炸或全屏闪白。（共享特效 fx_spark_burst）",
+      "limit": 999
+    },
+    {
+      "id": "fx_smoke_puff",
+      "query": "smoke puff",
+      "desc": "烟团：中等灰白或暖灰圆团向上卷起，边缘松散消退，仅取静态烟团，卷起与消散由20合成；用于残影消散、爆炸余烟、脚步扬尘或香阵的柔烟层。不要画成浓黑毒气，也不带伤害符号或文字。（共享特效 fx_smoke_puff）",
+      "limit": 999
+    },
+    {
+      "id": "fx_poison_cloud",
+      "query": "poison cloud",
+      "desc": "毒雾团：低饱和冷绿或灰紫云团，内部夹少数圆泡或小十字，缓慢翻滚；用于敌方毒气区、虫群孢子或共享孢云伤害区。保留冷绿或灰紫危险色，和暖金火地区分，不用亮绿荧光卡通风。（共享特效 fx_poison_cloud）",
+      "limit": 999
+    },
+    {
+      "id": "fx_lightning_bolt",
+      "query": "lightning bolt",
+      "desc": "竖直落雷：自上而下的锯齿主电光，近白亮芯、暖金或冷青边，可带小叉枝，仅取静态落雷形，闪灭由20合成；用于雷击预警后的落雷或单次雷伤。不要光球轮廓，也不要占满全屏，须与短电弧、火花区分。（共享特效 fx_lightning_bolt）",
+      "limit": 999
+    },
+    {
+      "id": "fx_chain_lightning",
+      "query": "chain lightning",
+      "desc": "连锁闪电：2–4 段折线电弧在多个小光点间跳接，亮白芯配淡金或冷青晕；用于多目标弹射、连锁雷击的短促弹道。与单条竖直落雷不同，要看出多个节点和转折方向。（共享特效 fx_chain_lightning）",
+      "limit": 999
+    },
+    {
+      "id": "fx_electric_arc",
+      "query": "electric arc",
+      "desc": "电弧：细碎弯曲的短折线在两点间噼啪游走，主干白亮、外圈淡金或冷青，仅取静态弧线，跳动与消隐由20合成；用于电击命中、机关通电、短时连锁或导电状态。比落雷细小，不配大爆光，也可作电系近战反馈。（共享特效 fx_electric_arc）",
+      "limit": 999
+    },
+    {
+      "id": "fx_zigzag_spark",
+      "query": "zigzag spark",
+      "desc": "细电火花：一小簇锯齿状亮白或淡金短折线向外迸散，间有微小星点，静态电火花，迸散由20合成；用于电系命中、护甲弹开或技能蓄力的轻量电火花。不要与竖直落雷的重型主光柱混淆。（共享特效 fx_zigzag_spark）",
+      "limit": 999
+    },
+    {
+      "id": "fx_magic_circle",
+      "query": "magic circle rune",
+      "desc": "魔法阵：俯视圆环法阵，外圈几何刻线、内侧放射星纹或小节点，旧金或朱砂暖色，中心留空，可缓慢旋转或呼吸；用于施法蓄能、地面增益区、宝匣开启或升级提示的通用纹章。不得读成伤害范围预警，也不带文字经咒。（共享特效 fx_magic_circle）",
+      "limit": 999
+    },
+    {
+      "id": "fx_summoning_sigil",
+      "query": "summoning sigil",
+      "desc": "召唤法阵：居中的多角星或符印纹章，外缘 1–2 圈细环，暖金或朱砂细线，四角可加小光点；用于精英、首领入场或召唤前的公共地面纹章。是仪式标识，不是火球类弹体，也不用冷绿危险区编码或文字。（共享特效 fx_summoning_sigil）",
+      "limit": 999
+    },
+    {
+      "id": "fx_teleport_portal",
+      "query": "teleport swirl portal",
+      "desc": "瞬移涡：竖向或地面的小漩涡，2–3 圈旋转弧臂向内收束，暖金边或冷白芯，中心渐隐；用于瞬移起点、落点的收束与展开。与召唤星阵不同，须读出旋臂与中心空洞；不画门框或实体通道。（共享特效 fx_teleport_portal）",
+      "limit": 999
+    },
+    {
+      "id": "fx_crescent_slash",
+      "query": "crescent slash",
+      "desc": "月牙刀光：一弯细长弧形斩击，外沿蜡白最亮、内圈暖金到朱砂渐暗，两端收尖；用于剑类普攻与横扫的共享刀光静态主形，扫动与淡出由20合成。中心留空呈新月形，不作长条图，也区别于满月状能量环。（共享特效 fx_crescent_slash）",
+      "limit": 999
+    },
+    {
+      "id": "fx_cross_slash",
+      "query": "x slash mark",
+      "desc": "交叉刀光：两道斜向交叉的细长斩痕构成 X，交点最亮，端点散成小火星；用于双剑、交叉斩或暴击的短暂命中表现。与单弯月牙刀光形状明显不同，不配文字、数字或真实刀剑图标。（共享特效 fx_cross_slash）",
+      "limit": 999
+    },
+    {
+      "id": "fx_whirlwind_slash",
+      "query": "whirlwind slash symbol",
+      "desc": "回旋斩：2–3 段环绕圆心的弧形刀光层层套叠，中心留空，外缘拖金色细尾；用于旋转斩击、范围横扫或旋刃飞行体的共享刀光。强调环形旋转，单次月牙或 X 形交叉斩不可替代。（共享特效 fx_whirlwind_slash）",
+      "limit": 999
+    },
+    {
+      "id": "fx_magic_orb",
+      "query": "small magic orb",
+      "desc": "法术飞弹：居中的暖金或蜡白发光小球，内芯亮、外圈柔光，带短尾，只取单张静态弹体，旋动与明灭由20合成；用于法系普攻、追踪弹、Boss 环弹的通用弹体。不要画带金属壳的炮弹，也不与火球、电球混用。（共享特效 fx_magic_orb）",
+      "limit": 999
+    },
+    {
+      "id": "fx_electric_orb",
+      "query": "small electric orb",
+      "desc": "电光弹：淡金或冷白圆芯外绕 1–2 道细电弧，边缘有锯齿小火花，静态电球，电弧转动由20合成；用于电系飞弹、连锁起点或陷阱核心。保留球形主轮廓，与细线电弧和火球相区分。（共享特效 fx_electric_orb）",
+      "limit": 999
+    },
+    {
+      "id": "fx_energy_ring",
+      "query": "golden energy ring",
+      "desc": "能量环：薄亮金白圆环，内外双圈或带短芒，中心透明，可放大衰减；用于蓄力完成、护盾展开、范围增益或首领环波。与普通冲击波相近但应更干净带暖金能量感，不混同冷绿预警圈。（共享特效 fx_energy_ring）",
+      "limit": 999
+    },
+    {
+      "id": "fx_star_sparkle",
+      "query": "golden star sparkle",
+      "desc": "升级星芒：一大数小暖金或蜡白四角星芒，带细十字拉丝和碎点，静态星芒，闪烁与旋转由20合成；用于升级、经验满槽或拾取时的奖励闪点。不要火焰，粒子别过密；中心亮点可配水平扫光，不写文字数字。（共享特效 fx_star_sparkle）",
+      "limit": 999
+    },
+    {
+      "id": "fx_healing_plus",
+      "query": "healing plus icon",
+      "desc": "治疗光点：柔和青绿或暖白十字小加号或心形光点，周伴 2–4 点上升微光；用于回血、再生、热汤或回春诀的共用恢复反馈。不要药瓶或写实医学十字，须读作游戏治疗，也不与伤害红字混用。（共享特效 fx_healing_plus）",
+      "limit": 999
+    },
+    {
+      "id": "fx_energy_burst",
+      "query": "golden energy burst",
+      "desc": "能量迸发：从中心向四周放射的短金白光束与偏暖圆形光晕，中心最亮，静态光爆，缩放与淡出由20合成；用于蓄力释放、护盾破碎或技能蓄满的通用光爆。和橙焰爆炸、重击冲击波区分，重点在短直线能量光芒。（共享特效 fx_energy_burst）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_ground_wet_slab",
+      "query": "flagstone",
+      "desc": "M01 无灯巷可通行地面：雨后湿青石板，冷青灰石面与深色细缝，可四方无缝平铺；作 16×16 地面基础砖，不烘焙琥珀灯影或文字。（稳定 ID：WORLD_M01_TILE_GROUND_WET_SLAB）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_wall_gray_brick",
+      "query": "brick wall segment",
+      "desc": "M01 灰砖墙：旧灰砖错缝砌筑、砖缝深暗，冷青灰调，可四方平铺；作 16×16 墙体/墙顶基础砖，不画窗光、匾额或圆角轮廓。（稳定 ID：WORLD_M01_TILE_WALL_GRAY_BRICK）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_roof_dark_tile",
+      "query": "roof tile",
+      "desc": "M01 墙体顶部与檐口的青黛瓦帽：瓦片成行叠压、墨青到深石青、平均亮度低；作 16×16 可平铺瓦面或檐帽装饰，不画灯光。（稳定 ID：WORLD_M01_TILE_ROOF_DARK_TILE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_landmark_lamp_stand",
+      "query": "street lamp",
+      "desc": "M01 灯市口灯台：中央广场主地标、出生点与最大暖琥珀光源，低矮圆钝石台基座配大灯；同时也是广场唯一中央基座障碍。16×16 可拆为基座/灯台多格组合，勿与 MO01 高杆路灯混同。（稳定 ID：WORLD_M01_LANDMARK_LAMP_STAND）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_landmark_watchtower_gate",
+      "query": "gatehouse",
+      "desc": "M01 更楼残门：北横街中段入口参照地标，北侧刷怪方向提示；断门残楼剪影高耸，门缝少量暖光但亮度低于灯市口灯台；16×16 按多格地标拼合，无读字匾额。（稳定 ID：WORLD_M01_LANDMARK_WATCHTOWER_GATE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_landmark_south_paifang",
+      "query": "stone archway",
+      "desc": "M01 南牌坊：南横街中段入口参照，与北侧更楼残门南北相对；旧石牌坊柱脚横梁清晰、中间门洞透空，匾额磨蚀无字，褪色朱砂与冷月边光；16×16 多格地标。（稳定 ID：WORLD_M01_LANDMARK_SOUTH_PAIFANG）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_landmark_paper_shop",
+      "query": "storefront",
+      "desc": "M01 纸扎铺：东纵巷北段的静态背景地标；旧门面里挂静止的纸人剪影，只作氛围预告不生成敌人，门缝漏一点低亮暖光、无门联文字；16×16 多格地标。（稳定 ID：WORLD_M01_LANDMARK_PAPER_SHOP）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_landmark_old_well",
+      "query": "stone well",
+      "desc": "M01 旧井台：西纵巷南段西南参照锚点；圆形石井栏加一盏常亮残灯，井口为实心不可穿过的低矮凸障碍，无文字；16×16 多格地标，须与 MO01 路灯、MO04 旧灯区分。（稳定 ID：WORLD_M01_LANDMARK_OLD_WELL）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_low_barrier",
+      "query": "road barrier",
+      "desc": "M01 沿街条状低障：圆角长条石墩厚边，冷石青/灰砖青并接冷月上缘光；可旋转/镜像布置在路缘，作 16×16 障碍段，不可画成发光或可破坏物。（稳定 ID：WORLD_M01_OBSTACLE_LOW_BARRIER）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_pillar",
+      "query": "stone pillar",
+      "desc": "M01 巷中立柱：沿街或转角的固定石柱，圆钝凸形、底座稳、纯石质冷青灰，无灯无描边；16×16 可占多格竖向，供英雄绕行遮挡。（稳定 ID：WORLD_M01_OBSTACLE_PILLAR）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_ring_barrier",
+      "query": "round shield",
+      "desc": "M01 环形矮障：厚实圆钝的环形矮石鼓，中央是实心下沉深色苔石面，无透明孔洞、无灯无纹；作 16×16 可绕行低障。（稳定 ID：WORLD_M01_OBSTACLE_RING_BARRIER）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_bollard",
+      "query": "street bollard",
+      "desc": "M01 矮墩：街巷或转角的小型圆钝矮石桩，灰砖青/冷石青色、上缘带冷月光；16×16 单格或两格小障碍，体量小于条障与立柱。（稳定 ID：WORLD_M01_OBSTACLE_BOLLARD）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_wall_buttress",
+      "query": "brick stack",
+      "desc": "M01 靠墙墙垛：贴靠灰砖墙的阶梯收分砖砌扶壁，低矮厚实、圆角，冷蓝灰砖；16×16 可与灰砖墙砖拼接的墙脚障碍。（稳定 ID：WORLD_M01_OBSTACLE_WALL_BUTTRESS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_decal_puddle_warm_reflection",
+      "query": "puddle",
+      "desc": "M01 湿地面贴花：小片不规则浅水洼映出被打碎的暖琥珀灯影和细雨涟漪，无实体光源；纯贴地、无碰撞，16×16 可拆水面高光小块。（稳定 ID：WORLD_M01_DECAL_PUDDLES_ATLAS 第1格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_decal_puddle_rain_ripples",
+      "query": "water swirl",
+      "desc": "M01 湿地面贴花：浅水洼映冷月光与细密雨纹涟漪，冷蓝白低亮；纯贴地装饰，不当作伤害区，可用 16×16 小块或贴花拼合。（稳定 ID：WORLD_M01_DECAL_PUDDLES_ATLAS 第2格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_decal_paper_ash",
+      "query": "ash pile",
+      "desc": "M01 湿石地面贴花：蜡白纸灰与碎纸屑零散一片，刻意低对比无暖光；纯贴地无碰撞，作 16×16 碎片像素簇。（稳定 ID：WORLD_M01_DECAL_PUDDLES_ATLAS 第3格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_decal_damp_moss_stain",
+      "query": "moss patch",
+      "desc": "M01 青石地面贴花：石缝间暗湿渍与细苔，深青绿低对比；纯贴地无碰撞，作 16×16 湿渍/苔痕小贴片。（稳定 ID：WORLD_M01_DECAL_PUDDLES_ATLAS 第4格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_decal_faded_door_couplet",
+      "query": "vertical banner",
+      "desc": "M01 墙面装饰：竖长条褪色朱红旧门联（左右各一条，破损略异），金漆剥落成抽象纹，无任何可读文字；16×16 可竖排成墙贴花。（稳定 ID：WORLD_M01_DECAL_WALL_PAPER_ATLAS 第1–2格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_decal_old_shop_sign",
+      "query": "hanging shop sign",
+      "desc": "M01 檐下墙面装饰：暗旧木悬挂招牌，圆角、残漆斑驳为不可读墨痕，短断挂环；16×16 多格墙贴，不发光不带可读字。（稳定 ID：WORLD_M01_DECAL_WALL_PAPER_ATLAS 第3格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_decal_peeling_wallpaper",
+      "query": "wanted poster",
+      "desc": "M01 墙面贴花：剥落泛黄底纸、残破毛边与浆糊水痕、灰绿湿渍，无符号；16×16 碎块墙皮贴花，低对比不盖预警。（稳定 ID：WORLD_M01_DECAL_WALL_PAPER_ATLAS 第4格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_atmos_rain_streak",
+      "query": "rain cloud",
+      "desc": "M01 细雨环境粒子：细长斜向冷蓝白雨丝（长短两档），半透明不遮角色；16×16 单格粒子，纯氛围、可低端关闭。（稳定 ID：WORLD_M01_ATMOS_RAIN_DRIP_ATLAS 第1–2格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_atmos_falling_droplet",
+      "query": "water drop",
+      "desc": "M01 檐滴环境粒子：檐角坠落、带细尖尾巴的拉长冷白水珠；16×16 单格粒子，只作雨夜氛围，非攻击弹道。（稳定 ID：WORLD_M01_ATMOS_RAIN_DRIP_ATLAS 第3格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_atmos_water_splash",
+      "query": "water splash",
+      "desc": "M01 雨滴溅落粒子：小水珠在湿石上溅成的小小水花冠，冷蓝白微透明；16×16 单格瞬时粒子。（稳定 ID：WORLD_M01_ATMOS_RAIN_DRIP_ATLAS 第4格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_atmos_ripple_ring",
+      "query": "water ring",
+      "desc": "M01 雨滴涟漪粒子：小/中/大且渐淡的同心水纹环，冷白偏蓝；16×16 单格可缩放或分大小，纯环境不承担预警。（稳定 ID：WORLD_M01_ATMOS_RAIN_DRIP_ATLAS 第5–7格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_atmos_hanging_water_bead",
+      "query": "water orb",
+      "desc": "M01 檐口悬滴粒子：檐尖挂着一颗欲落未落的亮水珠；16×16 单格微小粒子，冷白半透明。（稳定 ID：WORLD_M01_ATMOS_RAIN_DRIP_ATLAS 第8格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_ground_grass",
+      "query": "grass tuft",
+      "desc": "M02 乱葬岗可通行草地：低饱和灰绿短草夹稀疏枯黄草叶，可四方无缝平铺；16×16 地面砖，比土褐泥地略暗，无鬼火无月光斑。（稳定 ID：WORLD_M02_TILE_GROUND_GRASS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_ground_earth",
+      "query": "dirt pile",
+      "desc": "M02 中央坡地与路径：潮湿压实土褐泥地，少量灰绿苔痕与细砾，略亮于草地，可四方平铺；16×16 地面砖，无坑洞陷阱脚印。（稳定 ID：WORLD_M02_TILE_GROUND_EARTH）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_old_locust_tree",
+      "query": "banyan tree",
+      "desc": "M02 老槐树：中央偏北最大地标/空间参照，墨绿冷灰大平涂剪影与冷月白上缘；16×16 可多格拼成树冠，树冠须在角色层之下不遮角色，无暖光无鬼火。（稳定 ID：WORLD_M02_LANDMARK_OLD_LOCUST_TREE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_stone_pavilion",
+      "query": "garden archway",
+      "desc": "M02 义冢石亭：北侧外环入口/汇合参照，冷灰蓝石柱与石顶、空亭内部透空，无暖光无神像；16×16 多格地标，可作遮挡并淡化。（稳定 ID：WORLD_M02_LANDMARK_STONE_PAVILION）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_nameless_stele",
+      "query": "memorial monument",
+      "desc": "M02 无名墓碑：中央坡西缘参照，歪斜残碑加矮石栏，碑面留白不刻字，冷蓝灰石、冷月白上缘；16×16 多格地标，非可破坏物。（稳定 ID：WORLD_M02_LANDMARK_NAMELESS_STELE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_seven_banners",
+      "query": "long pennant",
+      "desc": "M02 七盏纸幡：东南角雾中一列的七面旧纸幡，旧蜡白破边纸、暗木/枯竹细杆，七面略有倾角与破边差异；16×16 可多格拼竖幡，纯装饰无暖光。（稳定 ID：WORLD_M02_LANDMARK_SEVEN_BANNERS_ATLAS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_twin_mounds",
+      "query": "termite mound",
+      "desc": "M02 双生坟丘：西南端并排两座圆润旧土坟丘，也是西南双岛固定低障本体；冷月白上缘，不烘焙鬼火/爆点；16×16 可多格拼成椭圆双丘。（稳定 ID：WORLD_M02_LANDMARK_TWIN_MOUNDS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_island_mound",
+      "query": "anthill",
+      "desc": "M02 六座岛状低障的通用单座：低矮椭圆土丘，圆角整块可绕行，边缘柔光，无鬼火无尖刺陷阱；16×16 多格障碍，与双生坟丘区分。（稳定 ID：WORLD_M02_OBSTACLE_ISLAND_MOUND）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_stone_pillar",
+      "query": "fluted column",
+      "desc": "M02 路缘固定石立柱：圆钝较矮、柱顶完整，冷蓝灰石灰岩带浅刻云带，无灯火无描边；16×16 竖向多格障碍，与入口高柱、残石柱区分。（稳定 ID：WORLD_M02_OBSTACLE_STONE_PILLAR）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_dead_trunk",
+      "query": "dead tree",
+      "desc": "M02 静态枯树干点障碍：矮小枯干连残枝、无树冠不遮角色，灰褐死木冷月边光，无花叶无鬼火；16×16 竖向障碍，勿与中央老槐树混同。（稳定 ID：WORLD_M02_OBSTACLE_DEAD_TRUNK）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_broken_column",
+      "query": "broken column",
+      "desc": "M02 残石柱：路缘/坡边的单体残柱，断裂顶面圆钝不规则而非尖刺，冷蓝灰石带少量铜绿痕，无文字无灯火；16×16 竖向障碍。（稳定 ID：WORLD_M02_OBSTACLE_BROKEN_COLUMN）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_entry_pillar",
+      "query": "stone spire",
+      "desc": "M02 北侧外环入口参照柱：成对立于入口两侧，比通用石柱高、宽圆顶带旧铜箍与垂旧素纸，无暖光无字；16×16 多格固定障碍。（稳定 ID：WORLD_M02_OBSTACLE_ENTRY_PILLAR）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_ruined_wall",
+      "query": "castle wall segment",
+      "desc": "M02 残墙：低矮断墙段，两端圆钝收拢成凸形，灰石夯土旧墙夹少量苔草，冷月白上缘，无门洞无窗无灯；16×16 可横拼障碍。（稳定 ID：WORLD_M02_OBSTACLE_RUINED_WALL）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_decal_locust_roots_shadow",
+      "query": "tree branch",
+      "desc": "M02 老槐树下纯贴地装饰：盘曲树根暗纹与极淡冷白花影，中心留空透明给树下站位，无凸起根障碍无鬼火；16×16 贴花图案可拆块。（稳定 ID：WORLD_M02_DECAL_LOCUST_ROOTS_FLOWER_SHADOWS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_decor_small_gravestone",
+      "query": "tombstone",
+      "desc": "M02 散落小陈设：草丛半埋的歪斜无字小墓碑，苔迹斑驳灰蓝石，纯贴地无碰撞无发光；16×16 单格小装饰，不是地标无名墓碑。（稳定 ID：WORLD_M02_DECOR_GRAVE_DRESSING_ATLAS 第1格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_decor_broken_gravestone",
+      "query": "rubble chunk",
+      "desc": "M02 散落小陈设：倒伏断裂的无字墓碑残块，停在苔土小垫上，无血骨无暖光；16×16 单格贴地装饰。（稳定 ID：WORLD_M02_DECOR_GRAVE_DRESSING_ATLAS 第2格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_decor_small_paper_streamer",
+      "query": "small stick flag",
+      "desc": "M02 散落小陈设：矮枯枝上系一条破旧小纸幡，明显比七幡地标矮小，灰白低亮；16×16 单格装饰、无碰撞无发光。（稳定 ID：WORLD_M02_DECOR_GRAVE_DRESSING_ATLAS 第3格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_decor_dry_grass_flower",
+      "query": "pampas grass",
+      "desc": "M02 散落小陈设：一小丛灰绿干草夹少量苍白野花，冷月色低饱和；16×16 单格贴地小装饰，无发光。（稳定 ID：WORLD_M02_DECOR_GRAVE_DRESSING_ATLAS 第4格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_atmos_mist_wisp",
+      "query": "fog icon",
+      "desc": "M02 贴地薄雾：可四方无缝平铺的稀疏半透明雾丝，灰绿至月白微青、多透明空隙，可缓慢漂移；16×16 可接为雾块层，不画鬼火/墓/月，不遮轮廓。（稳定 ID：WORLD_M02_ATMOS_MIST_WISP_TILE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_ground_wood",
+      "query": "plank",
+      "desc": "M03 沉钟楼可通行木地板：暗红褐旧长条木板沿单一方向铺设、带铜绿冷青环境边色，可四方平铺；16×16 地板砖，不烘焙月光池或灯影。（稳定 ID：WORLD_M03_TILE_GROUND_WOOD）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_wall_bronze_green",
+      "query": "metal sheet",
+      "desc": "M03 铜绿梁柱包覆面/厚墙梁体：氧化铜绿金属壁板，暗金铜仅磨损窄边，抽象云雷纹/圆钱纹；16×16 可平铺墙板，不含真实钟面文字。（稳定 ID：WORLD_M03_TILE_WALL_BRONZE_GREEN）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_void_shaft",
+      "query": "stone brick block",
+      "desc": "M03 外环与中央大厅之间镂空深井的暗部填充：夜墨到暗青灰的竖壁砖石与极弱铜绿旧箍向下渐隐，均匀低亮；16×16 可竖向接拼，不画井底尖刺火光，不可踩。（稳定 ID：WORLD_M03_TILE_VOID_SHAFT_DEPTH）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_bronze_emblem",
+      "query": "medallion",
+      "desc": "M03 中央铜漏纹章：中央大厅正中地面静态参照，圆盘暗旧铜边、云雷/圆钱式纹样，弱反光不发光；16×16 可拼成圆心与环纹，无指针刻度数字、不显示预警。（稳定 ID：WORLD_M03_LANDMARK_CENTRAL_BRONZE_EMBLEM）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_bell_trigger_platform",
+      "query": "rune disc",
+      "desc": "M03 三钟台贴地触发台面：西/北/东各一，扁平近俯视圆台面、暗金铜环缘纹路可读，三处同款等亮，玩家可站立；16×16 拼圆台，不含钟体或支架。（稳定 ID：WORLD_M03_LANDMARK_BELL_TRIGGER_PLATFORM）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_south_stair_lantern",
+      "query": "stone stairs",
+      "desc": "M03 南侧主梯口：旧石阶与门楣下一盏暖琥珀门灯，是出生点/南入口锚点、全图唯一较强暖光；16×16 多格地标，不画匾额字、不加额外灯笼。（稳定 ID：WORLD_M03_LANDMARK_SOUTH_STAIR_LANTERN）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_broken_stairs",
+      "query": "staircase",
+      "desc": "M03 西南角厅断梯浅龛：残木断梯与前后可绕的浅龛，仅极淡旧灯油渍，不画灯体/灯芯（灯体为 MO04 场景另件）；16×16 多格静态地标、不封死成单向死角。（稳定 ID：WORLD_M03_LANDMARK_BROKEN_STAIRS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_north_bell_window",
+      "query": "round window",
+      "desc": "M03 北侧大钟窗：圆形/略拱高窗，暗木铜绿窗框，圆钱纹与钟形剪纸窗格透冷月白 #C7D6D2 光；16×16 多格背景地标，非现代钟面、无指针刻度圣像，不参与碰撞。（稳定 ID：WORLD_M03_LANDMARK_NORTH_BELL_WINDOW）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_obstacle_pillar",
+      "query": "rune pillar",
+      "desc": "M03 外环/回廊固定铜绿廊柱：整体圆钝凸形，铜绿体色配窄暗金旧铜箍与冷蓝月边，无灯芯火焰；16×16 竖向多格障碍，贴边或成对摆放。（稳定 ID：WORLD_M03_OBSTACLE_PILLAR）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_obstacle_broken_beam",
+      "query": "support beam",
+      "desc": "M03 残梁低障：横/斜倒的深红褐旧木残梁，两端铜绿箍与少量暗金旧钉，圆角长条无尖刺无火焰；16×16 可横拼或斜放的静态障碍。（稳定 ID：WORLD_M03_OBSTACLE_BROKEN_BEAM）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_obstacle_low_dais",
+      "query": "empty pedestal",
+      "desc": "M03 回廊边低矮固定台座：空顶面、氧化铜绿镶暗金旧角件与蓝灰石座，低矮厚实整体凸形，不发光；16×16 可多格，不得画成三钟台触发台/中央铜漏/可用祭坛。（稳定 ID：WORLD_M03_OBSTACLE_LOW_DAIS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_obstacle_railing",
+      "query": "railing",
+      "desc": "M03 回廊栏杆段：深红褐木栏杆配铜绿柱帽/暗金旧箍极窄边光，仅左右无缝可横拼连续围栏；16×16 栏格可镜像/旋转，只围镂空区与通道边界，无预警虚线。（稳定 ID：WORLD_M03_OBSTACLE_RAILING_TILE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_decal_dust_plaster",
+      "query": "chalk dust",
+      "desc": "M03 地面落灰贴花：浅灰白积灰与剥落墙粉的柔和薄斑，低对比半透明；16×16 贴地污渍，不发光不形成预警。（稳定 ID：WORLD_M03_DECAL_DUST_SCRAPS_ATLAS 第1格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_decal_wood_splinters",
+      "query": "splinter pile",
+      "desc": "M03 地面残屑贴花：浅色断木屑与细木刺散落一小簇，压扁贴地；16×16 可拆碎屑小块，呼应断梯残木，不发光。（稳定 ID：WORLD_M03_DECAL_DUST_SCRAPS_ATLAS 第2格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_decal_verdigris_dust",
+      "query": "sawdust pile",
+      "desc": "M03 地面残屑贴花：铜绿锈屑与暗金旧铜尘稀疏薄层，暗淡不像金币或道具；16×16 贴地细屑，不发光不闪烁。（稳定 ID：WORLD_M03_DECAL_DUST_SCRAPS_ATLAS 第3格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_decal_lamp_oil_stain",
+      "query": "oil bottle",
+      "desc": "M03 地面贴花：极淡暗琥珀褐旧灯油渍，只留一点暗淡油亮反光；16×16 淡污渍，不画灯体火焰，不读作鬼火或掉落物。（稳定 ID：WORLD_M03_DECAL_DUST_SCRAPS_ATLAS 第4格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_atmos_moon_dust",
+      "query": "jar of stardust",
+      "desc": "M03 中央钟室月光中的浮尘：稀疏极细冷月白/淡青尘点，无缝半透明、大片透明、低亮；16×16 可拼尘点层，只在月池内漂移，不画成萤火鬼火或掉落物。（稳定 ID：WORLD_M03_ATMOS_MOON_DUST_TILE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_atmos_moonlight_pool",
+      "query": "moonlight",
+      "desc": "M03 北窗斜入中央钟室的冷月光池：冷月白 #C7D6D2 偏淡青，中心高亮边缘大幅羽化，隐约圆钱/钟形窗格投影与细尘光；16×16 可拼大光斑，不画窗框实体/暖光/硬边。（稳定 ID：WORLD_M03_MOONLIGHT_POOL）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo01_icon",
+      "query": "paper lantern",
+      "desc": "MO01 路灯的图鉴/交互提示图标：高挑细木杆、圆纸罩挂灯、暖琥珀光晕三层可辨，缩至 32px 仍一眼认出路灯；16×16 图标化构图，不显示血量文字。（稳定 ID：WORLD_MO01_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo01_scene_lit",
+      "query": "lamp post",
+      "desc": "MO01 路灯场景灯体（M01 沿街 40 处，可被武器摧毁）：细木杆挑圆纸罩灯，灯芯暖琥珀小暖晕，灯下石板可映亮；16×16 可拼竖向多格，非工业金属路灯、非 MO04 旧灯。（稳定 ID：WORLD_MO01_SCENE_LIT）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo01_scene_broken_base",
+      "query": "debris pile",
+      "desc": "MO01 被摧毁后的熄灭灯座剪影：矮石脚、烧焦残杆与破纸罩残片，只冷灰黑/湿青石/褪色纸白，无琥珀亮核或光晕；16×16 竖向小件，仅纯装饰，非 MO04 旧灯。（稳定 ID：WORLD_MO01_SCENE_BROKEN_BASE）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo02_icon",
+      "query": "spirit orb",
+      "desc": "MO02 鬼火的图鉴/交互提示图标：圆润团状青白 #9FF3D1/#E8FFF5 光团，平滑外缘、无尖刺火舌无脸无警示框；缩至 32px 仍读作圆火团，与 MO01 琥珀灯、ITEM01 微光区分。（稳定 ID：WORLD_MO02_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo02_scene_float",
+      "query": "flame wisp",
+      "desc": "MO02 鬼火场景常态精灵：圆润青白偏薄荷的圆火团，同心柔层、亮芯，单张静态精灵；上下轻浮、明灭与微光呼吸由20合成，无尖刺/火舌/脸/警示环，与敌方毒绿伤区区分。（稳定 ID：WORLD_MO02_SCENE_FLOAT_ATLAS）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo02_fx_burst_ring",
+      "query": "energy ring",
+      "desc": "MO02 引爆瞬间的静态高亮圈：幽灵青白/淡薄荷圆润光圈，环带通透、中心透明，对应爆点 120px 视觉半径；16×16 可拼圆环，不得加尖刺漩涡虚线或敌方危险色。（稳定 ID：WORLD_MO02_FX_BURST_RING）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo03_icon",
+      "query": "bell icon",
+      "desc": "MO03 铜钟的图鉴/交互提示图标：单个中国传统古钟轮廓，钟口钟肩钟钮与红绳结一眼可识；暗金铜 #B8924A+铜绿斑+朱砂红绳，粗墨线；缩至 32px 仍清晰，非现代钟面十字架。（稳定 ID：WORLD_MO03_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo03_scene_bell",
+      "query": "large hanging bell",
+      "desc": "MO03 铜钟场景钟体：暗金铜带铜绿斑的旧中式寺钟，圆肩收腹宽钟口，钟顶朱砂红编绳与绳结，单张静态钟体，轻摆由20合成；16×16 可竖向多格拼钟身，不含支架/触发台/人物。（稳定 ID：WORLD_MO03_SCENE_BELL_SWING_ATLAS）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo03_scene_stand",
+      "query": "timber post",
+      "desc": "MO03 铜钟独立支架：旧深红褐木悬架与铜绿构件、圆形底座，中空镂空可透视，不含钟/红绳/触发台；16×16 可拼竖向多格，底座在钟台共用中心轴上清晰可见。（稳定 ID：WORLD_MO03_SCENE_STAND）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo04_icon",
+      "query": "oil lamp",
+      "desc": "MO04 旧灯的图鉴/交互提示图标：小油灯居中，暗旧铜/粗陶灯身、灰尘灰与一点将明琥珀灯芯；缩至 32px 仍可辨，明显区别于 MO01 高杆纸罩路灯与 ITEM02 灯油壶；无文字不战斗高亮。（稳定 ID：WORLD_MO04_ICON）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo04_scene",
+      "query": "hurricane lamp",
+      "desc": "MO04 旧灯场景灯体：矮小蒙尘旧油灯，暗旧铜/粗陶灯身，仅一小团极弱烘焙暖光；16×16 小件，藏于 M03 西南断梯后浅龛，每局仅一次纯探索交互，不高亮不摧毁。（稳定 ID：WORLD_MO04_SCENE_OLD_LAMP）",
+      "limit": 999
+    },
+    {
+      "id": "world_mo_shared_glow",
+      "query": "light orb",
+      "desc": "MO01 路灯/ MO02 鬼火/ MO03 铜钟共用的呼吸光精灵与统一柔边 alpha 遮罩：中性白径向柔光，中心满、外缘渐隐，无环纹尖刺硬边；16×16 可缩放作光晕，运行时分别染琥珀/青白/暗金，不烘焙灯形或范围暗示。（稳定 ID：WORLD_MO_SHARED_GLOW）",
+      "limit": 999
+    },
+    {
+      "id": "ach_a01_first_dawn",
+      "query": "sunrise icon garden archway sun behind cloud paper lantern",
+      "desc": "成就A01『初见天光』图标（启程·初灯初上）：巷口石门框之间透出一线破晓白光，前景纸灯刚被点起。用门框与一线天光区别于普通太阳；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿，不用作导航图标。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a02_hundred_eyes_ended",
+      "query": "crossed-out eye icon eyeball monster smoke bomb paper lantern",
+      "desc": "成就A02『百目尽灭』图标（启程·初灯初上）：带划叉的眼纹刚熄，只余一缕上升余烟，眼珠无高光。强调熄灭而非攻击；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿，不用于按钮。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a03_spark_on_wick",
+      "query": "fire spark candle flame light wisp paper lantern",
+      "desc": "成就A03『一点灵光』图标（启程·初灯初上）：一粒星火正落进纸灯灯芯，周围仍是暗夜。星火小且唯一，区别于整盏亮灯；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a04_third_watch_awake",
+      "query": "night watchman mallet oil lamp light paper lantern",
+      "desc": "成就A04『三更不寐』图标（启程·初灯初上）：三更梆与一盏睁亮的油灯并列，夜色深蓝。木梆和灯芯明确占位，不画成普通时钟；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a05_mid_graveyard_fog",
+      "query": "fog icon trail marker post tombstone grave paper lantern",
+      "desc": "成就A05『乱葬中段』图标（启程·初灯初上）：浓雾中一条孤路蜿蜒，两侧只露两块墓碑剪影。雾遮住路尽头，区别于完整地图；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a06_mountain_imp_slain",
+      "query": "wolf mask fang charm broken shield symbol paper lantern",
+      "desc": "成就A06『山魈伏诛』图标（启程·初灯初上）：獠牙兽面具倒扣在碎甲上，甲片裂开。倒扣与断口是击败标识，不画成佩戴中的头盔；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a07_break_three_banes",
+      "query": "triple claw marks rune shard tablet paper lantern",
+      "desc": "成就A07『连破三煞』图标（启程·初灯初上）：三道斜向破煞符纹依次撕裂，末端带碎屑。以“三道”计数区别于单张符；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a08_graveyard_dawn",
+      "query": "vertical banner long pennant sunrise icon sun behind cloud paper lantern",
+      "desc": "成就A08『乱葬天明』图标（启程·初灯初上）：纸幡与长幡在前，下方坟头，后方透出晨白。幡是主形、晨白仅作背景，区别于A01巷门；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a09_twin_lanterns_bright",
+      "query": "two paper lantern twin crystal candle flame",
+      "desc": "成就A09『双灯并明』图标（启程·初灯初上）：两盏纸灯左右并亮，灯焰等大。双灯对称可数，区别于三灯同明；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a10_five_relics",
+      "query": "number five sword shield staff armor potion ring paper lantern",
+      "desc": "成就A10『五器随身』图标（启程·初灯初上）：剑、盾、杖、甲、药瓶五件器物环绕映光，数量可逐件数清。五件平铺不堆叠；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a11_unscathed_vigil",
+      "query": "paper lantern round shield full moon candle flame bell shockwave ring",
+      "desc": "成就A11『无伤守夜』图标（挑战·铜钟震纹）：一枚正圆完整、无裂缝的纸灯居中，灯焰平稳。圆整轮廓与无障碍缺口表示无伤；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a12_lamp_relit",
+      "query": "jar of embers candle flame ember fire spark bell shockwave ring",
+      "desc": "成就A12『灯尽复明』图标（挑战·铜钟震纹）：余烬堆里一截灯芯重新燃起小火，周围仍有灰烬。焦点是复燃的灯芯而非整灯；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a13_hairline_dawn",
+      "query": "sunrise icon sun behind cloud light beam bell shockwave ring",
+      "desc": "成就A13『一线天光』图标（挑战·铜钟震纹）：天边极细的一道晨光切开暗云，无整轮太阳。光带窄而长，区别于A01的巷口门框；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a14_shadows_dispelled",
+      "query": "spirit flame wisp shadow blob light orb bell shockwave ring",
+      "desc": "成就A14『灯影尽散』图标（挑战·铜钟震纹）：清亮灯焰居中，四周墨色灯影向边角散开。焰清而影退，不是攻击爆炸；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a15_mountain_imp_calm",
+      "query": "monkey baboon sleep zzz icon grass tuft bell shockwave ring",
+      "desc": "成就A15『山魈不惊』图标（挑战·铜钟震纹）：闭目小憩的山魈蹲坐，身旁草叶静止不动。睡姿与“zzz”可辨，不画獠牙面具；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a16_faceless_high_crown",
+      "query": "tall crown venetian mask light orb empty star icon bell shockwave ring",
+      "desc": "成就A16『无面可见』图标（挑战·铜钟震纹）：灯光照出一顶高冠的空白轮廓，冠下无五官。空面高冠区别于鬼脸与面具；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a17_bell_triple_ring",
+      "query": "large hanging bell hand summoning three shockwave ring",
+      "desc": "成就A17『铜钟连鸣』图标（挑战·铜钟震纹）：三口铜钟的声纹由内到外层层叠放，钟身可辨。三组声波表示连鸣，区别于单钟图标；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a18_three_thunders",
+      "query": "lightning bolt triple talisman rune night bell shockwave ring",
+      "desc": "成就A18『惊雷三落』图标（挑战·铜钟震纹）：三道雷符自夜空斜落，落点分明。三道计数可辨，不做雷云细雨；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a19_thousand_evils_retreat",
+      "query": "shadow blob cloak spirit flame bell shockwave ring",
+      "desc": "成就A19『千邪辟易』图标（挑战·铜钟震纹）：层层墨影向外退散，中心留出净地。退避方向有层次，区别于A02余烟；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a20_plain_lantern_vigil",
+      "query": "paper lantern white candle tea light bell shockwave ring",
+      "desc": "成就A20『素灯守夜』图标（挑战·铜钟震纹）：素白纸灯单盏直立，无花纹、无金饰，灯焰一点暖色。素净是识别点；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a21_one_weapon_apex",
+      "query": "sword blade golden sparkle star icon energy three ring red cord",
+      "desc": "成就A21『一器之极』图标（构筑·三环灯结）：单件武器居中，刃口镶一圈金光边并向外发微光。仅一器一框，区别于三器登峰；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a22_incense_cloud",
+      "query": "cauldron smoke candle flame urn three ring red cord",
+      "desc": "成就A22『香火鼎盛』图标（构筑·三环灯结）：三炷香的青烟在香炉上方汇成一朵云。烟成云、三炷可数，不是普通香炉；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a23_three_lamps_alight",
+      "query": "candle chandelier paper lantern three flame light orb ring red cord",
+      "desc": "成就A23『三灯同明』图标（构筑·三环灯结）：三盏纸灯并立同亮，暖度一致并排。三盏并列区别于A09双灯；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a24_bell_tower_daybreak",
+      "query": "clock tower watchtower roof tile sunrise icon sun behind cloud three ring red cord",
+      "desc": "成就A24『钟楼天明』图标（构筑·三环灯结）：晨白漫过钟楼翘角飞檐，瓦面点亮、钟身仍见。飞檐轮廓明确，区别于A13天边一线光；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a25_three_weapons_summit",
+      "query": "three sword staff axe mountain top beam light orb ring red cord",
+      "desc": "成就A25『三器登峰』图标（构筑·三环灯结）：剑、杖、斧三器立于峰顶，每器后背各有一道光。三道光与器物一一对应，区别于A21单器镶金；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a26_choice_crossroads",
+      "query": "origami crane forked arrow road paper lantern candle three ring red cord",
+      "desc": "成就A26『取舍有道』图标（构筑·三环灯结）：灯下岔成两路，左放灯芯、右放纸鹤，只能选其一。岔路与两件选择物清晰，不画成普通路标；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a27_alley_find",
+      "query": "rubble chunk debris pile star sparkle old boot lantern light",
+      "desc": "成就A27『巷中拾遗』图标（探索·灯照旧迹）：巷角瓦砾堆旁一件小物反光，灯只照一角。重点为瓦砾旁亮点，不画成金库；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a28_will_o_wisp_way",
+      "query": "will-o-wisp ghost flame light long pennant trail marker post lantern old",
+      "desc": "成就A28『鬼火引路』图标（探索·灯照旧迹）：几团鬼火沿长纸幡排成一条可循路径。鬼火成线连向幡尾，区别于随机飘火；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a29_clocktower_tracks",
+      "query": "paw print icon snow pile watchtower trail marker post lantern light old",
+      "desc": "成就A29『钟楼独行』图标（探索·灯照旧迹）：一串雪泥脚印从小径通向远处钟楼。脚印有来路、钟楼为终点，无人影；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a30_old_lamp_rekindled",
+      "query": "old magic oil lamp ember candle flame dust puff lantern light",
+      "desc": "成就A30『旧灯重明』图标（探索·灯照旧迹，隐藏成就）：蒙尘旧灯亮起小而暖的灯芯，灯身有灰。光小而暖、非全盛；未达成时隐藏名称与图标，达成后金墨，已解锁同图。稳定用作隐藏成就揭晓位。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a31_votive_reply",
+      "query": "coffer smoke candle flame urn tea light lantern old",
+      "desc": "成就A31『还愿有灵』图标（探索·灯照旧迹）：还愿匣开一条缝，袅袅香烟升起。开盖匣与单烟缕是重点，区别于宝箱奖励；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a32_sky_lantern_gift",
+      "query": "sky lantern open gift box light orb old",
+      "desc": "成就A32『天灯高悬』图标（探索·灯照旧迹）：一盏天灯高悬夜空，暖光向下落在匣盖上。灯在上、匣在下，区别于A31开匣香烟；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a33_ten_thousand_lamp_oil",
+      "query": "lamp oil bottle string lights ocean wave lantern light old",
+      "desc": "成就A33『万盏灯油』图标（探索·灯照旧迹）：层层灯油微光汇成灯海，波光向上。以油面微光成海区别于单盏灯；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a34_lanterns_fill_alley",
+      "query": "street lamp paper lantern string of holiday lights light old",
+      "desc": "成就A34『满巷灯火』图标（探索·灯照旧迹）：巷口到巷尾，街灯与纸灯沿巷连绵成串。灯光连成纵深线，不是孤立一盏灯；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a35_bell_echo",
+      "query": "large hanging bell gong shockwave ring lantern light old",
+      "desc": "成就A35『钟楼余音』图标（探索·灯照旧迹）：大钟鸣后拖出一道拉长的声纹，尾端渐淡。长尾声纹区别于A17三钟叠声；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ach_a36_everlasting_lightwheel",
+      "query": "sunburst crown candle chandelier fire swirl wheel light wisp tower",
+      "desc": "成就A36『长明不灭』图标（圆满·长明灯轮）：灯轮圆满层层灯火，轮心长明并映出灯楼剪影。灯轮+灯楼为圆满总徽，区别于A23三灯；稳定显示为底纹+专属母题，已解锁金墨、未解锁淡墨线稿。",
+      "limit": 999
+    },
+    {
+      "id": "ui_title_emblem",
+      "query": "sunburst crown paper lantern clock tower sunrise icon",
+      "desc": "主界面题徽与标题标志：日轮冠、纸灯与钟楼剪影叠成《守夜灯》题徽，暖金主色；须与普通皇冠或成就奖杯区分。固定作主界面/载入标题位，不承载按钮状态与动态文字。",
+      "limit": 999
+    },
+    {
+      "id": "ui_pause",
+      "query": "pause button icon",
+      "desc": "HUD 暂停按钮，40×40：两条粗竖线居中，直角硬边、无文字；区别于单竖线或退出符号。固定用于战斗 HUD 与暂停弹窗的暂停入口，含义不随场景变化。",
+      "limit": 999
+    },
+    {
+      "id": "ui_resume",
+      "query": "play button icon",
+      "desc": "暂停弹窗『继续游戏』按钮与倒计时恢复：向右实心三角加竖线（播放符号），无文字；与暂停双竖线互补，区别于快进双三角。固定表示恢复本局，不用于开始新局。",
+      "limit": 999
+    },
+    {
+      "id": "ui_settings",
+      "query": "gear icon",
+      "desc": "设置入口齿轮：八齿圆齿轮，空心轴孔，单色实心；不使用扳手或帮助问号。固定用于主界面右上与暂停弹窗『设置』，点击打开设置面板，不表示建造或机械玩法。",
+      "limit": 999
+    },
+    {
+      "id": "ui_help",
+      "query": "question mark",
+      "desc": "帮助入口问号：圆润粗体问号，下方独立圆点；不画成感叹号或任务标记。固定用于主界面右上帮助与玩法提示，点击打开说明，不承担报错/警告。",
+      "limit": 999
+    },
+    {
+      "id": "ui_back",
+      "query": "left arrow icon",
+      "desc": "返回按钮：向左单线箭头，箭头尖朝左，细直柄；区别于关闭×与向上箭头。固定用于页面返回上一级，不改变自身含义，不用于重试。",
+      "limit": 999
+    },
+    {
+      "id": "ui_close",
+      "query": "x mark cross exit",
+      "desc": "关闭按钮：由两笔斜线交叉的×号，无圆圈，边角对齐16×16像素栅格。与确认✓成对但形状不同；固定用于关闭弹窗/取消当前查看，不用作放逐图标。",
+      "limit": 999
+    },
+    {
+      "id": "ui_confirm",
+      "query": "check mark checked checkbox",
+      "desc": "确认按钮：勾号✓，单色粗描，短画在左长画在右，无圆框；区别于关闭×与复选框已选态。固定用于确认、购买和已入账状态，不表示未完成。",
+      "limit": 999
+    },
+    {
+      "id": "ui_lock",
+      "query": "lock icon",
+      "desc": "锁定/未解锁占位：闭合挂锁，锁梁居中、下方锁体带孔；区别于已打开挂锁。固定用于未解锁成就、未获得条目与禁用状态；保持灰锁形，不用文字代替。",
+      "limit": 999
+    },
+    {
+      "id": "ui_arrow_right",
+      "query": "right arrow icon",
+      "desc": "通用向右箭头：单根横杆+尖头，无尾部装饰，空心/描边可读；与返回的左箭头相反。固定用于列表翻页、更多详情和滚动指示，不表示攻击或方向键按压状态。",
+      "limit": 999
+    },
+    {
+      "id": "ui_arrow_up",
+      "query": "up arrow icon",
+      "desc": "通用向上箭头：粗短直杆配尖头，单独出现，不放进盾牌或等级图标。与可进化标记的星芒搭配但形状不同；固定用于展开、回到顶部及数值上升的辅助指示。",
+      "limit": 999
+    },
+    {
+      "id": "ui_home",
+      "query": "home icon",
+      "desc": "主页入口：小房子正立面，三角屋顶、门洞和烟囱；区别于地图图钉与帐篷。固定用于返回主界面与导航路径首页，不表示「退出游戏」，无文字时仍可识别。",
+      "limit": 999
+    },
+    {
+      "id": "ui_codex",
+      "query": "open book monster rune",
+      "desc": "图鉴入口/图鉴书：摊开的厚书，左页纸页、右页投影/书脊明显，可带书签；区别于卷轴与成捆纸页。固定用于主界面底栏『图鉴』及解锁条目，不画成单页说明。",
+      "limit": 999
+    },
+    {
+      "id": "ui_achievement_scroll",
+      "query": "sealed scroll wax seal",
+      "desc": "成就卷：卷轴展开，两端有卷轴木轴，中间纸面留空并带红色封蜡/印章；区别于单枚印章与战利品。固定用于底栏『成就』及成就列表入口，纸面不放量词或数字。",
+      "limit": 999
+    },
+    {
+      "id": "ui_achievement_seal",
+      "query": "seal stamp red ink",
+      "desc": "成就朱印：方形/圆形印面配留白印文纹理，朱红印泥，边缘略缺；不使用金色奖杯。固定用于已解锁成就的盖章标记与完成页，未解锁态不显示，区别挂锁占位。",
+      "limit": 999
+    },
+    {
+      "id": "ui_achievement_trophy",
+      "query": "trophy icon",
+      "desc": "成就或通关奖励的奖杯图标：双耳杯身、杯座完整；不用于列表普通星标。固定用于成就奖励提示与『查看成就』按钮，与飞檐钟楼题徽区分。",
+      "limit": 999
+    },
+    {
+      "id": "ui_stats",
+      "query": "bar chart icon",
+      "desc": "统计入口：三根不同高度的柱形图，带底线，柱高依次递进；区别于折线与金币叠。固定用于玩家统计、通关数据与记录面板入口，不表示版本更新或排行榜。",
+      "limit": 999
+    },
+    {
+      "id": "ui_profile",
+      "query": "id card bust badge",
+      "desc": "个人档案入口：头像卡片/证件牌，含头像剪影与下方横线，可带徽章；区别于圆形按钮或图鉴书。固定用于主界面左上玩家头像、昵称资料入口与存档档案，不显示具体姓名。",
+      "limit": 999
+    },
+    {
+      "id": "ui_manual",
+      "query": "book icon jigsaw puzzle piece",
+      "desc": "玩法说明书入口：带封面的书配拼图/书签标记，页边可见；区别于图鉴厚书与卷轴。固定用于暂停菜单『玩法说明』与新手指引入口，封面不含动态文案，让人联想到规则。",
+      "limit": 999
+    },
+    {
+      "id": "ui_music",
+      "query": "music note icon",
+      "desc": "音乐开关（开态底图）：单个双音符或音符形，音头圆、符干直；不使用扬声器。固定用于设置音乐开关滑块右侧的开态与音乐选项标识，关态可叠斜杠，不表示音效。",
+      "limit": 999
+    },
+    {
+      "id": "ui_sfx",
+      "query": "speaker icon",
+      "desc": "音效开关（开态底图）：朝右的扬声器加两道声波，声波不超出16×16安全区；区别于音乐音符。固定用于设置音效开关开态与音效选项，画面震动等其他开关不使用。",
+      "limit": 999
+    },
+    {
+      "id": "ui_sfx_muted",
+      "query": "muted speaker symbol",
+      "desc": "音效开关（关态）：扬声器旁带斜杠或×的静音符号，无音符。与开启扬声器同外形基准；固定用于音效关闭态及禁音提示，不表示暂停或退出，不独自表达状态文字。",
+      "limit": 999
+    },
+    {
+      "id": "ui_coin",
+      "query": "coin icon",
+      "desc": "金币：圆形金币带内圈边沿与中心星/方孔纹，暖金色、高对比；区别于银色、药瓶或奖励徽章。固定用于金币余额、花费与获得提示，单枚，不堆叠，不取代文字数值。",
+      "limit": 999
+    },
+    {
+      "id": "ui_revive",
+      "query": "heart with plus icon",
+      "desc": "复活入口：心形中嵌入加号，轮廓完整，暖红/粉白；区别于普通生命心形与医疗十字。固定用于死亡覆盖层『复活』按钮与广告复活提示，不表示治疗后生命恢复数值。",
+      "limit": 999
+    },
+    {
+      "id": "ui_heart",
+      "query": "heart icon",
+      "desc": "生命值图标：完整实心心形，单色高对比，边缘清楚、无加号；区别于破碎心与复活心加号。固定用于 HUD 生命条、hp 费用与受伤反馈，不用于社交点赞。",
+      "limit": 999
+    },
+    {
+      "id": "ui_reroll",
+      "query": "circular arrows icon pair of dice",
+      "desc": "升级重选/重掷：两颗骰子配环形循环箭头，骰点清楚，箭头开口有方向；区别于跳过快进。固定用于升级三选一的『重选』按钮及剩余次数提示，保持回环感而非攻击。",
+      "limit": 999
+    },
+    {
+      "id": "ui_skip",
+      "query": "fast forward icon",
+      "desc": "升级跳过：双三角快进形（两个向右三角），可有短竖线尾，无骰子；区别于重选的循环箭头与恢复的向右单三角。固定用于三选一『跳过』按钮，不表示倍速播放或退出。",
+      "limit": 999
+    },
+    {
+      "id": "ui_banish",
+      "query": "crossed-out eye icon",
+      "desc": "放逐/禁用标记：带斜杠的眼形，眼珠居中，单斜杠过全部；区别于普通眼睛与关闭×。固定用于升级卡右上88×88放逐按钮、禁用时叠加锁形，不点亮为已解锁。",
+      "limit": 999
+    },
+    {
+      "id": "ui_weapon_slot",
+      "query": "sword icon",
+      "desc": "武器槽：单把直剑剪影，剑尖朝上、剑格与柄可辨，方形留白；不使用双剑交叉或剑加箭头。固定用于5个武器槽的空槽底图与武器栏分类标记，不表示普通攻击键。",
+      "limit": 999
+    },
+    {
+      "id": "ui_passive_slot",
+      "query": "rune amulet",
+      "desc": "被动槽：圆形护符/符石，中心有简单符文，吊孔居中，金线轮廓；区别于武器剑形。固定用于4个被动槽的空槽底图与被动栏标题，注意与武器槽形状不同，不画满五个。",
+      "limit": 999
+    },
+    {
+      "id": "ui_evolvable",
+      "query": "level up arrow icon sparkle",
+      "desc": "可进化标记：向上箭头配四角星芒，非单纯上箭头；小尺寸16×16，形状与颜色均可辨。固定叠在可进化武器槽角与搭档提示上，表示满足进化的搭档关系，不表示升级经验数值。",
+      "limit": 999
+    },
+    {
+      "id": "ui_treasure_chest",
+      "query": "treasure chest",
+      "desc": "宝箱/奖励标记：闭合木宝箱，拱盖包铁边与锁扣可见，暖金描边；区别于普通木箱与礼盒。固定用于宝箱结算、奖励档位和图鉴奖励入口，普通和进化共用轮廓，状态另附。",
+      "limit": 999
+    },
+    {
+      "id": "ui_timer",
+      "query": "hourglass icon",
+      "desc": "倒计时/时钟：沙漏，14×14安全区，两玻璃腔与木框清楚；区别于带指针的钟面或数字。固定用于HUD剩余计时器、事件倒数与限时提示，不表示现实时间暂停。",
+      "limit": 999
+    },
+    {
+      "id": "ui_hero",
+      "query": "knight helmet",
+      "desc": "英雄入口：骑士头盔正视，带面甲栏与顶饰，轮廓饱满；不用人物头像或皇冠。固定用于主界面底栏『英雄』及英雄选角/分队入口，与首领皇冠标再有区别；不显示具体头像。",
+      "limit": 999
+    },
+    {
+      "id": "ui_growth",
+      "query": "blacksmith anvil hammer",
+      "desc": "成长入口：铁砧与斜放铁锤，炉火点金，横平竖直；区别于齿轮设置与剑图标。固定用于主界面底栏『成长』及武器强化入口，不直接表示金币花费。",
+      "limit": 999
+    },
+    {
+      "id": "ui_map",
+      "query": "folded map",
+      "desc": "关卡/路线图：折叠地图，展开的折痕与虚线路线清楚，边角卷起，可带地点标记；区别于卷轴。固定用于冒险主入口、关卡选择与路径预览，不表示玩家位置。",
+      "limit": 999
+    },
+    {
+      "id": "ui_boss_warning",
+      "query": "boss crown marker",
+      "desc": "首领标记：皇冠配小尖角/警戒底座，暖红或金红配色，和英雄头盔外轮廓不同；固定用于HUD首领血条与Boss预警，不能与成就奖杯或主界面题徽互换。",
+      "limit": 999
+    },
+    {
+      "id": "ui_new_unlock",
+      "query": "notification badge sparkle",
+      "desc": "新解锁提示：通知徽章加四角星芒，避开锁形；固定用于成就新解锁、奖励到账与更新红点，叠在对应入口右上。须与未读问号及已解锁印章区分。",
+      "limit": 999
+    }
+  ],
+  "previous_selected": []
+}
