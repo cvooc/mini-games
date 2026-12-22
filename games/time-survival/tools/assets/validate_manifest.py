@@ -13,27 +13,22 @@ import argparse
 import json
 import re
 import sys
-import wave
 from collections import Counter
 from pathlib import Path
 
 GAME_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = GAME_ROOT / "assets" / "manifest.json"
 
-GROUPS = {"ui", "heroes", "weapons", "enemies", "world", "audio"}
+GROUPS = {"ui", "heroes", "weapons", "enemies", "world"}
 IMAGE_FORMATS = {"PNG": ".png", "JPG": ".jpg"}
-AUDIO_FORMATS = {"WAV": ".wav", "MP3": ".mp3"}
 ID_RE = re.compile(r"^[A-Z][A-Z0-9_]+$")
 BUCKET_RE = re.compile(r"^[a-z][a-z0-9_]*$")
-PATH_RE = re.compile(r"^assets/[a-z0-9_./-]+\.(png|jpg|wav|mp3)$")
+PATH_RE = re.compile(r"^assets/[a-z0-9_./-]+\.(png|jpg)$")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 REQUIRED = [
     "id", "group", "bucket", "object_id", "skin", "name", "kind", "path",
-    "format", "width", "height", "alpha", "frames", "duration_ms", "loop",
-    "channels", "sample_rate", "usage", "spec", "prompt",
+    "format", "width", "height", "alpha", "frames", "usage", "spec", "prompt",
 ]
-NULL_FOR_IMAGE = ("duration_ms", "loop", "channels", "sample_rate")
-NULL_FOR_AUDIO = ("width", "height", "alpha", "frames")
 
 
 def is_int(value):
@@ -75,7 +70,7 @@ def validate_asset(a, index, errors, warnings, seen_ids, seen_paths):
     fmt = a.get("format")
     path = a.get("path")
     if not isinstance(path, str) or not PATH_RE.match(path):
-        errors.append(where + ": path must be lowercase assets/... .png/.jpg/.wav/.mp3")
+        errors.append(where + ": path must be lowercase assets/... .png/.jpg")
     else:
         if path in seen_paths:
             errors.append(where + ": duplicate path (first at %s)" % seen_paths[path])
@@ -107,27 +102,11 @@ def validate_asset(a, index, errors, warnings, seen_ids, seen_paths):
                         errors.append(where + ": cols * frameWidth must equal width")
                     if frames["rows"] * frames["frameHeight"] != a.get("height"):
                         errors.append(where + ": rows * frameHeight must equal height")
-        for k in NULL_FOR_IMAGE:
-            if a.get(k) is not None:
-                errors.append(where + ": %s must be null for image" % k)
-    elif kind == "audio":
-        if fmt not in AUDIO_FORMATS:
-            errors.append(where + ": audio format must be WAV or MP3")
-        elif isinstance(path, str) and not path.endswith(AUDIO_FORMATS[fmt]):
-            errors.append(where + ": extension does not match format %s" % fmt)
-        if not is_int(a.get("duration_ms")) or a.get("duration_ms") <= 0:
-            errors.append(where + ": duration_ms must be positive int")
-        if not isinstance(a.get("loop"), bool):
-            errors.append(where + ": loop must be boolean")
-        if a.get("channels") not in (1, 2):
-            errors.append(where + ": channels must be 1 or 2")
-        if a.get("sample_rate") not in (16000, 22050, 32000, 44100, 48000):
-            errors.append(where + ": sample_rate must be a common rate")
-        for k in NULL_FOR_AUDIO:
-            if a.get(k) is not None:
-                errors.append(where + ": %s must be null for audio" % k)
+        for k in ("duration_ms", "loop", "channels", "sample_rate"):
+            if k in a:
+                errors.append(where + ": legacy audio field %s is not allowed" % k)
     else:
-        errors.append(where + ": kind must be image or audio")
+        errors.append(where + ": kind must be image")
 
     for k in ("usage", "spec", "name"):
         if not isinstance(a.get(k), str) or not a.get(k).strip():
@@ -178,39 +157,6 @@ def check_files(manifest, errors, warnings):
                         warnings.append("%s: alpha=false but image mode is %s" % (a.get("id"), im.mode))
             except Exception as exc:
                 errors.append("%s: cannot open image: %s" % (a.get("id"), exc))
-        elif a.get("kind") == "audio":
-            if path.stat().st_size == 0:
-                errors.append("%s: empty audio file" % a.get("id"))
-            if a.get("format") == "WAV":
-                try:
-                    with wave.open(str(path), "rb") as wav:
-                        dur = round(wav.getnframes() * 1000 / wav.getframerate())
-                        if wav.getnchannels() != a.get("channels"):
-                            errors.append("%s: wav channels != manifest" % a.get("id"))
-                        if wav.getframerate() != a.get("sample_rate"):
-                            errors.append("%s: wav sample_rate != manifest" % a.get("id"))
-                        if abs(dur - a.get("duration_ms")) > 50:
-                            errors.append("%s: wav duration %s ms != manifest %s" % (a.get("id"), dur, a.get("duration_ms")))
-                except Exception as exc:
-                    errors.append("%s: cannot read wav: %s" % (a.get("id"), exc))
-            elif a.get("format") == "MP3":
-                try:
-                    from mutagen.mp3 import MP3
-                except Exception as exc:  # pragma: no cover
-                    errors.append("--files MP3 check requires mutagen: %s" % exc)
-                    continue
-                try:
-                    info = MP3(str(path)).info
-                    dur = round(info.length * 1000)
-                    # MP3 encoders add frame padding; accept 100 ms of codec rounding.
-                    if abs(dur - a.get("duration_ms")) > 100:
-                        errors.append("%s: mp3 duration %s ms != manifest %s" % (a.get("id"), dur, a.get("duration_ms")))
-                    if info.channels != a.get("channels"):
-                        errors.append("%s: mp3 channels != manifest" % a.get("id"))
-                    if info.sample_rate != a.get("sample_rate"):
-                        errors.append("%s: mp3 sample_rate != manifest" % a.get("id"))
-                except Exception as exc:
-                    errors.append("%s: cannot read mp3: %s" % (a.get("id"), exc))
     # assets/ is self-contained: every real file besides the manifest must be registered.
     registered = {a.get("path") for a in manifest.get("assets", [])}
     for path in sorted((GAME_ROOT / "assets").rglob("*")):
@@ -238,8 +184,8 @@ def main(argv=None):
     if not isinstance(assets, list) or not assets:
         print("ERROR: manifest.assets must be a non-empty list")
         return 1
-    if manifest.get("schema_version") != 1:
-        errors.append("schema_version must be 1")
+    if manifest.get("schema_version") != 2:
+        errors.append("schema_version must be 2 (image-only manifest; audio is procedural per docs/19)")
     for key in ("project", "generated_at", "status", "assets"):
         if key not in manifest:
             errors.append("manifest missing top-level field %s" % key)

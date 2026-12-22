@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Create deliberately ugly placeholder images/audio from assets/manifest.json.
+"""Create deliberately ugly placeholder images from assets/manifest.json.
 
-The placeholders exist only to validate layout, loops, hitboxes and file paths
-before final art is produced. They are NOT final assets.
+The placeholders exist only to validate layout, sprite grids, hitboxes and file
+paths before final art is produced. They are NOT final assets. Audio is not a
+file asset: it is synthesized at runtime under src/audio (docs/19).
 
 Usage:
   python tools/assets/generate_placeholders.py
   python tools/assets/generate_placeholders.py --force
-  python tools/assets/generate_placeholders.py --group audio
+  python tools/assets/generate_placeholders.py --group heroes
 
-Requirements: Pillow, numpy. MP3 output additionally needs lameenc
-(install with: pip install lameenc).
+Requirements: Pillow and numpy.
 """
 from __future__ import annotations
 
@@ -19,13 +19,12 @@ import colorsys
 import json
 import math
 import sys
-import wave
 from pathlib import Path
 
 GAME_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = GAME_ROOT / "assets" / "manifest.json"
 
-GROUP_HUE = {"ui": 0.11, "heroes": 0.07, "weapons": 0.05, "enemies": 0.50, "world": 0.36, "audio": 0.77}
+GROUP_HUE = {"ui": 0.11, "heroes": 0.07, "weapons": 0.05, "enemies": 0.50, "world": 0.36}
 FONT_CANDIDATES = [
     "C:/Windows/Fonts/arialbd.ttf",
     "C:/Windows/Fonts/arial.ttf",
@@ -183,81 +182,6 @@ def make_image(a):
     return img
 
 
-def synth_audio(a):
-    import numpy as np
-    sr = int(a["sample_rate"])
-    ch = int(a["channels"])
-    dur = a["duration_ms"] / 1000.0
-    n = max(1, int(round(sr * dur)))
-    t = np.arange(n, dtype=np.float64) / sr
-    aid = a["id"]
-    seed = sum((i + 1) * ord(c) for i, c in enumerate(aid))
-    long_form = dur >= 12.0
-    if long_form:
-        # quiet evolving drone; integer-cycle partials keep loops click-free
-        root = 55.0 + (seed % 5) * 2.0
-        sig = np.zeros(n, dtype=np.float64)
-        for mult, amp in ((1, 0.45), (1.5, 0.22), (2, 0.16), (3, 0.08)):
-            f = round(root * mult * dur) / dur if dur > 0 else root * mult
-            sig += amp * np.sin(2 * np.pi * f * t + (seed % 7))
-        lfo = 0.6 + 0.4 * np.sin(2 * np.pi * (2.0 / dur) * t)
-        sig *= lfo
-        if not a.get("loop"):
-            fade = max(1, int(sr * 0.08))
-            sig[:fade] *= np.linspace(0, 1, fade)
-            sig[-fade:] *= np.linspace(1, 0, fade)
-        peak = 0.18
-    else:
-        # short blip / burst; shape varies by bucket hash
-        f0 = 220.0 + (seed % 12) * 35.0
-        f1 = f0 * (1.5 + (seed % 4) * 0.5)
-        sweep = f0 + (f1 - f0) * (t / max(dur, 1e-6))
-        phase = 2 * np.pi * np.cumsum(sweep) / sr
-        sig = np.sin(phase) * np.exp(-t * (3.0 + (seed % 5)))
-        if "hit" in a.get("bucket", "") or "explosion" in a.get("bucket", "") or "impact" in a.get("bucket", ""):
-            rng = np.random.default_rng(seed)
-            sig += 0.5 * rng.standard_normal(n) * np.exp(-t * 16.0)
-        fade_in = max(1, int(sr * 0.004))
-        fade_out = max(1, int(sr * 0.02))
-        sig[:fade_in] *= np.linspace(0, 1, fade_in)
-        sig[-fade_out:] *= np.linspace(1, 0, fade_out)
-        peak = 0.45
-    mx = float(np.max(np.abs(sig))) if n else 1.0
-    sig = sig / max(mx, 1e-9) * peak
-    if ch == 2:
-        # slight phase offset gives a crude stereo field
-        sig = np.column_stack([sig, np.roll(sig, max(1, int(sr * 0.007)))])
-    else:
-        sig = sig.reshape(-1, 1)
-    pcm = np.clip(sig * 32767.0, -32768, 32767).astype("<i2")
-    return pcm.tobytes(), pcm, sr, ch
-
-
-def write_audio(a, out_path):
-    data, pcm, sr, ch = synth_audio(a)
-    if a["format"] == "WAV":
-        with wave.open(str(out_path), "wb") as w:
-            w.setnchannels(ch)
-            w.setsampwidth(2)
-            w.setframerate(sr)
-            w.writeframes(data)
-    elif a["format"] == "MP3":
-        try:
-            import lameenc
-        except Exception as exc:  # pragma: no cover
-            raise RuntimeError("MP3 output needs lameenc (pip install lameenc): %s" % exc)
-        enc = lameenc.Encoder()
-        enc.set_bit_rate(96 if a["duration_ms"] > 12000 else 128)
-        enc.set_in_sample_rate(sr)
-        enc.set_out_sample_rate(sr)  # keep 44.1 kHz even for long low-bitrate beds
-        enc.set_channels(ch)
-        enc.set_quality(5)
-        blob = enc.encode(data) + enc.flush()
-        out_path.write_bytes(bytes(blob))
-    else:
-        raise ValueError("unsupported audio format " + str(a["format"]))
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", type=Path, default=MANIFEST)
@@ -275,16 +199,13 @@ def main(argv=None):
             continue
         out = GAME_ROOT / a["path"]
         out.parent.mkdir(parents=True, exist_ok=True)
-        if a["kind"] == "image":
-            img = make_image(a)
-            if a.get("format") == "JPG":
-                img.convert("RGB").save(out, "JPEG", quality=82, optimize=True)
-            else:
-                img.save(out, "PNG", optimize=True)
-        elif a["kind"] == "audio":
-            write_audio(a, out)
+        if a["kind"] != "image":
+            raise ValueError("manifest may contain image assets only: " + str(a.get("kind")))
+        img = make_image(a)
+        if a.get("format") == "JPG":
+            img.convert("RGB").save(out, "JPEG", quality=82, optimize=True)
         else:
-            raise ValueError("unknown kind " + str(a.get("kind")))
+            img.save(out, "PNG", optimize=True)
         done += 1
         if done % 25 == 0:
             print("generated", done)
