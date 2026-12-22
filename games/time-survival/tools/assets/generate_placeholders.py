@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate readable Chinese placeholder images from assets/manifest.json.
+"""Generate readable Chinese placeholder bitmaps for the 54 character assets.
 
-The placeholders exist only to validate layout, sprite grids, hitboxes and file
+Schema 3 keeps only character bitmaps (heroes 18 + enemies 36) as files. The
+placeholders exist only to validate layout, sprite grids, hitboxes and file
 paths before final art is produced. They are NOT final assets. Labels use the
 Chinese asset name from the manifest, plus source size/format and a short frame
-label. Audio is not a file asset: it is synthesized at runtime under src/audio
-(docs/19).
+label. Non-character graphics are procedural per docs/20 and have no files.
 
 Usage:
   python tools/assets/generate_placeholders.py
@@ -30,7 +30,7 @@ from pathlib import Path
 GAME_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = GAME_ROOT / "assets" / "manifest.json"
 
-GROUP_HUE = {"ui": 0.11, "heroes": 0.07, "weapons": 0.05, "enemies": 0.50, "world": 0.36}
+GROUP_HUE = {"heroes": 0.07, "enemies": 0.50}
 FONT_CANDIDATES = [
     "C:/Windows/Fonts/msyhbd.ttc",
     "C:/Windows/Fonts/msyh.ttc",
@@ -353,18 +353,21 @@ def make_image(a):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Generate Chinese-labelled placeholder images.")
+    ap = argparse.ArgumentParser(description="Generate Chinese-labelled placeholder images for the 54 character bitmaps.")
     ap.add_argument("--manifest", type=Path, default=MANIFEST)
-    ap.add_argument("--group", action="append", help="only this group (repeatable)")
+    ap.add_argument("--group", action="append", choices=("heroes", "enemies"), help="only this character group (repeatable)")
     ap.add_argument("--force", action="store_true", help="overwrite assets marked final")
     ap.add_argument("--font", help="path to a Simplified-Chinese-capable font file")
     args = ap.parse_args(argv)
     font_path = resolve_font(args.font)
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != 3 or manifest.get("scope") != "character_bitmaps":
+        raise SystemExit("ERROR: generate_placeholders.py expects the schema 3 character_bitmaps manifest; non-character graphics are procedural per docs/20.")
     assets = manifest.get("assets", [])
     if args.group:
         assets = [a for a in assets if a.get("group") in set(args.group)]
     done = skipped = 0
+    total_bytes = 0
     for a in assets:
         if a.get("status") == "final" and not args.force:
             skipped += 1
@@ -379,9 +382,10 @@ def main(argv=None):
         else:
             img.save(out, "PNG", optimize=True)
         done += 1
+        total_bytes += out.stat().st_size
         if done % 25 == 0:
             print("generated", done)
-    print("generated=%d skipped_final=%d font=%s" % (done, skipped, font_path))
+    print("generated=%d skipped_final=%d bytes=%d font=%s" % (done, skipped, total_bytes, font_path))
     return 0
 
 

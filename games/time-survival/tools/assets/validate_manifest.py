@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Validate the time-survival asset manifest and, optionally, placeholder files.
+"""Validate the time-survival character-bitmap asset manifest and, optionally, the bitmap files.
+
+Schema 3 scope: only the 54 character bitmaps remain as files (heroes 18 + enemies 36).
+All non-character graphics are procedural per docs/20 and have no manifest entries.
 
 Usage:
   python tools/assets/validate_manifest.py
@@ -19,7 +22,18 @@ from pathlib import Path
 GAME_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = GAME_ROOT / "assets" / "manifest.json"
 
-GROUPS = {"ui", "heroes", "weapons", "enemies", "world"}
+SCHEMA_VERSION = 3
+SCOPE = "character_bitmaps"
+DESIGN_DOC = "docs/14-素材设计.md"
+PROCEDURAL_DOC = "docs/20-程序化图形设计.md"
+
+GROUPS = {"heroes", "enemies"}
+BUCKETS_BY_GROUP = {
+    "heroes": {"hero_avatar", "hero_portrait", "hero_battle_sheet"},
+    "enemies": {"enemy_icon", "enemy_atlas", "elite_icon", "elite_atlas", "boss_icon", "boss_atlas"},
+}
+ALL_BUCKETS = set().union(*BUCKETS_BY_GROUP.values())
+
 IMAGE_FORMATS = {"PNG": ".png", "JPG": ".jpg"}
 ID_RE = re.compile(r"^[A-Z][A-Z0-9_]+$")
 BUCKET_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -28,6 +42,11 @@ CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 REQUIRED = [
     "id", "group", "bucket", "object_id", "skin", "name", "kind", "path",
     "format", "width", "height", "alpha", "frames", "usage", "spec", "prompt",
+]
+TOP_LEVEL_REQUIRED = [
+    "schema_version", "project", "generated_at", "status", "scope", "path_base",
+    "asset_root", "theme_reference", "design_doc", "procedural_doc", "prompt_policy",
+    "counts", "assets",
 ]
 
 
@@ -56,10 +75,14 @@ def validate_asset(a, index, errors, warnings, seen_ids, seen_paths):
 
     group = a.get("group")
     if group not in GROUPS:
-        errors.append(where + ": invalid group %r" % group)
+        errors.append(where + ": invalid group %r (schema 3 allows only heroes/enemies; other graphics are procedural per docs/20)" % group)
     bucket = a.get("bucket")
     if not isinstance(bucket, str) or not BUCKET_RE.match(bucket):
         errors.append(where + ": bucket must be lowercase snake_case")
+    elif bucket not in ALL_BUCKETS:
+        errors.append(where + ": invalid bucket %r (allowed: %s; non-character graphics are procedural per docs/20)" % (bucket, ", ".join(sorted(ALL_BUCKETS))))
+    elif group in GROUPS and bucket not in BUCKETS_BY_GROUP[group]:
+        errors.append(where + ": bucket %r is not allowed for group %r" % (bucket, group))
     if a.get("object_id") is not None and not isinstance(a.get("object_id"), str):
         errors.append(where + ": object_id must be string or null")
     if a.get("skin") not in (None, "A", "B"):
@@ -135,6 +158,60 @@ def validate_asset(a, index, errors, warnings, seen_ids, seen_paths):
         errors.append(where + ": status must be placeholder or final")
 
 
+def validate_top_level(manifest, assets, errors, warnings):
+    for key in TOP_LEVEL_REQUIRED:
+        if key not in manifest:
+            errors.append("manifest missing top-level field %s" % key)
+    if manifest.get("schema_version") != SCHEMA_VERSION:
+        errors.append("schema_version must be %d (character bitmaps only; non-character graphics are procedural per docs/20)" % SCHEMA_VERSION)
+    if manifest.get("scope") != SCOPE:
+        errors.append("scope must be %r" % SCOPE)
+    if manifest.get("design_doc") != DESIGN_DOC:
+        errors.append("design_doc must be %r" % DESIGN_DOC)
+    if manifest.get("procedural_doc") != PROCEDURAL_DOC:
+        errors.append("procedural_doc must be %r" % PROCEDURAL_DOC)
+    if manifest.get("status") not in ("placeholder", "final"):
+        errors.append("manifest status must be placeholder or final")
+    for key in ("project", "generated_at", "path_base", "asset_root"):
+        if not isinstance(manifest.get(key), str) or not manifest.get(key).strip():
+            errors.append("manifest %s must be a non-empty string" % key)
+    theme = manifest.get("theme_reference")
+    if not isinstance(theme, dict):
+        errors.append("theme_reference must be an object")
+    else:
+        for key in ("path", "version", "skin"):
+            if not isinstance(theme.get(key), str) or not theme.get(key).strip():
+                errors.append("theme_reference.%s must be a non-empty string" % key)
+    policy = manifest.get("prompt_policy")
+    if not isinstance(policy, dict):
+        errors.append("prompt_policy must be an object")
+    else:
+        for key in ("image_language", "image_style_suffix", "image_default_negative"):
+            if not isinstance(policy.get(key), str) or not policy.get(key).strip():
+                errors.append("prompt_policy.%s must be a non-empty string" % key)
+
+    counts = manifest.get("counts")
+    if not isinstance(counts, dict):
+        errors.append("manifest.counts must be an object")
+        return
+    computed = {
+        "assets": len(assets),
+        "images": sum(1 for a in assets if isinstance(a, dict) and a.get("kind") == "image"),
+        "by_group": dict(sorted(Counter(a.get("group") for a in assets if isinstance(a, dict)).items(), key=lambda kv: str(kv[0]))),
+        "by_kind": dict(sorted(Counter(a.get("kind") for a in assets if isinstance(a, dict)).items(), key=lambda kv: str(kv[0]))),
+        "by_bucket": dict(sorted(Counter(a.get("bucket") for a in assets if isinstance(a, dict)).items(), key=lambda kv: str(kv[0]))),
+    }
+    for key, expected in computed.items():
+        actual = counts.get(key)
+        if isinstance(expected, int):
+            if actual != expected:
+                errors.append("counts.%s is %r but manifest contains %d" % (key, actual, expected))
+        elif not isinstance(actual, dict):
+            errors.append("counts.%s must be an object" % key)
+        elif actual != expected:
+            errors.append("counts.%s is %r but computed %r" % (key, actual, expected))
+
+
 def check_files(manifest, errors, warnings):
     try:
         from PIL import Image
@@ -159,17 +236,24 @@ def check_files(manifest, errors, warnings):
                 errors.append("%s: cannot open image: %s" % (a.get("id"), exc))
     # assets/ is self-contained: every real file besides the manifest must be registered.
     registered = {a.get("path") for a in manifest.get("assets", [])}
-    for path in sorted((GAME_ROOT / "assets").rglob("*")):
+    assets_root = GAME_ROOT / "assets"
+    for path in sorted(assets_root.rglob("*")):
         if path.is_file():
             rel = path.relative_to(GAME_ROOT).as_posix()
             if rel != "assets/manifest.json" and rel not in registered:
                 errors.append("unregistered asset file: %s" % rel)
+        elif path.is_dir():
+            try:
+                if not any(path.iterdir()):
+                    warnings.append("empty directory (no bitmap files): %s" % path.relative_to(GAME_ROOT).as_posix())
+            except OSError:
+                pass
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Validate the character-bitmap asset manifest (schema 3).")
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
-    parser.add_argument("--files", action="store_true", help="also verify placeholder files")
+    parser.add_argument("--files", action="store_true", help="also verify bitmap files (requires Pillow)")
     args = parser.parse_args(argv)
     if not args.manifest.is_file():
         print("ERROR: manifest not found:", args.manifest)
@@ -179,21 +263,20 @@ def main(argv=None):
     except Exception as exc:
         print("ERROR: invalid JSON:", exc)
         return 1
+    if not isinstance(manifest, dict):
+        print("ERROR: manifest root must be a JSON object")
+        return 1
     errors, warnings = [], []
     assets = manifest.get("assets")
     if not isinstance(assets, list) or not assets:
         print("ERROR: manifest.assets must be a non-empty list")
         return 1
-    if manifest.get("schema_version") != 2:
-        errors.append("schema_version must be 2 (image-only manifest; audio is procedural per docs/19)")
-    for key in ("project", "generated_at", "status", "assets"):
-        if key not in manifest:
-            errors.append("manifest missing top-level field %s" % key)
+    validate_top_level(manifest, assets, errors, warnings)
     seen_ids, seen_paths = {}, {}
     for i, a in enumerate(assets):
         validate_asset(a, i, errors, warnings, seen_ids, seen_paths)
     policy = manifest.get("prompt_policy") or {}
-    suffix = policy.get("image_style_suffix")
+    suffix = policy.get("image_style_suffix") if isinstance(policy, dict) else None
     if isinstance(suffix, str) and suffix.strip():
         for a in assets:
             if isinstance(a, dict) and a.get("kind") == "image" and isinstance(a.get("prompt"), str):
@@ -201,9 +284,12 @@ def main(argv=None):
                     errors.append("%s: image prompt missing prompt_policy.image_style_suffix" % a.get("id"))
     if args.files:
         check_files(manifest, errors, warnings)
-    print("assets=%d ids=%d paths=%d groups=%s" % (len(assets), len(seen_ids), len(seen_paths), dict(sorted(Counter(a.get("group") for a in assets if isinstance(a, dict)).items()))))
+    print("schema=%s scope=%s" % (manifest.get("schema_version"), manifest.get("scope")))
+    print("assets=%d ids=%d paths=%d groups=%s" % (len(assets), len(seen_ids), len(seen_paths), dict(sorted(Counter(a.get("group") for a in assets if isinstance(a, dict)).items(), key=lambda kv: str(kv[0])))))
     kinds = Counter(a.get("kind") for a in assets if isinstance(a, dict))
-    print("kinds=%s" % dict(sorted(kinds.items())))
+    print("kinds=%s" % dict(sorted(kinds.items(), key=lambda kv: str(kv[0]))))
+    buckets = Counter(a.get("bucket") for a in assets if isinstance(a, dict))
+    print("buckets=%s" % dict(sorted(buckets.items(), key=lambda kv: str(kv[0]))))
     for w in warnings:
         print("WARN:", w)
     for e in errors:
