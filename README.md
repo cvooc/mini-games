@@ -6,7 +6,7 @@
 
 | 游戏 | 目录 | 当前阶段 |
 |---|---|---|
-| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.10.0 像素精灵与程序化动效基线；[22 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、三平台上架规范、盈利设计与广告变现、103 条必须解耦的开发设计规范、开发框架选型（原生 TypeScript + Canvas2D + 薄适配层）、程序化音频（`src/audio/`）与程序化动效（`src/graphics/`）。静态图形统一为 Pixel Art Atlas 16×16 单帧像素精灵：277 条可检索的 `assets/pixel-atlas/query.json` 已交付，唯一图集待用户检索导出；每名英雄只有一个精灵，形变/残影/尘土与预警/拖尾/UI 合成由代码实时生成。示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
+| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.11.0 像素精灵、程序化动效与打击感基线；[23 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、三平台上架规范、盈利设计与广告变现、103 条必须解耦的开发设计规范、开发框架选型（原生 TypeScript + Canvas2D + 薄适配层）、程序化音频（`src/audio/`）、程序化动效（`src/graphics/`）与打击感/特效（pixelfx 白名单、视觉顿帧、压扁、白闪、震屏、飘字）。静态图形统一为 Pixel Art Atlas 16×16 单帧像素精灵：277 条可检索的 `assets/pixel-atlas/query.json` 已交付，唯一图集待用户检索导出；每名英雄只有一个精灵，形变/残影/尘土与预警/拖尾/UI 合成由代码实时生成。示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
 
 ## 目录约定
 
