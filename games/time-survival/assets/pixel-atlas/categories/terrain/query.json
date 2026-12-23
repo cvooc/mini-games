@@ -1,0 +1,62 @@
+{
+  "items": [
+    {
+      "id": "world_m01_ground_wet_slab",
+      "query": "paving stone top down square",
+      "desc": "M01 无灯巷可通行地面（WORLD_M01_TILE_GROUND_WET_SLAB）：取正面俯视的冷青灰方形铺石母题，浅蓝灰石面配深蓝黑细边缝，表面有一道斜裂纹与边角磨损；主体满格、四角略圆，四边可重复衔接，四角透底形成深色细缝，作为 16×16 地面基础砖。湿润反光由 20 叠加，不烘焙琥珀灯影或文字。",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_wall_gray_brick",
+      "query": "brick wall segment cracked moss",
+      "desc": "M01 灰砖墙（稳定 ID：WORLD_M01_TILE_WALL_GRAY_BRICK）：取一块冷青灰旧砖墙母题，灰蓝砖面、深墨砖缝，石砖错位砌筑，砖面带细裂，右侧垂挂一列橄榄绿至深绿苔藓；不画窗光、匾额或圆角牌框。作 16×16 墙体/墙顶基础砖，同一帧重复错位排布，苔边裁切补缝由20/代码处理。",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_roof_dark_tile",
+      "query": "roof tile stacked side",
+      "desc": "M01 墙体顶部与檐口的青黛瓦帽：三行墨青到深石青瓦片层叠错缝、平涂无灯光的暗色瓦叠；作 16×16 可平铺瓦面或檐帽装饰，可重复叠排成瓦垄，不画灯光。（稳定 ID：WORLD_M01_TILE_ROOF_DARK_TILE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_ground_grass",
+      "query": "grass top down short",
+      "desc": "M02 乱葬岗可通行草地（WORLD_M02_TILE_GROUND_GRASS）：改取俯视短草簇母题——灰橄榄绿短叶成簇斜展，夹少量黄绿叶尖，根部带赭褐土团，深褐描边，低饱和且略暗；16×16 可按网格重复铺作草地砖，无鬼火、无月光斑，整片密草与稀疏枯叶由20叠加。",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_ground_earth",
+      "query": "dirt pile top down flat",
+      "desc": "M02 中央坡地土径地面母块：潮润压实的暖赭褐土面配深栗湿土阴面，斜带浅砂亮缘、灰青细砾与零星土屑，明度略高于暗绿草地；无苔毯覆盖、无坑洞陷阱脚印；16×16单格土色地表，可作泥地填充。（稳定 ID：WORLD_M02_TILE_GROUND_EARTH）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_ground_wood",
+      "query": "floor tile brown moss",
+      "desc": "M03 沉钟楼可通行木地面母题（稳定 ID：WORLD_M03_TILE_GROUND_WOOD）：取16×16旧褐方砖为单块木面基元，暖赭褐面板配浅色磨损坡边与深褐缝线，右侧边缘生黄绿至暗绿苔藓；单块重复拼铺、中央留通行面，长条板向与铜青冷色由20叠加，不烘焙月光池或灯影。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_wall_bronze_green",
+      "query": "metal sheet flat orichalcum",
+      "desc": "M03 铜绿梁柱包覆面（WORLD_M03_TILE_WALL_BRONZE_GREEN）：取单块氧化铜绿厚金属壁板母题——灰绿与橄榄绿哑色斑驳，局部浅金铜色磨损高光，深褐包边、斜向折角轮廓，扁平像素块面；无钟面文字或钟铃实体。16×16 墙梁包覆单元，可作梁柱与厚墙贴面；暗金磨损窄边、抽象云雷纹/圆钱纹与拼缝由20叠加。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_void_shaft",
+      "query": "castle wall segment flat arrow",
+      "desc": "M03 深井暗部填充：取平涂暗青灰直壁石段母题——顶部三段垛口、中段细长箭孔暗缝、下部层砌砖石，整体低亮无暖光；16×16 由20以夜墨调暗、竖向错缝接拼，极弱铜绿旧箍与向下渐隐由20叠加，不画井底尖刺火光，不可踩。（稳定 ID：WORLD_M03_TILE_VOID_SHAFT_DEPTH）",
+      "limit": 999
+    }
+  ],
+  "previous_selected": [
+    967848,
+    141766,
+    857518,
+    1111546,
+    1305496,
+    241750,
+    1307394,
+    1022772
+  ]
+}

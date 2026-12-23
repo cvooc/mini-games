@@ -1,0 +1,90 @@
+{
+  "items": [
+    {
+      "id": "passive_p01_candle_wick",
+      "query": "candle small flame",
+      "desc": "P01 灯芯（通用被动图标，C01–C04/C06 可用）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。暖米白短烛一截，顶上深色棉芯只余一点小金火；16×16 只保留短烛芯与金点，边缘留空，不取整支大蜡烛。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p02_wind_chime",
+      "query": "wind chime long hanging",
+      "desc": "P02 风铃（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。取单体檐下悬挂的长款暖铜风铃：暖红铜顶冠下垂三只橙黄铜铃与深褐吊杆，顶层有短吊钮；红绳结与轻晃由20/代码补色合成，非手持铃体、非大钟。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p03_tuning_mallet",
+      "query": "mallet red wooden",
+      "desc": "P03 定音锤（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。圆角暖木棕小木槌，单头木柄直立，槌头中央一道朱红线缠；16×16 取圆巧轮廓与红线识别点，区别于普通铁锤。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p04_cinnabar",
+      "query": "paint palette red giant",
+      "desc": "P04 朱砂（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。朱砂以朱红漆盘承装，盘面左下角一撮深绛红颜料块取作朱砂堆，冷白高光配深红描边；瓷碟与细笔可手补，暖白底配朱红。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p05_long_incense",
+      "query": "straw bundle red tie high",
+      "desc": "P05 长香（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。一束暖金稻草色细长香束直立，中上束腰一圈朱红带；顶端青灰香烟与火星由20叠加，取细长束形而非绿草药。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p06_paper_fuse",
+      "query": "rolled scroll paper red ribbon",
+      "desc": "P06 纸引（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。取一只斜向的米白粗纸卷：两端双卷、纸边微卷，腰间红绳扎紧并垂下短带，无书卷文字；焦色边与一点引火火星由20/代码补色合成。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p07_inkstone",
+      "query": "inkwell black",
+      "desc": "P07 砚台（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。取黑墨瓶的墨池轮廓作旧砚：青黑厚沿石质，瓶口一汪暖金灯映，冷蓝灰侧光，无笔。",
+      "limit": 999
+    },
+    {
+      "id": "passive_p08_oil_pot",
+      "query": "olive oil bottle drip side",
+      "desc": "P08 灯油壶（通用被动图标）：用于 UI13 被动栏、UI14 升级卡、UI15 行/奖励、UI08 图鉴。琥珀金陶油壶带提手，壶嘴悬一滴金油并带灯照高光；暖黄釉色与灯光由20叠加，勿选塑料瓶或现代油桶。",
+      "limit": 999
+    },
+    {
+      "id": "card_si01_sword_momentum",
+      "query": "sword up arrow icon upright wide crossguard",
+      "desc": "SI01 剑势（C05 专属功法被动牌图标）：用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。霜白直立长剑、宽剑格与橙铜剑柄，向上剑形；青墨纸签底与剑尖朱砂由20叠加。",
+      "limit": 999
+    },
+    {
+      "id": "card_si02_sword_domain",
+      "query": "rune tile slate carved border",
+      "desc": "SI02 剑域（C05 专属功法牌图标）：用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。取 slate rune tile 的深青灰方形符板，完整刻边围出域界；把刻纹改作霜白剑环，青墨底、霜白线，闭环醒目、中央留一枚剑纹。",
+      "limit": 999
+    },
+    {
+      "id": "card_si03_sword_speed",
+      "query": "crossed swords icon white",
+      "desc": "SI03 剑速（C05 专属功法牌图标）：用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。取一组成 X 交叉的霜白双剑：冷白剑身带浅冰蓝折面，赭橙护手、深墨描边；无徽章边框，按青墨纸签裁切，两道淡青风线由20/代码另补以表现迅疾。",
+      "limit": 999
+    },
+    {
+      "id": "card_si04_sword_heart",
+      "query": "spell scroll tall parchment",
+      "desc": "SI04 剑心（C05 专属功法牌图标）：用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴。直立窄长的青墨纸签，两端微卷；中央一枚澄净霜白小剑，四周霜白细纹，剑格一点灯金。图库 talisman 无纸符，改取 spell scroll 纸卷作签底，中心符改剑心。",
+      "limit": 999
+    }
+  ],
+  "previous_selected": [
+    1405536,
+    694821,
+    207314,
+    77808,
+    642785,
+    199011,
+    251126,
+    1282792,
+    1373336,
+    792718,
+    202283,
+    448725
+  ]
+}

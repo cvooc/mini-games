@@ -1,0 +1,244 @@
+{
+  "items": [
+    {
+      "id": "world_m01_landmark_lamp_stand",
+      "query": "street lamp wide muted",
+      "desc": "灯市口主地标灯台（WORLD_M01_LANDMARK_LAMP_STAND）：低矮圆钝的蓝灰石台基座托起细柱，台顶双层灰石灯帽下是一盏宽大暖琥珀灯箱，中央奶白亮芯、两侧蜜金至橘黄，暖光压住整体低饱和灰靛色调。用于中央广场出生点、最大暖光源与唯一基座障碍；仅取单张静态灯台，光晕明灭与碎片由20合成；非MO01细高金属高杆路灯。",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_landmark_watchtower_gate",
+      "query": "gatehouse brown",
+      "desc": "M01 更楼残门：北横街中段入口参照地标，兼作北侧刷怪方向提示。16×16赭棕双塔残门，两座高耸塔柱托起断齿横梁，中央暗色拱门洞，顶部赭金斜帽；无读字匾额。门洞无现成亮光，门缝少量暖光由20低亮度合成且须暗于灯市口灯台；多格地标拼合。（稳定 ID：WORLD_M01_LANDMARK_WATCHTOWER_GATE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_landmark_south_paifang",
+      "query": "victory arch stone flat",
+      "desc": "M01 南牌坊：南横街中段入口参照，与北侧更楼残门南北相对；平涂浅灰石双柱牌坊，宽横梁压顶、柱脚外撇、中间拱形门洞透空；匾额磨蚀无字、褪色朱砂与冷月边光由20叠加；16×16 多格地标。（稳定 ID：WORLD_M01_LANDMARK_SOUTH_PAIFANG）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_landmark_paper_shop",
+      "query": "storefront hanging old",
+      "desc": "M01 纸扎铺：东纵巷北段静态背景地标；旧木门面暗褐斑驳、左侧悬一块无字旧木招牌，窗格与门洞低暗；门内挂静止纸人剪影、门缝漏一点低亮暖光、无门联文字，均由20叠加；16×16 多格地标。（稳定 ID：WORLD_M01_LANDMARK_PAPER_SHOP）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_landmark_old_well",
+      "query": "stone well top down round",
+      "desc": "M01 旧井台（WORLD_M01_LANDMARK_OLD_WELL）：取俯视冷蓝灰圆形石井栏母题——厚石圈围成近圆整轮廓，浅蓝灰石沿配深蓝紫阴面，中央为暗凹井口与蓝色水光、一点暖橙反光；16×16 原地标，低矮实心井台，无屋顶、曲柄或文字，不与路灯混淆。常亮残灯与暖光由 20 叠加。",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_low_barrier",
+      "query": "stone slab slate small",
+      "desc": "M01 沿街条状低障：一块圆角长条形的冷石青石墩，灰青板岩质感，深青分层厚底边，上缘接淡白冷月高光，脚边散落几颗小碎石；仅取静态低障母题，可旋转/镜像布置在路缘作 16×16 障碍段，不画发光、符文或可破坏裂纹。（稳定 ID：WORLD_M01_OBSTACLE_LOW_BARRIER）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_pillar",
+      "query": "stone pillar tall flat",
+      "desc": "M01 巷中立柱：沿街或转角的固定石柱，圆钝柱帽与圆鼓底座稳当，柱身修长、冷青灰石质平涂，无灯无焰无纹章；16×16 可占多格竖向，供英雄绕行遮挡。（稳定 ID：WORLD_M01_OBSTACLE_PILLAR）",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_ring_barrier",
+      "query": "iron round shield band",
+      "desc": "M01 环形矮障（WORLD_M01_OBSTACLE_RING_BARRIER）：深灰蓝风化岩打制的低矮石鼓，多层圆钝阶梯斜缘围成厚实环壁，中央是实心下沉的暗炭色石面，带冷灰切面反光；整体全不透明、无孔洞、无灯、无徽纹，作16×16可绕行矮障。",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_bollard",
+      "query": "street bollard short cap",
+      "desc": "M01 矮墩（WORLD_M01_OBSTACLE_BOLLARD）：取单只圆钝矮石桩母题——灰紫冷调圆顶墩帽，顶部受冷月光显出浅灰蓝高光，细短柱身配略外扩的低矮底座，整体约一竖格；16×16 单格小障碍，体量明显小于条障与立柱。无灯罩灯杆、链条或文字；冷月光边缘与投影由 20 叠加。",
+      "limit": 999
+    },
+    {
+      "id": "world_m01_obstacle_wall_buttress",
+      "query": "brick stack short flat",
+      "desc": "M01 靠墙墙垛：两层错缝叠砌的圆角冷蓝灰砖垛，底宽顶窄、低矮厚实，砖缝清晰、无苔无灯；16×16 靠灰砖墙脚摆放的阶梯收分墙垛障碍，可与灰砖墙砖拼接。（稳定 ID：WORLD_M01_OBSTACLE_WALL_BUTTRESS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_old_locust_tree",
+      "query": "banyan tree muted canopy",
+      "desc": "M02 老槐树：中央偏北最大地标与空间参照；宽厚浓密的苔绿伞盖压向墨绿冷暗面，顶缘受冷月映亮，粗壮冷灰褐垂根树干低饱和；无暖光、无鬼火。16×16树冠母本，可扩展拼列，所在层须在角色之下不遮角色。（稳定 ID：WORLD_M02_LANDMARK_OLD_LOCUST_TREE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_stone_pavilion",
+      "query": "victory arch triple",
+      "desc": "M02 义冢石亭（WORLD_M02_LANDMARK_STONE_PAVILION）：取单座冷灰蓝石拱亭门母题——上部为阶梯状石顶与宽石檐，左右各一根厚石柱，中央留完整透空的拱形门洞；冷调面光与暗部块面对比清楚，无暖光、无神像、无文字；16×16 多格地标，供北侧外环入口/汇合参照，可作遮挡并淡化，顶沿青苔与氛围光由20叠加。",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_nameless_stele",
+      "query": "stone memorial monument muted",
+      "desc": "M02 无名古碑：中央坡西缘参照；圆钝古碑首立于层叠矮石台与石栏状基座，冷灰褐石面夹青灰暗部与苔绿风化斑，碑首左上受冷月泛白；碑面留白无字，边角残缺，非可破坏物。16×16地标母本。（稳定 ID：WORLD_M02_LANDMARK_NAMELESS_STELE）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_seven_banners",
+      "query": "old white banner",
+      "desc": "M02 七盏旧纸幡：东南角雾中一列竖幡的单面可复用母本；旧蜡白泛灰粉的破边幡面斜搭暗褐横木，后方细木杆向下直伸，左侧撕裂残缺、下缘垂作不等长破条；七面以同格错落微倾重排，纯装饰无徽纹、无炽光。（稳定ID：WORLD_M02_LANDMARK_SEVEN_BANNERS_ATLAS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_landmark_twin_mounds",
+      "query": "termite mound old",
+      "desc": "M02 双生坟丘：取单座圆润旧土坟丘母题——暗褐土丘圆顶带冷月白上缘，底部宽稳、无鬼火无爆点；16×16 双丘由同帧左右镜像并排拼成椭圆双丘，作西南双岛固定低障本体。（稳定 ID：WORLD_M02_LANDMARK_TWIN_MOUNDS）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_island_mound",
+      "query": "anthill round muted",
+      "desc": "M02 六座岛状低障的通用单座：俯视低矮椭圆土丘，暖褐旧土分层、圆角整块可绕行，丘顶一处暗色浅洞口，边缘柔光由20叠加，无鬼火无尖刺陷阱；16×16 多格障碍，与白顶的双生坟丘区分。（稳定 ID：WORLD_M02_OBSTACLE_ISLAND_MOUND）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_stone_pillar",
+      "query": "stone pillar short muted",
+      "desc": "M02 路缘固定石立柱：圆钝较矮的冷蓝灰石灰岩短柱，柱顶完整、宽卷涡柱头作浅刻卷云纹，柱身素面，无灯火无描边；16×16 竖向多格障碍，与入口高柱、残石柱区分。（稳定 ID：WORLD_M02_OBSTACLE_STONE_PILLAR）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_dead_trunk",
+      "query": "tree stump broken top muted",
+      "desc": "M02 枯树干点障碍（WORLD_M02_OBSTACLE_DEAD_TRUNK）：取单株低矮枯木断桩母题——灰褐古木、锯齿状破口与中空暗部，木身纵纹清晰，两侧根部外展并带折断残茬；无树冠、无花叶、无鬼火；16×16 竖向点障碍，角色可绕行，与中央老槐树区分；冷月边光与投影由20叠加。",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_broken_column",
+      "query": "stone pillar broken top flat",
+      "desc": "M02 路缘/坡边残石柱：单体竖向粗琢石墩柱，无柱头，顶端崩成圆钝不规则缺面而非尖刺；冷板岩蓝灰主面配左上浅蓝灰切面，柱身夹灰青及少量暗铜绿蚀斑，右侧深靛影，根部散小碎石；全不透明，无文字、无灯火花叶。16×16竖向障碍。（稳定ID：WORLD_M02_OBSTACLE_BROKEN_COLUMN）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_entry_pillar",
+      "query": "stone pillar tall round",
+      "desc": "M02 北侧外环入口参照柱：成对立于入口两侧，比通用石柱更高；平涂暖灰石柱带宽柱帽、细长柱身与圆鼓柱础，无暖光无字；旧铜箍与垂旧素纸由20叠加；16×16 多格固定障碍。（稳定 ID：WORLD_M02_OBSTACLE_ENTRY_PILLAR）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_obstacle_ruined_wall",
+      "query": "castle wall segment flat",
+      "desc": "M02 残墙（WORLD_M02_OBSTACLE_RUINED_WALL）：取单只低矮石墙段母题——冷灰蓝旧石面、扁平色块与深色砖缝清楚，左右两端城垛高起、中段低陷成缺口凸形，两端圆钝收拢；无门洞、窗、灯或文字。16×16 可横拼点障碍；少量苔草、冷月白上缘与湿影由20叠加，与完整高墙区分。",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_decor_small_gravestone",
+      "query": "tombstone muted ivy",
+      "desc": "M02 散落小陈设（稳定 ID：WORLD_M02_DECOR_GRAVE_DRESSING_ATLAS 第1格）：取一座苔迹斑驳的无字灰蓝圆顶小墓碑母题——石面残露蓝灰石质，圆拱顶至碑身布满黄绿、橄榄绿与深绿苔块并夹红褐斑，基部没入苔土，外缘深墨蓝描边；16×16 单格贴地小装饰，无碰撞、无发光，非地标或破碎墓碑。",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_decor_broken_gravestone",
+      "query": "broken tombstone muted",
+      "desc": "M02 散落小陈设：立于苔土小垫上的无字风化残墓碑。冷灰蓝圆顶碑身右上角大块崩缺成阶状缺口，碑面斑驳凹陷与深蓝风化暗斑，无刻字无徽纹；根部被草绿苔藓与褐赭土粒包覆，无血骨、无暖光无灯火。16×16单格贴地装饰。（稳定ID：WORLD_M02_DECOR_GRAVE_DRESSING_ATLAS 第2格）",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_decor_small_paper_streamer",
+      "query": "small stick flag torn",
+      "desc": "M02 散落小陈设（稳定 ID：WORLD_M02_DECOR_GRAVE_DRESSING_ATLAS 第3格）：取一面向右飘的破旧小纸幡母题——冷白至灰蓝的撕裂旗面有分叉锯齿与浅蓝折痕，系在弯折的深褐枯木短枝上，枝顶带旧棕铜色小帽；16×16 单格矮小、灰白低亮，无碰撞、无发光。",
+      "limit": 999
+    },
+    {
+      "id": "world_m02_decor_dry_grass_flower",
+      "query": "pampas grass muted plumed",
+      "desc": "M02 散落小陈设（稳定 ID：WORLD_M02_DECOR_GRAVE_DRESSING_ATLAS 第4格）：取一小丛低饱和灰绿干草母题——三支苍白米杏色穗头由浅金褐茎抬起，基部散生橄榄绿至灰绿草叶与深褐土垫，外缘深墨紫描边；16×16 单格贴地小装饰，无碰撞、无发光；原设的少量苍白野花由20/代码补点。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_bronze_emblem",
+      "query": "ancient medallion",
+      "desc": "M03 中央铜漏纹章母题：中央大厅正中地面静态参照的圆盘，像素八边阶梯圆钝轮廓；外缘厚暗栗褐旧铜层，左上带暖米色旧金属磨面，盘心为铜橙与赭褐交错的回旋卷云纹，凹槽深栗近黑，下缘沉入暗紫褐氧化阴面；仅钝哑斜切反光、无光晕无发光，无指针刻度数字、无徽字，不作预警。16×16居心可拼圆心与环纹。（稳定ID：WORLD_M03_LANDMARK_CENTRAL_BRONZE_EMBLEM）",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_bell_trigger_platform",
+      "query": "rune disc golden sandstone",
+      "desc": "M03 三钟台贴地触发台面（WORLD_M03_LANDMARK_BELL_TRIGGER_PLATFORM）：取单帧俯视圆形符盘母题——厚实完整圆面，砂金/赭铜色盘身，外缘一圈亮金铜环带，环内的亮金符纹与中央符记清楚可读，深褐与暗紫凹槽分明；16×16 整圆，玩家可站立，三处同款同亮。无钟体、支架或文字，点亮的微光与地面光晕由 20 叠加。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_south_stair_lantern",
+      "query": "stone stairs old",
+      "desc": "M03南侧主梯口地标（稳定ID：WORLD_M03_LANDMARK_SOUTH_STAIR_LANTERN）：取一段暖褐旧石阶为入口母题——赭棕踏面由左下向右上层层抬升，阶沿受光暖亮、深褐立面与青绿苔痕相间，踏步轮廓清楚；16×16多格地标母题。门楣与全图唯一较强的暖琥珀门灯由20叠绘在阶顶作入口暖光锚点，不画匾额字、不加额外灯笼。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_broken_stairs",
+      "query": "broken staircase iron wooden",
+      "desc": "M03西南角厅断梯浅龛地标（稳定ID：WORLD_M03_LANDMARK_BROKEN_STAIRS）：取一架深栗褐残木断梯为单一母题——折向上行的木梯断损不全，残留踏步断续错落、木梁竖撑与深色铁螺栓清晰，暗红褐木色层次可辨；16×16多格静态地标，残梯前后留通可绕。浅龛与仅极淡旧灯油渍由20叠绘，不画灯体灯芯（灯体为MO04另件），不封死成单向死角。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_landmark_north_bell_window",
+      "query": "round window arched",
+      "desc": "M03北侧大钟窗背景地标（稳定ID：WORLD_M03_LANDMARK_NORTH_BELL_WINDOW）：取一扇圆拱格窗为单一母题——略拱高窗上缘圆弧，深褐木框厚实，冷青蓝玻璃格由交叉窗棂分隔，格心成列成行；16×16多格背景地标，不参与碰撞。圆钱纹、钟形剪纸窗格、铜绿锈色及透出的冷月白#C7D6D2光由20叠绘；非现代钟面、无指针刻度圣像。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_obstacle_pillar",
+      "query": "rune pillar jade golden",
+      "desc": "M03外环/回廊固定铜绿廊柱障碍（稳定ID：WORLD_M03_OBSTACLE_PILLAR）：取一根直立青玉色符文柱为单一母题——柱顶圆钝、柱身饱满微鼓而向下收稳，深绿体色衬浅玉高光，亮金至赭金的嵌纹沿柱身盘转，无灯芯火焰；16×16竖向多格障碍，可贴边或成对摆放。暗金旧铜箍与冷蓝月边由20叠绘。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_obstacle_broken_beam",
+      "query": "wooden log side long",
+      "desc": "M03残梁低障（稳定ID：WORLD_M03_OBSTACLE_BROKEN_BEAM）：取一段横卧的深红褐旧木残梁为单一母题——在16×16中仅占中部横条，长木身厚实圆钝，暖赭受光木纹与深褐暗面分明，端头带残缺的阶状缺口，无尖刺无火焰；可横拼或斜放作低矮静态障碍。两端铜绿箍与少量暗金旧钉由20叠绘。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_obstacle_low_dais",
+      "query": "empty pedestal octagonal muted",
+      "desc": "M03回廊边矮厚八角空台座（稳定ID：WORLD_M03_OBSTACLE_LOW_DAIS）：阔而平的暗铜褐顶面外翻八角斜棱，亮黄铜细边与层叠矮脚、底座组成低矮敦实凸形，顶心留空无字牌、无火焰发光；16×16可多格作固定路缘障碍，非三钟触发台、中央铜漏或可用祭坛。氧化铜绿与蓝灰石座色调由20叠绘。",
+      "limit": 999
+    },
+    {
+      "id": "world_m03_obstacle_railing",
+      "query": "wooden railing square",
+      "desc": "M03回廊栏杆段（稳定ID：WORLD_M03_OBSTACLE_RAILING_TILE）：取一段深红褐旧木方棂栏杆为单一母题——厚实上横梁与下横档贯通16×16左右边、三根方棂等距分栏并留镂空栏眼，木面带灰铁旧箍；左右可无缝横拼、镜像或旋转为连续围栏，只围镂空区与通道边界，无预警虚线。铜绿柱帽与暗金旧箍窄边光由20叠绘。",
+      "limit": 999
+    }
+  ],
+  "previous_selected": [
+    1165576,
+    855729,
+    1301407,
+    1250869,
+    668680,
+    396527,
+    999247,
+    696908,
+    565039,
+    1362187,
+    739954,
+    1028033,
+    1218801,
+    261837,
+    408095,
+    762298,
+    1283563,
+    1013162,
+    644849,
+    689242,
+    549645,
+    675084,
+    458317,
+    290605,
+    1395330,
+    212155,
+    321743,
+    181271,
+    330072,
+    680996,
+    27100,
+    602443,
+    1153251,
+    657123
+  ]
+}

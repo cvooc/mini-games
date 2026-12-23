@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "scope": "design-source-only",
+  "tile_size": 16,
+  "scale": 1,
+  "categories": [
+    {
+      "id": "heroes",
+      "name": "角色",
+      "query_path": "categories/heroes/query.json",
+      "sheet_path": "categories/heroes/spritesheet.png",
+      "index_path": "categories/heroes/spritesheet.json"
+    },
+    {
+      "id": "enemies",
+      "name": "敌人",
+      "query_path": "categories/enemies/query.json",
+      "sheet_path": "categories/enemies/spritesheet.png",
+      "index_path": "categories/enemies/spritesheet.json"
+    },
+    {
+      "id": "weapons",
+      "name": "武器",
+      "query_path": "categories/weapons/query.json",
+      "sheet_path": "categories/weapons/spritesheet.png",
+      "index_path": "categories/weapons/spritesheet.json"
+    },
+    {
+      "id": "passives_cards",
+      "name": "被动与专属牌",
+      "query_path": "categories/passives_cards/query.json",
+      "sheet_path": "categories/passives_cards/spritesheet.png",
+      "index_path": "categories/passives_cards/spritesheet.json"
+    },
+    {
+      "id": "extras",
+      "name": "弹体与附件",
+      "query_path": "categories/extras/query.json",
+      "sheet_path": "categories/extras/spritesheet.png",
+      "index_path": "categories/extras/spritesheet.json"
+    },
+    {
+      "id": "pickups",
+      "name": "拾取物",
+      "query_path": "categories/pickups/query.json",
+      "sheet_path": "categories/pickups/spritesheet.png",
+      "index_path": "categories/pickups/spritesheet.json"
+    },
+    {
+      "id": "chests",
+      "name": "宝箱",
+      "query_path": "categories/chests/query.json",
+      "sheet_path": "categories/chests/spritesheet.png",
+      "index_path": "categories/chests/spritesheet.json"
+    },
+    {
+      "id": "upgrades",
+      "name": "强化",
+      "query_path": "categories/upgrades/query.json",
+      "sheet_path": "categories/upgrades/spritesheet.png",
+      "index_path": "categories/upgrades/spritesheet.json"
+    },
+    {
+      "id": "fx",
+      "name": "共享动效",
+      "query_path": "categories/fx/query.json",
+      "sheet_path": "categories/fx/spritesheet.png",
+      "index_path": "categories/fx/spritesheet.json"
+    },
+    {
+      "id": "terrain",
+      "name": "地形表面",
+      "query_path": "categories/terrain/query.json",
+      "sheet_path": "categories/terrain/spritesheet.png",
+      "index_path": "categories/terrain/spritesheet.json"
+    },
+    {
+      "id": "structures",
+      "name": "建筑与场景物件",
+      "query_path": "categories/structures/query.json",
+      "sheet_path": "categories/structures/spritesheet.png",
+      "index_path": "categories/structures/spritesheet.json"
+    },
+    {
+      "id": "traces",
+      "name": "场景贴花与氛围",
+      "query_path": "categories/traces/query.json",
+      "sheet_path": "categories/traces/spritesheet.png",
+      "index_path": "categories/traces/spritesheet.json"
+    },
+    {
+      "id": "world_objects",
+      "name": "可交互物件",
+      "query_path": "categories/world_objects/query.json",
+      "sheet_path": "categories/world_objects/spritesheet.png",
+      "index_path": "categories/world_objects/spritesheet.json"
+    },
+    {
+      "id": "ui",
+      "name": "界面",
+      "query_path": "categories/ui/query.json",
+      "sheet_path": "categories/ui/spritesheet.png",
+      "index_path": "categories/ui/spritesheet.json"
+    },
+    {
+      "id": "achievements",
+      "name": "成就",
+      "query_path": "categories/achievements/query.json",
+      "sheet_path": "categories/achievements/spritesheet.png",
+      "index_path": "categories/achievements/spritesheet.json"
+    }
+  ]
+}

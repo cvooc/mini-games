@@ -1,22 +1,36 @@
 #!/usr/bin/env python3
-"""Build docs/14-素材设计.md from assets/pixel-atlas/query.json.
+'''Build docs/14-素材设计.md from assets/pixel-atlas/catalog.json.
 
-The generated document is a deterministic projection of the retrieval plan.
-Run without arguments to write it; run with --check to verify it is current.
-"""
+Reads the design-time catalog, each category query plan, each raw export
+index, and the PNG IHDR header. Run without arguments to write the
+deterministic document; run with --check to verify it is current.
+Standard library only.
+'''
 from __future__ import annotations
 
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 
 GAME_ROOT = Path(__file__).resolve().parents[2]
-QUERY_PATH = GAME_ROOT / "assets" / "pixel-atlas" / "query.json"
-VOCAB_PATH = Path(__file__).resolve().with_name("pixel_atlas_subjects.txt")
-OUTPUT_PATH = GAME_ROOT / "docs" / "14-素材设计.md"
-ATLAS_REL = "assets/pixel-atlas/spritesheet.png"
+ATLAS_ROOT = GAME_ROOT / 'assets' / 'pixel-atlas'
+CATALOG_PATH = ATLAS_ROOT / 'catalog.json'
+VOCAB_PATH = Path(__file__).resolve().with_name('pixel_atlas_subjects.txt')
+OUTPUT_PATH = GAME_ROOT / 'docs' / '14-素材设计.md'
+ATLAS_REL = 'assets/pixel-atlas'
 BT = chr(96)
+ID_RE = re.compile(r'^[a-z][a-z0-9_]{2,47}$')
+CJK_RE = re.compile(r'[\u3400-\u9fff]')
+TOKEN_RE = re.compile(r'[a-z0-9]+')
+QUERY_CHARS_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 '\-]*$")
+CATALOG_KEYS = {'schema_version', 'scope', 'tile_size', 'scale', 'categories'}
+CATEGORY_KEYS = {'id', 'name', 'query_path', 'sheet_path', 'index_path'}
+ITEM_KEYS = {'id', 'query', 'desc', 'limit'}
+ITEM_OPTIONAL = {'exclude'}
+SPRITE_KEYS = {'caption', 'col', 'desc', 'h', 'query', 'query_id', 'row', 'row_id', 'split', 'subject', 'w', 'x', 'y'}
+INDEX_REQUIRED = {'dataset', 'source', 'commit', 'exported_at', 'image', 'tile_size', 'source_tile_size', 'scale', 'columns', 'rows', 'width', 'height', 'count', 'sprites'}
 
 
 def code(value: object) -> str:
@@ -24,26 +38,42 @@ def code(value: object) -> str:
 
 
 def cell(value: object) -> str:
-    return str(value).replace("|", "\\|").replace("\n", "<br>").strip()
+    return str(value).replace('|', '\\|').replace('\n', '<br>').strip()
 
 
 def table(headers: list[str], rows: list[list[object]]) -> str:
-    lines = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
+    lines = ['| ' + ' | '.join(headers) + ' |', '|' + '|'.join('---' for _ in headers) + '|']
     for row in rows:
         if len(row) != len(headers):
-            raise ValueError("table column mismatch: %r" % (row,))
-        lines.append("| " + " | ".join(cell(v) for v in row) + " |")
-    return "\n".join(lines)
+            raise ValueError('table column mismatch: %r' % (row,))
+        lines.append('| ' + ' | '.join(cell(v) for v in row) + ' |')
+    return '\n'.join(lines)
 
 
-def load_query() -> dict:
-    data = json.loads(QUERY_PATH.read_text(encoding="utf-8"))
-    if set(data) != {"items", "previous_selected"}:
-        raise ValueError("query.json must have exactly items and previous_selected")
-    items = data["items"]
-    if not isinstance(items, list) or not items:
-        raise ValueError("query.json items must be a non-empty list")
-    return data
+def _expect(condition: bool, message: str) -> None:
+    if not condition:
+        raise ValueError(message)
+
+
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _as_row_id(value: object, where: str) -> int:
+    if _is_int(value) and value >= 0:
+        return int(value)
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    raise ValueError('%s: row_id must be an integer or numeric string' % where)
+
+
+def load_vocab() -> tuple[list[str], set[str]]:
+    raw = VOCAB_PATH.read_text(encoding='utf-8')
+    subjects = [s.strip().lower() for s in re.split(r'[,\r\n]+', raw) if s.strip()]
+    tokens = set(re.findall(r'[a-z0-9]+', raw.lower()))
+    return subjects, tokens
+
+
 
 
 def category(item: dict) -> str:
@@ -291,467 +321,686 @@ def display_plan(item: dict) -> str:
     raise ValueError("no display plan for " + i)
 
 
-def load_vocab_counts() -> tuple[int, int]:
-    raw = VOCAB_PATH.read_text(encoding="utf-8")
-    subjects = [s.strip().lower() for s in re.split(r"[,\r\n]+", raw) if s.strip()]
-    tokens = set(re.findall(r"[a-z0-9]+", raw.lower()))
-    return len(subjects), len(tokens)
+
+def _library_file(relative: object, where: str) -> tuple[Path, str]:
+    _expect(isinstance(relative, str) and bool(relative.strip()), '%s: path must be a non-empty string' % where)
+    rel = Path(relative)
+    _expect(not rel.is_absolute(), '%s: path must be relative to assets/pixel-atlas' % where)
+    _expect('..' not in rel.parts, '%s: path must stay inside assets/pixel-atlas' % where)
+    full = ATLAS_ROOT / rel
+    _expect(full.is_file(), '%s: missing file %s' % (where, full))
+    try:
+        inside = full.resolve().relative_to(ATLAS_ROOT.resolve()).as_posix()
+    except ValueError:
+        raise ValueError('%s: path escapes assets/pixel-atlas: %s' % (where, relative)) from None
+    return full, ATLAS_REL + '/' + inside
+
+
+def _read_png_header(path: Path, where: str) -> tuple[int, int, int, int, int]:
+    data = path.read_bytes()
+    _expect(len(data) >= 33, '%s: PNG is too short' % where)
+    _expect(data[:8] == bytes((137, 80, 78, 71, 13, 10, 26, 10)), '%s: bad PNG signature' % where)
+    length = int.from_bytes(data[8:12], 'big')
+    _expect(length == 13 and data[12:16] == b'IHDR', '%s: PNG must begin with IHDR' % where)
+    width, height, bit_depth, color_type, compression, filter_method, interlace = struct.unpack('>IIBBBBB', data[16:29])
+    _expect(compression == 0 and filter_method == 0, '%s: unexpected PNG compression/filter method' % where)
+    return width, height, bit_depth, color_type, interlace
+
+
+def load_library() -> dict:
+    try:
+        catalog = json.loads(CATALOG_PATH.read_text(encoding='utf-8'))
+    except OSError as exc:
+        raise ValueError('cannot read catalog.json: %s' % exc) from None
+    _expect(isinstance(catalog, dict) and set(catalog) == CATALOG_KEYS, 'catalog.json top-level keys mismatch')
+    _expect(_is_int(catalog['schema_version']) and catalog['schema_version'] == 1, 'catalog schema_version must be 1')
+    _expect(catalog['scope'] == 'design-source-only', 'catalog scope must be design-source-only')
+    _expect(_is_int(catalog['tile_size']) and catalog['tile_size'] == 16, 'catalog tile_size must be 16')
+    _expect(_is_int(catalog['scale']) and catalog['scale'] == 1, 'catalog scale must be 1')
+    entries = catalog['categories']
+    _expect(isinstance(entries, list) and bool(entries), 'catalog categories must be a non-empty list')
+    subject_list, vocab_tokens = load_vocab()
+    seen_ids: set[str] = set()
+    seen_names: set[str] = set()
+    seen_qids: set[str] = set()
+    seen_query_keys: set[str] = set()
+    categories: list[dict] = []
+    flattened: list[dict] = []
+
+    for ci, entry in enumerate(entries):
+        where = 'catalog.categories[%d]' % ci
+        _expect(isinstance(entry, dict) and set(entry) == CATEGORY_KEYS, '%s: keys must be %s' % (where, sorted(CATEGORY_KEYS)))
+        cid = entry['id']
+        cname = entry['name']
+        _expect(isinstance(cid, str) and bool(re.fullmatch(r'[a-z][a-z0-9_]*', cid)), '%s.id is invalid' % where)
+        _expect(cid not in seen_ids, 'duplicate category id: %s' % cid)
+        seen_ids.add(cid)
+        _expect(isinstance(cname, str) and bool(cname.strip()), '%s.name is required' % where)
+        _expect(cname not in seen_names, 'duplicate category name: %s' % cname)
+        seen_names.add(cname)
+        qpath, qrel = _library_file(entry['query_path'], cid + '.query_path')
+        spath, srel = _library_file(entry['sheet_path'], cid + '.sheet_path')
+        ipath, irel = _library_file(entry['index_path'], cid + '.index_path')
+        _expect(len({qpath.resolve(), spath.resolve(), ipath.resolve()}) == 3, '%s: query/sheet/index paths must be distinct' % cid)
+
+        try:
+            qdata = json.loads(qpath.read_text(encoding='utf-8'))
+            index = json.loads(ipath.read_text(encoding='utf-8'))
+        except json.JSONDecodeError as exc:
+            raise ValueError('%s: invalid JSON: %s' % (cid, exc)) from None
+        _expect(isinstance(qdata, dict) and set(qdata) == {'items', 'previous_selected'}, '%s: query.json top-level keys must be exactly items and previous_selected' % cid)
+        items = qdata['items']
+        previous = qdata['previous_selected']
+        _expect(isinstance(items, list) and bool(items), '%s: query items must be non-empty' % cid)
+        _expect(isinstance(previous, list) and len(previous) == len(items), '%s: previous_selected must have one entry per item' % cid)
+        previous_ints: list[int] = []
+        for pi, pv in enumerate(previous):
+            previous_ints.append(_as_row_id(pv, '%s.previous_selected[%d]' % (cid, pi)))
+        _expect(len(set(previous_ints)) == len(previous_ints), '%s: previous_selected has duplicate row_ids' % cid)
+
+        for ii, it in enumerate(items):
+            iw = '%s.items[%d]' % (cid, ii)
+            _expect(isinstance(it, dict), '%s: must be an object' % iw)
+            _expect(ITEM_KEYS <= set(it) and set(it) - ITEM_KEYS <= ITEM_OPTIONAL, '%s: item keys mismatch' % iw)
+            qid = it['id']
+            _expect(isinstance(qid, str) and bool(ID_RE.fullmatch(qid)), '%s.id is invalid' % iw)
+            _expect(qid not in seen_qids, 'duplicate query_id: %s' % qid)
+            seen_qids.add(qid)
+            iw = qid
+            text = it['query']
+            _expect(isinstance(text, str) and 0 < len(text.strip()) <= 180, '%s: query must be 1-180 chars' % iw)
+            _expect(bool(QUERY_CHARS_RE.fullmatch(text.strip())), '%s: query has unsupported characters' % iw)
+            qtokens = TOKEN_RE.findall(text.lower())
+            _expect(1 <= len(qtokens) <= 24, '%s: query must have 1-24 tokens' % iw)
+            missing = sorted({t for t in qtokens if t not in vocab_tokens})
+            _expect(not missing, '%s: query tokens not in vocabulary: %s' % (iw, missing))
+            qkey = ' '.join(qtokens)
+            _expect(qkey not in seen_query_keys, '%s: duplicate query token sequence' % iw)
+            seen_query_keys.add(qkey)
+            desc = it['desc']
+            _expect(isinstance(desc, str) and bool(desc.strip()), '%s: desc is required' % iw)
+            _expect(0 < len(desc) <= 240 and bool(CJK_RE.search(desc)), '%s: desc must contain Chinese and be at most 240 chars' % iw)
+            limit = it['limit']
+            _expect(_is_int(limit) and 1 <= limit <= 1000, '%s: limit must be an integer 1-1000' % iw)
+            if 'exclude' in it:
+                ex = it['exclude']
+                ex_list = [ex] if isinstance(ex, str) else ex
+                _expect(isinstance(ex_list, list) and bool(ex_list) and all(isinstance(x, str) and x.strip() and x.isascii() for x in ex_list), '%s: exclude must be ASCII string(s)' % iw)
+
+        _expect(isinstance(index, dict) and INDEX_REQUIRED <= set(index), '%s: index missing required keys' % cid)
+        n = len(items)
+        cols = min(8, n)
+        rows = (n + cols - 1) // cols
+        width = 16 * cols
+        height = 16 * rows
+        _expect(_is_int(index['tile_size']) and index['tile_size'] == 16, '%s: index tile_size must be 16' % cid)
+        _expect(_is_int(index['source_tile_size']) and index['source_tile_size'] == 16, '%s: index source_tile_size must be 16' % cid)
+        _expect(_is_int(index['scale']) and index['scale'] == 1, '%s: index scale must be 1' % cid)
+        _expect(index['image'] == spath.name, '%s: index image must name %s' % (cid, spath.name))
+        _expect(_is_int(index['count']) and index['count'] == n, '%s: index count mismatch' % cid)
+        _expect(_is_int(index['columns']) and index['columns'] == cols, '%s: index columns mismatch' % cid)
+        _expect(_is_int(index['rows']) and index['rows'] == rows, '%s: index rows mismatch' % cid)
+        _expect(_is_int(index['width']) and index['width'] == width, '%s: index width mismatch' % cid)
+        _expect(_is_int(index['height']) and index['height'] == height, '%s: index height mismatch' % cid)
+        sprites = index['sprites']
+        _expect(isinstance(sprites, list) and len(sprites) == n, '%s: index sprites length mismatch' % cid)
+        used_rects: set[tuple[int, int]] = set()
+        used_rows: set[int] = set()
+        enriched: list[dict] = []
+        for si, (it, sp) in enumerate(zip(items, sprites)):
+            sw = '%s.sprites[%d]' % (cid, si)
+            _expect(isinstance(sp, dict) and SPRITE_KEYS <= set(sp), '%s: missing sprite keys' % sw)
+            _expect(sp['query_id'] == it['id'], '%s: query_id order mismatch' % sw)
+            _expect(sp['query'] == it['query'] and sp['desc'] == it['desc'], '%s: query/desc do not match query.json' % sw)
+            row_id = _as_row_id(sp['row_id'], sw + '.row_id')
+            _expect(row_id == previous_ints[si], '%s: row_id does not match previous_selected' % sw)
+            _expect(row_id not in used_rows, '%s: duplicate row_id in export' % sw)
+            used_rows.add(row_id)
+            _expect(all(_is_int(sp[k]) for k in ('col', 'row', 'x', 'y', 'w', 'h')), '%s: sprite geometry must be integers' % sw)
+            _expect(sp['col'] == si % cols and sp['row'] == si // cols, '%s: not row-major export order' % sw)
+            _expect(sp['w'] == 16 and sp['h'] == 16, '%s: each sprite must be 16x16' % sw)
+            _expect(sp['x'] == sp['col'] * 16 and sp['y'] == sp['row'] * 16, '%s: x/y must be col/row * 16' % sw)
+            _expect(0 <= sp['x'] and sp['x'] + sp['w'] <= width and 0 <= sp['y'] and sp['y'] + sp['h'] <= height, '%s: sprite rectangle out of bounds' % sw)
+            rect = (sp['col'], sp['row'])
+            _expect(rect not in used_rects, '%s: duplicate sprite rectangle' % sw)
+            used_rects.add(rect)
+            enriched.append({'item': it, 'row_id': row_id, 'sprite': sp})
+            flattened.append(it)
+
+        png_width, png_height, bit_depth, color_type, interlace = _read_png_header(spath, cid + '.spritesheet.png')
+        _expect((png_width, png_height) == (width, height), '%s: PNG dimensions do not match index' % cid)
+        _expect(bit_depth == 8 and color_type == 6 and interlace == 0, '%s: PNG must be RGBA8 non-interlaced' % cid)
+        categories.append({
+            'id': cid, 'name': cname,
+            'query_path': qrel, 'sheet_path': srel, 'index_path': irel,
+            'query': qdata, 'index': index, 'items': items, 'rows': enriched,
+            'count': n, 'columns': cols, 'rows_count': rows, 'width': width, 'height': height,
+        })
+
+    return {
+        'catalog': catalog, 'categories': categories, 'items': flattened,
+        'vocab': (len(subject_list), len(vocab_tokens)),
+    }
+
+
+
+
+CATEGORY_COVERAGE = {
+    'heroes': '6 英雄；每英雄 1 条静态精灵',
+    'enemies': '12 普通 + 3 精英 + 3 首领',
+    'weapons': '34 个代码 ID 的 36 条外观（W10/WE10 各 A/B）',
+    'passives_cards': '8 通用被动 + 4 条 C05 专属牌',
+    'extras': '7 条弹体或持械补件',
+    'pickups': '6 种拾取物',
+    'chests': '2 种宝箱 × 闭合/开启两状态',
+    'upgrades': '12 个永久强化',
+    'fx': '28 个共享动效静态主形/种子',
+    'terrain': '8 个地面、墙体、屋顶或深井表面',
+    'structures': '15 地标 + 15 障碍 + 4 陈设',
+    'traces': '12 贴花 + 8 氛围点缀',
+    'world_objects': '4 组地图物件图标/场景件 + 1 共享光晕',
+    'ui': '1 题徽 + 37 界面图标',
+    'achievements': '36 个成就图标',
+}
+
+CATEGORY_INTRO = {
+    'heroes': 'C01–C06 的 6 名英雄，每名恰好一条静态精灵。主战场按 ×4＝64 px、脚底中心锚；头像、选角、图鉴与 HUD 复用同一张，不另设头像、立绘或八向行走图。',
+    'enemies': '18 条：E01–E12 普通敌人、EL01–EL03 精英与 B01–B03 首领。普通按行内倍率显示，精英按 ×6＝96 px、脚底锚；首领倍率见各行。朝向、受击、预警与残影不是这里的多帧，统一由 20 的程序化合成负责。',
+    'weapons': 'W01–W17 与 WE01–WE17 的武器图标和静态主形，共 36 条查询、覆盖 34 个代码 ID：W10/WE10 各拆 A/B 两条外观，其余一 ID 一条。W10A/WE10A 归 C06，W10B/WE10B 归 C01–C04；A/B 同代码、同规则，仅外观不同。',
+    'passives_cards': 'P01–P08 的 8 个通用被动与 SI01–SI04 的 4 张 C05 专属牌图标，共 12 条。SI 仅对 C05 的 W09 线生效；牌池与规则只认 02/11，显示名只认 12。',
+    'extras': '7 条补件：W01、W02、W10B、WE10B、W11、W17、EL01 的弹体或持械静态形状。它们只补主形之外的表现件，不是新对象，不改变命中、伤害或碰撞。',
+    'pickups': 'ITEM01–ITEM06 的 6 种拾取物图标；显示倍率逐行给出。掉落概率、吸附/拾取半径与磁吸只认 02。',
+    'chests': 'CHEST01、CHEST02 各有闭合与开启两个静态状态，共 4 条，不是两帧动画；开关反馈由 20 合成。4:00 固定生成的进化宝箱是 CHEST02，必须主动接触拾取；规则只认 01/02/06，显示名只认 12。',
+    'upgrades': 'U01–U12 的 12 个永久强化图标。局内强化卡、结算解锁与图鉴等显示见各行与 §5；名称、效果和解锁条件只认 07/02/12，本类只提供图标。',
+    'fx': '28 条共享动效的静态主形/种子。何时、多久、用什么颜色和粒子由 20 的实时合成配方决定；它们不是可命中实体，也不是预警轮廓（预警只由 20 按 04 的几何实时绘制）。',
+    'terrain': '8 个地面、墙体、屋顶与深井暗部等表面。按行内倍率与左上锚平铺/拼接；地图布局、碰撞与可通行性只认 05。',
+    'structures': '34 处 M01–M03 的地标、障碍与陈设。多部件拼合、遮挡顺序、碰撞与布点只认 05/20；行内倍率是显示规划，不是碰撞尺寸。',
+    'traces': '20 条 M01–M03 的场景贴花与氛围点缀。贴花按行内倍率平铺/摆位，氛围件中心锚；运动、明灭与明暗由 20 合成，不是实体或碰撞边界。',
+    'world_objects': '12 条 MO01–MO04 的可交互物件图标、场景件与共享光晕（含 1 条共享光晕）。场景件的锚与倍率逐行给出；浮动、明灭、摆动与交互反馈由 20 合成，交互规则只认 05/13。',
+    'ui': '38 条界面控件与图标（含 1 枚题徽）。显示槽位和倍率以 §5.3 与各行为准；面板、按钮底、进度条、遮罩、焦点环与文字仍由 20 的程序化绘制负责，不用这些精灵冒充整块 UI。',
+    'achievements': '36 条 A01–A36 成就图标。显示规划见各行；解锁条件、隐藏与奖励只认 08，显示名只认 12。',
+}
+
 
 
 def build_document(data: dict) -> str:
-    items = data["items"]
-    previous = data["previous_selected"]
-    by: dict[str, list[dict]] = {}
-    for it in items:
-        by.setdefault(category(it), []).append(it)
-    subject_count, token_count = load_vocab_counts()
-    max_desc = max(len(it["desc"]) for it in items)
-    max_query = max(len(it["query"]) for it in items)
-    max_tokens = max(len(it["query"].split()) for it in items)
-    limits = sorted({it["limit"] for it in items})
-    unique_queries = len({tuple(it["query"].lower().split()) for it in items})
-
+    cats = data['categories']
+    items = data['items']
+    total = len(items)
+    subject_count, token_count = data['vocab']
+    for cat in cats:
+        cid = cat['id']
+        if cid not in CATEGORY_COVERAGE or cid not in CATEGORY_INTRO:
+            raise ValueError('document templates missing category id: %s' % cid)
+    grid_slots = sum(c['columns'] * c['rows_count'] for c in cats)
+    padding_slots = grid_slots - total
+    payload_bytes = total * 1024
+    canvas_bytes = grid_slots * 1024
     out: list[str] = []
     add = out.append
+    add('# 14 素材设计')
+    add('')
+    add('> 版本：v0.9.0　|　最后更新：2026-12-23　|　状态：已决策（DEC-25）· 设计期分类素材库已导出（尚未转换/接入）　|　对应项目基线：v0.13.0')
+    add('')
+    add('## 0. 一页结论')
+    add('')
+    add('本文定义 16×16 静态像素精灵的设计期分类素材库、检索与导出契约、显示倍率规划及验收边界。它是设计、换皮和后续转换的入口说明，不重定玩法、数值、显示名或动态合成。**本文的清单、路径和数量由 %s、分类 query 与导出索引生成，不手改生成表。**' % code('assets/pixel-atlas/catalog.json'))
+    add('')
+    add('**当前交付状态**：设计期入口 `assets/pixel-atlas/catalog.json` 的 `schema_version=1`、`scope=design-source-only`、`tile_size=16`、`scale=1`，共 **%d 类、%d 条 query_id、%d 个有效的 16×16 图块**。这些类的 query.json、spritesheet.png 与 spritesheet.json 均已落盘，并通过本文的目录、查询、切片和 PNG 头静态校验（§9）。' % (len(cats), total, sum(c['count'] for c in cats)))
+    add('')
+    add('**必须先看清边界**：上述全部是**设计期源文件**，不是游戏直接加载或打包的运行时图集、运行时索引。后续运行时只能按实际需要的 `query_id` 经转换/裁剪得到精简运行时数据（§8）；**本轮尚未实现转换器或裁剪流程，没有运行时接入或运行验收，也未打包、未实测包体**。v0.8.0 的顶层单图集口径已被本版取代，历史只留在 §9.4。')
+    add('')
+    add('- **唯一设计期入口**：`assets/pixel-atlas/catalog.json` 登记 %d 类；每类 `query_path`、`sheet_path`、`index_path` 都相对 `assets/pixel-atlas/`。不再有一个顶层 query.json 或顶层 277 项图集。' % len(cats))
+    add('- **每类独立**：每类各有自己的检索计划 query.json、独立导出的 spritesheet.png 与原始导出索引 spritesheet.json；重导、换图和验收以一类为单位。')
+    add('- **稳定键与一次性键**：%d 条 `query_id` 全局唯一，中文用途、英文 query 与显示规划逐条保留（§6）；`row_id` 只属于本次导出，是查找与验收线索，**后续运行时映射和代码不得写死它**。' % total)
+    add('- **静态与动态分家**：16×16 单帧精灵用于静态主形；预警、拖尾、受击、残影、粒子、UI 绘制等由 20 的代码合成，不占本库条目。')
+    add('')
+    add('阅读顺序：§0 一页结论；§1 来源和职责；§2 分类库目录；§3 query 规范；§4 导出契约；§5 倍率规划；§6 逐条清单；§7 检索/重导流程；§8 运行时转换边界；§9 校验与历史。')
+    add('')
+    add('**目录**：[0 一页结论](#0-一页结论) · [1 来源、职责与边界](#1-来源职责与边界) · [2 设计期分类素材库](#2-设计期分类素材库) · [3 检索 JSON 规范](#3-检索-json-规范) · [4 导出契约与替换方式](#4-导出契约与替换方式) · [5 显示倍率与使用规划](#5-显示倍率与使用规划) · [6 分类检索清单](#6-分类检索清单) · [7 分类检索、重导出与更新流程](#7-分类检索重导出与更新流程) · [8 从设计素材库到运行时数据的转换边界](#8-从设计素材库到运行时数据的转换边界) · [9 校验、验收与交付边界](#9-校验验收与交付边界)')
+    add('')
+    add('### 0.1 规模与分类')
+    add('')
+    inv_rows: list[list[object]] = []
+    for i, c in enumerate(cats, 1):
+        inv_rows.append([i, code(c['id']), c['name'], c['count'], '%d×%d（%d 列×%d 行）' % (c['width'], c['height'], c['columns'], c['rows_count']), CATEGORY_COVERAGE[c['id']]])
+    inv_rows.append(['—', '**合计**', '%d 类' % len(cats), '**%d**' % total, '%d 个独立 PNG' % len(cats), '—'])
+    add(table(['序', '分类 id', '中文名', '条数', '图集尺寸（宽×高；列×行）', '内容范围'], inv_rows))
+    add('')
+    add('分类顺序就是 catalog.json 的数组顺序，也是 §6 小节顺序。每类图集的 `count` 等于该类 query 条数，`columns=min(8,count)`、`rows=ceil(count/columns)`；每格 16×16，不留沟槽。末行不足 8 个有效图块的格位是透明填充，不属于有效精灵。中文名只取 catalog.json 的 `name`，本文不另设名称表；格位、填充与解码容量的口径见 §2.3。')
+    add('')
+    add('本章是全文的导览；具体路径、字段、校验规则与使用限制见后文，遇到「哪条素材做什么、多大、在哪个像素」只查 §6。')
+    add('')
 
-    add("# 14 素材设计")
-    add("")
-    add("> 版本：v0.7.0　|　最后更新：2026-12-22　|　状态：已决策（DEC-25）　|　对应项目基线：v0.10.0")
-    add("")
-    add("本文是**静态像素精灵**的唯一权威：定义 Pixel Art Atlas 16×16 单帧精灵的检索计划、来源与导出契约、每条 query 的中文用途、相对路径、显示倍率规划与验收。动态如何合成看 [20-程序化动效与像素合成设计](./20-程序化图形设计.md)；音频看 [19-程序化音频设计](./19-程序化音频设计.md)；规则、显示名与界面分别只认 02、12、13。")
-    add("")
-    add("**当前交付状态**：仓库只有设计期检索清单 [query.json](../assets/pixel-atlas/query.json)，共 %d 条。用户按本清单用 Pixel Art Atlas 检索并导出的 `spritesheet.png` 与 `spritesheet.json` **尚未生成**，当前不存在运行时像素图；不得称已 final、已集成或已上线。旧 manifest、54 张角色位图、308 张非人物图与旧占位生成器已退役。" % len(items))
-    add("")
-    add("## 目录")
-    add("")
-    add("- [0. 一页结论](#0-一页结论)")
-    add("- [1. 来源、职责与边界](#1-来源职责与边界)")
-    add("- [2. 目录、文件与相对路径](#2-目录文件与相对路径)")
-    add("- [3. 检索 JSON 规范](#3-检索-json-规范)")
-    add("- [4. 导出契约与替换方式](#4-导出契约与替换方式)")
-    add("- [5. 显示倍率与使用规划](#5-显示倍率与使用规划)")
-    add("- [6. 检索清单：角色与敌人](#6-检索清单角色与敌人)")
-    add("- [7. 检索清单：武器与构筑](#7-检索清单武器与构筑)")
-    add("- [8. 检索清单：拾取物、宝箱与强化](#8-检索清单拾取物宝箱与强化)")
-    add("- [9. 检索清单：共享动效](#9-检索清单共享动效)")
-    add("- [10. 检索清单：世界与地图](#10-检索清单世界与地图)")
-    add("- [11. 检索清单：界面与成就](#11-检索清单界面与成就)")
-    add("- [12. 检索、换皮与维护流程](#12-检索换皮与维护流程)")
-    add("- [13. 校验、验收与交付边界](#13-校验验收与交付边界)")
-    add("")
-    add("## 0. 一页结论")
-    add("")
-    add("- **唯一来源**：Pixel Art Atlas 1.4M，共 1,409,404 条 16×16 单帧像素精灵；每条只取一张静态图，不切片成多帧。数据集的 README 标 CC0 1.0、全部 AI 生成，caption/subject 是近似标签；选图必须目视复核，版权与合规按数据集声明留档。")
-    add("- **唯一检索真源**：`assets/pixel-atlas/query.json`，%d 条 query_id，覆盖 6 组：角色与敌人、武器与构筑、拾取物与强化、共享动效、世界地图、界面与成就。" % len(items))
-    add("- **唯一运行时图集**：用户导出后放入 `assets/pixel-atlas/spritesheet.png` 与 `spritesheet.json`；当前只有 query.json，两个导出文件尚未存在，仓库当前不包含任何运行时像素图片。")
-    add("- **每名英雄只有一张 16×16 静态精灵**：不再要头像、立绘、八向行走图三套；战场按 ×4=64 显示，头像、选角、图鉴与 HUD 复用同一张的不同倍率。移动与生命感由 20 的拉长、压扁、回弹、残影与尘土表达。")
-    add("- **显示公式**：显示边长 = 16 × 倍率；最近邻、`imageSmoothingEnabled=false`。主战场只用整数倍率（普通敌人 ×3–×5，英雄 ×4，精英 ×6，首领 ×8）；界面固定槽位可用半档精确填槽（24/32/36/40/56 等），不把整张 16×16 拉满屏。")
-    add("- **稳定键**：`query_id`（即 item.id）跨导出稳定；`row_id` 只属于当次导出，只用于 previous_selected，不得写进游戏代码或配置。")
-    add("- **静态与动态分开**：本文只管静态精灵；预警、拖尾、爆炸、光环、英雄形变、UI 面板/按钮/进度条/文字由 20 的 `src/graphics/` 合成；音频由 19 的 `src/audio/` 合成。二者都不在素材目录或本清单中。")
-    add("")
-    add("### 0.1 规模与分组")
-    add("")
-    add(table(["组", "小节", "query_id 数", "覆盖内容"], [
-        ["角色与敌人", "§6", str(sum(len(by.get(k, [])) for k in ("hero", "enemy", "boss"))), "6 英雄 + 12 普通敌 + 3 精英 + 3 首领 = 24"],
-        ["武器与构筑", "§7", str(sum(len(by.get(k, [])) for k in ("weapon", "passive", "card", "extra"))), "36 武器查询（含 W10/WE10 A/B）+ 8 通用被动 + 4 专属牌 + 7 补件 = 55"],
-        ["拾取物、宝箱与强化", "§8", str(sum(len(by.get(k, [])) for k in ("item", "chest", "upgrade"))), "6 拾取物 + 2 宝箱×开合 2 态 + 12 永久强化 = 22"],
-        ["共享动效", "§9", str(len(by.get("fx", []))), "28 条静态动效种子，不新增内容对象"],
-        ["世界与地图", "§10", str(len(by.get("world", []))), "M01–M03 图块/地标/障碍/贴花/氛围 + MO01–MO04 + 共享光晕 = 74"],
-        ["界面与成就", "§11", str(len(by.get("ui", [])) + len(by.get("ach", []))), "38 界面图标 + 36 成就图标 = 74"],
-        ["**合计**", "§6–§11", "**%d**" % len(items), "每组内的 query 不重复；所有项都只在同一张导出图集里占 16×16"],
+    add('## 1. 来源、职责与边界')
+    add('')
+    add('### 1.1 数据来源与本次产物')
+    add('')
+    add(table(['项目', '当前事实'], [
+        ['公开数据集', '[Angais/pixel-art-atlas-1.4m](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m)（16×16 像素精灵，按句子 caption 检索）；每类导出索引的 `dataset` / `source` / `commit` 字段记录当次来源与版本'],
+        ['检索与导出工具', 'Pixel Art Atlas MCP `search_sprites`、`export_spritesheet`。本版沿用已落盘的 15 类导出；文档生成器只读本地文件，不联网重查'],
+        ['词库快照', '[pixel_atlas_subjects.txt](../tools/assets/pixel_atlas_subjects.txt)：%d 个 subject、%d 个 token；builder 用它校验 query 的所有 token' % (subject_count, token_count)],
+        ['设计期入口', '[catalog.json](../assets/pixel-atlas/catalog.json)：`schema_version`、`scope=design-source-only`、`tile_size`、`scale` 与 %d 类清单' % len(cats)],
+        ['当前本地产物', '%d 份 query.json、%d 张分类 spritesheet.png、%d 份 spritesheet.json；合计 %d 条已选 query、%d 个有效的 16×16 图块' % (len(cats), len(cats), len(cats), total, total)],
     ]))
-    add("")
-    add("> 说明：34 个武器代码 ID（W01–W17 与 WE01–WE17）在 W10/WE10 各拆 A/B 两种外观查询，所以是 36 条 weapon_ 查询；W10A/W10B 是同一代码 ID、同一规则，只是显示与音色不同。")
-    add("")
-    add("## 1. 来源、职责与边界")
-    add("")
-    add("### 1.1 数据集与工具")
-    add("")
-    add(table(["事实", "取值/说明"], [
-        ["数据集", "Pixel Art Atlas 1.4M，<https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m>"],
-        ["规模与规格", "1,409,404 条；每条 16×16 单帧像素精灵"],
-        ["许可与来源", "数据集 README 标 CC0 1.0；全部 AI 生成；caption/subject 为近似标签，使用前以图片为准"],
-        ["检索工具", "本地 Pixel Art Atlas 工具（`pixel-art-atlas-tool.exe`，数据默认位于用户数据盘）；接收本仓库的 `query.json` 并导出 zip"],
-        ["导出内容", "`spritesheet.png` + `spritesheet.json`；每行最多 8 张、16×16 无间距、行优先"],
-        ["本轮边界", "仅整理检索计划、文档与校验工具；未调用外部检索、未生成、未导出任何像素图，不把候选当正式素材"],
+    add('')
+    add('图集来自公开数据集的 live 检索与人工用途约束下的选图。**工具离线，仅验证本地落盘**：builder / validator 只用标准库读本地文件，不调用 MCP、不自动重查。**独立 QA 另有 live fresh 检索证据**：task-281（2026-12-23）用 live MCP `search_sprites` 对全量 277 条做 12 批 fresh 检索：每条 total 1–10、合计 987，所选 row 全在 hits 中且元数据一致、0 问题；结果见 10 §8。该复核属于独立 QA 的时点证据，不由本文工具提供、不是程序化自动步骤，也不构成运行时验收。v0.8.0 历史记录的同类统计仍只作历史记录（§9.4）。')
+    add('')
+    add('### 1.2 本文的权威边界')
+    add('')
+    add(table(['文档/位置', '负责', '不负责'], [
+        ['[14 素材设计](./14-素材设计.md)（本文）', '设计期分类库结构；16×16 静态精灵的 query_id、英文 query、中文用途、limit、导出路径与坐标、显示倍率规划、来源与静态验收', '规则或数值、显示名、碰撞、动态合成、平台政策、运行时包体结论'],
+        ['02 / 04 / 05 / 06 / 08 / 11 / 13', '数值、敌人/地图/关卡、成就、英雄池、页面与交互规则', '不在这里维护素材条目；本文明引其权威'],
+        ['12 题材与命名参考', '题材语义与显示名；素材 query 的中文用途可沿用题材描述，但不是第二套显示名', '不定义素材文件规格与显示倍率'],
+        ['[20 程序化图形设计](./20-程序化图形设计.md) / 21 / 19', '动态合成配方、打击反馈与白名单、程序化音频：没有素材文件', '不列入本库；不得为它们补 PNG、SVG 或音频占位'],
     ]))
-    add("")
-    add("本仓库不复制数据集、不保存 1.4M 全库、不记录本机绝对路径；只保存可复核的检索计划、词库快照与说明。")
-    add("")
-    add("### 1.2 静态 / 动态 / 音频 / 规则的分工")
-    add("")
-    add(table(["关注点", "唯一权威", "本轮状态"], [
-        ["静态像素精灵：query、路径、倍率、导出", "本文 14 + `assets/pixel-atlas/query.json`", "query.json 已交付；导出图集待用户提供"],
-        ["动态：形变、残影、尘土、预警、拖尾、UI 绘制", "[20](./20-程序化图形设计.md) 与未来 `src/graphics/`", "仅有设计契约，无实现代码"],
-        ["全部音频：合成、事件、混音、降级", "[19](./19-程序化音频设计.md) 与未来 `src/audio/`", "零音频文件，程序化；无实现代码"],
-        ["战斗数值、性能与缓存预算", "[02](./02-属性与数值设计.md) §8", "数值/目标，不是实测"],
-        ["题材、显示名、色彩与皮肤代号", "[12](./12-题材与命名参考.md)", "显示名只在 12；本文 desc 的题材描述用于选图"],
-        ["页面、位置、层级与返回栈", "[13](./13-界面与交互设计.md)", "布局与显示槽位以 13 为准"],
+    add('')
+    add('### 1.3 明确不列入本素材库')
+    add('')
+    add('- 旧 `assets/manifest.json`、54 张角色位图、308 张非人物图片、旧占位生成器与五组素材清单均已退役，不得恢复。')
+    add('- 无头像、立绘、八向行走图或多帧动画：每名英雄只有一条 16×16 静态精灵；移动、重量、受击与变形由 20 / 21 合成。')
+    add('- 没有完整背景拼图、屏幕 UI 整图、动态特效帧序列或音频文件。地面/墙体是 16×16 可拼表面；面板、按钮底、进度条、遮罩、文字、预警与爆炸由 20 的 Canvas2D 实时绘制。')
+    add('- 不把每对象拆成单独 PNG。全部设计期静态图只在 15 张分类源图集里，以 `query_id` 寻址；不得复制素材或跨游戏引用。')
+    add('- `assets/pixel-atlas/` 的 catalog、query 与独立导出是设计期源，**不是运行时数据，不进入构建产物**。运行时只能使用 §8 所述的后续转换产物。')
+    add('')
+    add('## 2. 设计期分类素材库')
+    add('')
+    add('### 2.1 目录与相对路径')
+    add('')
+    add('```text')
+    add('games/time-survival/')
+    add('├─ assets/pixel-atlas/                 # 设计期素材库根目录；相对游戏根，也是 catalog 中相对路径的基准')
+    add('│  ├─ catalog.json                    # 唯一分类清单入口（schema_version=1, scope=design-source-only）')
+    add('│  └─ categories/')
+    add('│     └─ <id>/                        # 15 个分类目录，id 见 §0.1')
+    add('│        ├─ query.json                # 该类检索计划与 previous_selected')
+    add('│        ├─ spritesheet.png           # 该类独立导出的 16×16 图集')
+    add('│        └─ spritesheet.json          # 该类原始导出索引（非运行时索引）')
+    add('├─ tools/assets/')
+    add('│  ├─ build_pixel_doc.py              # 本文生成器：仅标准库，只读 catalog/query/index 与 PNG 头')
+    add('│  └─ pixel_atlas_subjects.txt        # subject 词库快照')
+    add('└─ docs/14-素材设计.md                # 由生成器写入；不手改生成表')
+    add('```')
+    add('')
+    add('catalog.json 中的路径相对 `assets/pixel-atlas/`；本文章节内的源路径统一加前缀写成相对游戏根的 `assets/pixel-atlas/categories/<id>/…`。生成器拒绝绝对路径和 `..`，并核验三类路径指向库内三个不同的现存文件。')
+    add('')
+    add('### 2.2 catalog.json 契约')
+    add('')
+    add('```json')
+    add('{')
+    add('  "schema_version": 1,')
+    add('  "scope": "design-source-only",')
+    add('  "tile_size": 16,')
+    add('  "scale": 1,')
+    add('  "categories": [')
+    add('    ' + json.dumps(data['catalog']['categories'][0], ensure_ascii=False) + ',')
+    add('    … 其余分类同形，按 catalog 数组顺序展开')
+    add('  ]')
+    add('}')
+    add('```')
+    add('')
+    add(table(['字段', '本版值与约束'], [
+        ['`schema_version`', '整数 1；其他值直接报错'],
+        ['`scope`', '只能是 `design-source-only`；不得改成运行时或打包标签'],
+        ['`tile_size` / `scale`', '16 / 1；指设计期 16×16 原像素，不是显示倍率'],
+        ['`categories`', '非空数组，%d 项；顺序就是 §0.1 与 §6 的展示顺序。每项恰有 `id`、`name`、`query_path`、`sheet_path`、`index_path` 五键' % len(cats)],
+        ['`id`', '小写字母开头、仅小写字母/数字/下划线的唯一 id；如 %s。也是 §6 的小节标识，不随显示名改名' % ', '.join(code(c['id']) for c in cats)],
+        ['`name`', '**中文显示名只读 catalog 的这一字段**（当前：%s），builder 不另维护名称副本；重命名只改 catalog 后重生成' % '、'.join('%s=%s' % (code(c['id']), c['name']) for c in cats)],
+        ['`query_path` / `sheet_path` / `index_path`', '相对 `assets/pixel-atlas/` 的库内路径，必须存在且互不相同；生成器按这些字段读文件，不硬编码分类目录名'],
     ]))
-    add("")
-    add("**本文不新增规则、数值、显示名或内容对象**。表中的中文 desc 是选图与用途说明，可含题材词；同一个 query_id 在游戏里显示什么名字、有什么效果，分别由 12/02/03/04 决定。")
-    add("")
-    add("### 1.3 query 前缀与内容映射")
-    add("")
-    add(table(["前缀/组", "条数", "对应内容与说明"], [
-        ["`hero_`", str(len(by.get("hero", []))), "C01–C06，每名英雄恰好一条静态精灵查询"],
-        ["`enemy_`", str(len(by.get("enemy", []))), "E01–E12 普通敌人 + EL01–EL03 精英；含 enemy_el 前缀的按精英 ×6"],
-        ["`boss_`", str(len(by.get("boss", []))), "B01–B03，三张首领精灵"],
-        ["`weapon_`", str(len(by.get("weapon", []))), "W01–W17 与 WE01–WE17 的图标/静态主形；W10A/W10B/WE10A/WE10B 各一条，共 36 条对应 34 个代码 ID"],
-        ["`passive_`", str(len(by.get("passive", []))), "P01–P08 通用被动"],
-        ["`card_`", str(len(by.get("card", []))), "SI01–SI04，C05 专属牌"],
-        ["`extra_`", str(len(by.get("extra", []))), "7 条补件：W01、W02、W10B、WE10B、W11、W17、EL01 的弹体/持械补充；不新增对象"],
-        ["`item…`", str(len(by.get("item", []))), "ITEM01–ITEM06，id 带描述后缀"],
-        ["`chest…`", str(len(by.get("chest", []))), "CHEST01/CHEST02 的闭合与开启两种静态状态，共 4 条"],
-        ["`upgrade…`", str(len(by.get("upgrade", []))), "U01–U12 永久强化图标，id 带描述后缀"],
-        ["`fx_`", str(len(by.get("fx", []))), "28 条共享动效的静态主形/种子；不是新实体，也不替代敌方预警轮廓"],
-        ["`world_`", str(len(by.get("world", []))), "M01–M03 图块、地标、障碍、贴花、陈设、氛围；MO01–MO04 图标与场景；共享光晕。S01–S03 按 M01–M03 复用"],
-        ["`ui_`", str(len(by.get("ui", []))), "38 条界面控件/图标；题徽 1 条 + 通用/导航图标 37 条，不新增玩法对象"],
-        ["`ach_`", str(len(by.get("ach", []))), "A01–A36 成就图标，一条一个成就"],
+    add('')
+    add('新增、删除或重命名分类：先改 catalog 与对应分类目录/文件，同步 §6 所需的 `CATEGORY_COVERAGE` / `CATEGORY_INTRO` 文本模板，再运行 builder。缺模板或文件、字段多/少、路径逃出库根都会使其非零退出。**分类中文名永远取 catalog，文案模板不重复记录名称。**')
+    add('')
+    add('### 2.3 文件职责与是否进入运行时包')
+    add('')
+    add(table(['路径/文件', '职责', '本轮状态', '现在是否打包/运行时读取'], [
+        ['`assets/pixel-atlas/catalog.json`', '设计期分类入口与路径清单', '已落盘、已静态校验', '否'],
+        ['`assets/pixel-atlas/categories/<id>/query.json`', '该类 `query_id`、英文检索词、中文用途、`limit`、`previous_selected`', '15 份已落盘', '否；含设计元数据，不打包'],
+        ['`assets/pixel-atlas/categories/<id>/spritesheet.png`', '该类设计期 16×16 源图集；可供未来转换器裁剪所需格', '15 张已落盘、已核对 PNG 头', '否；不直接加载/打包，见 §8'],
+        ['`assets/pixel-atlas/categories/<id>/spritesheet.json`', '原始导出索引：`caption`、`subject`、`split`、`desc`、`query`、`row_id` 等设计与追溯信息', '15 份已落盘', '否；不是运行时索引，不打包'],
+        ['`tools/assets/build_pixel_doc.py`', '只读生成/检查本文', '本轮维护；仅标准库', '否'],
+        ['`tools/assets/pixel_atlas_subjects.txt`', '检索词词库快照，校验 query token', '只读输入', '否'],
     ]))
-    add("")
-    add("### 1.4 本轮明确不列")
-    add("")
-    add("- 不列旧 `assets/manifest.json`、`assets/heroes/`、`assets/enemies/`、54 张角色位图、308 张旧非人物图与任何旧占位图；它们已退役，不得恢复。")
-    add("- 不列音频文件、音频 manifest 或音频占位；全部音频由 19 程序化合成。")
-    add("- 不列英雄头像、立绘、八向行走图集、各方向帧、动画帧序列；每名英雄只有一条 16×16 静态精灵，动画由 20 合成。")
-    add("- 不列全屏背景图、九宫格、面板底、按钮底、进度条、字体文件、视频、3D 模型或骨骼动画；面板/按钮/背景底色由 20 用 Canvas2D 合成，文字用系统字体。")
-    add("- 不列为每个对象单独保存的 PNG；所有静态像素图只在导出的同一张图集内，以 query_id 选帧。")
-    add("")
-    add("## 2. 目录、文件与相对路径")
-    add("")
-    add("### 2.1 目录树")
-    add("")
-    add("```text")
-    add("games/time-survival/")
-    add("  assets/")
-    add("    pixel-atlas/")
-    add("      query.json                 已存在：277 条设计期检索计划，不打包")
-    add("      spritesheet.png            待用户导出：唯一运行时图像图集")
-    add("      spritesheet.json           待用户导出：运行时图集索引")
-    add("  tools/assets/")
-    add("    validate_pixel_query.py    仅用标准库校验 query.json")
-    add("    build_pixel_doc.py         从 query.json 生成/检查本文")
-    add("    pixel_atlas_subjects.txt   subject 词库快照（6194 个 subject / 4224 个 token）")
-    add("    README.md                  工具用法")
-    add("  docs/14-素材设计.md          本文（由 build_pixel_doc.py 生成）")
-    add("```")
-    add("")
-    add("目录随游戏独立：路径相对 **游戏根** `games/time-survival/`，不向仓库根或跨游戏共享，不复制同一素材到别处。素材优化、替换、发版或拆分游戏时，整个 `assets/pixel-atlas/` 随该游戏目录走。")
-    add("")
-    add("### 2.2 文件职责")
-    add("")
-    add(table(["相对路径（相对游戏根）", "当前是否存在", "职责", "是否打包"], [
-        ["`assets/pixel-atlas/query.json`", "存在", "机器可读的 277 条检索计划；本文的生成源", "设计期，不打包"],
-        ["`assets/pixel-atlas/spritesheet.png`", "**不存在，待用户导出**", "唯一运行时静态图像；16×16 切片、每行最多 8 张", "导出并验收后打包"],
-        ["`assets/pixel-atlas/spritesheet.json`", "**不存在，待用户导出**", "导出索引；query_id 到图集矩形、row_id 等", "导出并验收后打包"],
-        ["`tools/assets/validate_pixel_query.py`", "存在", "校验 query.json 的结构、ID、query 词库、desc、limit", "否，工具"],
-        ["`tools/assets/build_pixel_doc.py`", "存在", "生成 14；--check 检查 14 与 query.json 一致", "否，工具"],
-        ["`tools/assets/pixel_atlas_subjects.txt`", "存在", "subject 词库快照，供校验与检索选词复核", "否，工具"],
-    ]))
-    add("")
-    add("**清单表的相对路径列**：§6–§11 的每一行都写 `assets/pixel-atlas/spritesheet.png`（相对游戏根）。这不是每个对象一个文件：每行用其 query_id 在同一张图集里定位 16×16 切片。该路径在用户导出前不存在，所以表中只作行内代码，不做可点击链接。")
-    add("")
-    add("**不提交/不创建**：`assets/manifest.json`、`assets/heroes/`、`assets/enemies/`、旧五组素材、占位生成器、任何额外 PNG/JPG/SVG；本目录也不写绝对路径或外部工具路径。")
-    add("")
-    add("## 3. 检索 JSON 规范")
-    add("")
-    add("### 3.1 顶层结构")
-    add("")
-    add("```json")
-    add("{")
+    add('')
+    add(f'设计期图集的内存口径必须区分两种容量。**整张 PNG 解码的 RGBA 画布容量**按 `width × height × 4 = columns × rows × 1,024 B` 计算，包含矩阵中补行对齐的透明填充格：全库 15 类共 {grid_slots} 个格位，其中有效图块 {total} 个、透明填充 {padding_slots} 个，整图解码画布容量为 {grid_slots} × 1,024 = {canvas_bytes:,} B（{grid_slots} KiB）。**有效精灵 payload** 只计有效图块的像素，按 `N × 16 × 16 × 4 = N × 1,024 B` 计算，不含 padding：全库 {total} 个有效图块合计 {total} × 1,024 = {payload_bytes:,} B（{total} KiB）。两者都只用于换算设计期导出的解码 RGBA 容量，**不是运行时图集需求，也不是包体测量值**；真正预算须等 §8 的转换、实际选帧与构建后落地核对。')
+    add('')
+    add('## 3. 检索 JSON 规范')
+    add('')
+    add('每类的检索计划位于该类的 `query_path`，文件名 `query.json`；下面只示意单类结构，真实条目逐字保留英文 query 与中文 desc。**一个分类一份计划，不能把 15 份 query 重新拼成顶层一份。**')
+    add('')
+    add('```json')
+    add('{')
     add('  "items": [')
-    add('    {"id": "…唯一稳定 query_id…", "query": "…英文检索词…", "desc": "…中文用途/场景…", "limit": 999, "exclude": "…可选…"}')
-    add("  ],")
-    add('  "previous_selected": []')
-    add("}")
-    add("```")
-    add("")
-    add("顶层只允许 `items` 与 `previous_selected` 两个键，不能加注释、尾逗号或额外元数据。")
-    add("")
-    add("### 3.2 item 字段")
-    add("")
-    add(table(["字段", "必填", "约束", "本轮实际"], [
-        ["`id`", "是", "唯一；正则 `^[a-z][a-z0-9_]{2,47}$`；英文小写、数字、下划线；跨导出稳定", "%d 条，全部唯一；分组见 §0.1" % len(items)],
-        ["`query`", "是", "1–24 个英文/数字 token，≤180 字符；仅字母、数字、空格、撇号、连字符；每个 token 必须存在于 subject 词库", "最长 %d 字符、最多 %d 个 token；%d 个 token 序列互不重复" % (max_query, max_tokens, unique_queries)],
-        ["`desc`", "是", "中文用途/场景/对象说明，必须含中文，≤240 字符；给检索者看选图准则", "全部有中文；最长 %d 字符" % max_desc],
-        ["`limit`", "是", "整数 1–1000；建议 999", "全部为 %s" % ", ".join(str(x) for x in limits)],
-        ["`exclude`", "否", "字符串或字符串数组；ASCII；在 subject/caption 中做不区分大小写的子串排除", "本轮没有条目使用，当前 0 条"],
-        ["`previous_selected`（顶层）", "是", "数组；每项是上次导出 `spritesheet.json` 的 `sprites[].row_id`（整数或数字串），去重", "当前 %d 项（尚无导出）" % len(previous)],
+    add('    ' + json.dumps(cats[0]['items'][0], ensure_ascii=False) + ',')
+    add('    … 其余 %d 条同形' % (cats[0]['count'] - 1))
+    add('  ],')
+    add('  "previous_selected": [' + str(cats[0]['rows'][0]['row_id']) + ', …]')
+    add('}')
+    add('```')
+    add('')
+    add('以上取自 %s；`…` 为本文省略，不是文件里的内容。15 份真实文件的完整明细见 §6。' % code(cats[0]['query_path']))
+    add('')
+    add('### 3.1 顶层结构')
+    add('')
+    add('顶层恰为 `items` 与 `previous_selected` 两键，且都为非空数组；`len(previous_selected) == len(items)`。`items` 是该类的稳定检索计划，顺序与导出的 sprites、§6 各行一致。`previous_selected` 是与 items 同序的当前选中 row_id，仅用于下次检索的上下文与本次导出一致性校验。')
+    add('')
+    add('### 3.2 item 字段')
+    add('')
+    add(table(['字段', '要求', '作用与约束'], [
+        ['`id`', '必有，字符串；本库唯一', '稳定 `query_id`，格式 `<用途前缀>_…`，匹配 `^[a-z][a-z0-9_]{2,47}$`；全库唯一，不复用、不随外观替换改名。'],
+        ['`query`', '必有，ASCII 英文检索词 1–24 token', '只让输出描述可见外形；全部小写 token 必须在词库快照内，去掉大小写/空白后全库 token 序列不重复；首尾空白会被剥离。'],
+        ['`desc`', '必有，中文用途，≤240 字符且至少 1 个汉字', '逐条写清游戏内用途与检索语境；必须与该类导出的 `sprites[].desc` 一字不差，也是 §6 的用途列。不得写成第二套显示名或新规则。'],
+        ['`limit`', '必有，整数 1–1000', '单次检索最多请求的候选数，**不是**最终选图数量或主精灵数；当前 %d 条取值为 %s。' % (total, '、'.join(str(x) for x in sorted({it['limit'] for it in items})))],
+        ['`exclude`', '可选，非空 ASCII 字符串或字符串数组', '仅需要排除召回噪声时使用的排除词；当前 %d 条有该字段。其余字段一律不允许。' % sum('exclude' in it for it in items)],
     ]))
-    add("")
-    add("### 3.3 词库与长 query")
-    add("")
-    add("- 词库快照 `pixel_atlas_subjects.txt` 是用户提供的 Pixel Art Atlas 1.4M subject 词库，按逗号或换行分隔：**%d 个 subject、%d 个唯一 token**。" % (subject_count, token_count))
-    add("- 所有 query token 都必须命中词库；不存在的词会被校验器判错。这里允许很长的具体 query（上限 24 token / 180 字符），不再限制 1–3 个英文单词。")
-    add("- 检索工具按 query token 匹配 subject/caption，长 query 用于精细筛选；返回结果仍可能语义偏离，必须看 16×16 图与 `desc` 人工选图。")
-    add("- 修改 query/desc/limit/exclude 后，先通过校验器，再运行 `build_pixel_doc.py` 重生成 14；不要直接手改 14 的生成表。")
-    add("")
-    add("### 3.4 previous_selected 与稳定键")
-    add("")
-    add("- `query_id` = `item.id`：跨检索/导出稳定，游戏代码、配置与本文都用它；不得随导出行变化。")
-    add("- `row_id`：当次导出图集里的行标识，只用于下一次检索的 `previous_selected`，避免重复选同一张；不是内容 ID，不写进代码或配置。")
-    add("- 首次检索没有旧导出，`previous_selected` 为 `[]`。用户导出后，把当次 `sprites[].row_id` 全部填入下一版 `query.json` 的 `previous_selected`；当前仍是空数组。")
-    add("")
-    add("## 4. 导出契约与替换方式")
-    add("")
-    add("### 4.1 工具导出物")
-    add("")
-    add("- 用户在 Pixel Art Atlas 工具中按本 `query.json` 检索、选择并导出，得到 zip；解压后必须包含 `spritesheet.png` 与 `spritesheet.json`。")
-    add("- 导出索引顶层包含 `dataset`、`source`、`commit`、`exported_at`、`image`、`tile_size`、`columns`、`rows`、`width`、`height`、`count`、`sprites[]`。其中 `tile_size` 必须为 16，`image` 指向图集文件。")
-    add("- 每个 sprite 含 `row_id`、`query_id`、`query`、`desc`、`subject`、`caption`、`split`、`col`、`row`、`x`、`y`、`w`、`h`；`w/h` 必须为 16，`x=col×16`、`y=row×16`，`query_id` 对应本计划 item.id。")
-    add("- 图集为行优先：每行最多 8 张，16×16 无间距。设实际导出 N 张，则宽 `16×min(N,8)`、高 `16×ceil(N/8)`；例如 N=277 时为宽 128、高 560（仅布局公式，实际 N 以导出为准）。")
-    add("")
-    add("### 4.2 选择、主精灵与验收")
-    add("")
-    add("- 工具允许一个 query 组选多张；本项目的运行验收要求**每个 query_id 恰有 1 张主精灵**。因此交付时每个 query 只选 1 张，再导出；多选候选只可留在设计评审，不得直接作为运行图集。")
-    add("- 若确实保留多张候选，必须由显式映射选定主精灵，不能按数组第一张、文件名或 `row_id` 大小自动取；在选定并重新导出为每 query 一张前，不进入运行。")
-    add("- 导出后把两个文件一起放到 `assets/pixel-atlas/`，同名替换；不要只换 PNG 或只换 JSON，也不要把图集改名为其他文件。")
-    add("- 由 20 §7 的覆盖检查验收：`tile_size=16`、每个必选 query_id 恰一张、矩形 16×16 且不越界、缺一张即失败并列出 ID。当前没有导出，无法执行这些运行时验收；不得声称已通过。")
-    add("- 不得手改工具导出的 `query_id` 或坐标来“修好”覆盖；应回到检索/选图/重新导出。")
-    add("")
-    add("### 4.3 相对路径与替换")
-    add("")
-    add("- 运行时唯一相对路径：`assets/pixel-atlas/spritesheet.png`；唯一索引：`assets/pixel-atlas/spritesheet.json`。两者相对游戏根，不跨游戏引用，不按对象拆成独立文件。")
-    add("- 替换同一 query 的候选后，只需更换导出图集与 `row_id`（由下次导出生成）；`query_id` 与游戏规则、数值、碰撞、判定、存档均不变。")
-    add("- 删掉图集或索引时，按 20/13 的失败路径处理：图集/索引缺失属于配置或加载错误；单个 query 缺主精灵才可回退中性轮廓并给出可见提示。")
-    add("")
-    add("## 5. 显示倍率与使用规划")
-    add("")
-    add("### 5.1 公式、插值与锚点")
-    add("")
-    add("- **显示边长 = 16 × 倍率**；全部最近邻放大，`imageSmoothingEnabled=false`，不双线性、不高质量缩放。")
-    add("- **主战场只用整数倍率**；**UI 固定槽位**可用半档填满固定显示盒，只限界面图标，不用于英雄、敌人、弹道或命中范围。")
-    add("- 英雄、普通敌人、精英、首领与地面物件的锚在脚底/底边中点；飞行物与 UI 图标以中心为锚；图块以左上角对齐世界网格。先取整再绘制，避免亚像素抖动。")
-    add("- 左右朝向用水平翻转；上/下/斜向用 20 的拉伸、轻侧倾、影子、残影表达，不另做八方向帧。显示尺寸和形变不改变碰撞半径、命中区或逻辑坐标。")
-    add("- 不得把一张 16×16 直接拉到 720×1280；全屏背景由 20 的底色/渐变/雾层与重复平铺的 16×16 精灵拼贴。")
-    add("")
-    add("### 5.2 主战场倍率")
-    add("")
-    add(table(["档", "倍率", "显示边长", "本作用途"], [
-        ["小", "×3", "48×48", "小型敌人 E02/E03/E08、小拾取、密集弹体"],
-        ["中", "×4", "64×64", "英雄；普通敌人 E01/E05/E06/E10/E12；地面/墙体贴片；地砖"],
-        ["大", "×5", "80×80", "重型普通敌 E04/E07/E09/E11；部分大型地标"],
-        ["精英", "×6", "96×96", "EL01–EL03；部分地标/可交互物件"],
-        ["首领", "×8", "128×128", "B01–B03；主要地标；图鉴主视觉"],
-        ["非战斗", "×10–×12", "160–192", "结果印/主视觉/题徽；仅少量静态展示，不作战场单位"],
-        ["背景拼贴", "×16–×32", "256–512", "仅全屏/结算背景的重复拼贴单元，不作单个对象"],
+    add('')
+    add('当前查询 token 数 %d–%d，desc 长度 %d–%d 字符；%d 条 query token 序列全局唯一。`query` 中的词在最终检索时须从头到尾共同约束结果，不用与画面无关的抽象机制词凑词。' % (min(len(re.findall(r'[a-z0-9]+', x['query'].lower())) for x in items), max(len(re.findall(r'[a-z0-9]+', x['query'].lower())) for x in items), min(len(x['desc']) for x in items), max(len(x['desc']) for x in items), total))
+    add('')
+    add('### 3.3 词库与唯一性')
+    add('')
+    add('词库快照 [pixel_atlas_subjects.txt](../tools/assets/pixel_atlas_subjects.txt) 提供 %d 个 subject 与 %d 个 token（由生成器按文件内容统计）。每个 `query` 的 token（仅 `[a-z0-9]+`，输入按小写归一）必须全部存在于快照；`query` 允许的字符为 ASCII 字母、数字、空格、撇号与连字符，长度 1–180，最多 24 token。该检查只是静态词表校验，本文工具不调用 live 检索；独立 QA 的 fresh 检索见 §1.1 与 10 §8，属另一次的时点证据。' % (subject_count, token_count))
+    add('')
+    add('### 3.4 previous_selected 与稳定键')
+    add('')
+    add('- 每类 `previous_selected` 与 `items` 一一对应；全库合计 %d 项。每项是该类当前导出逐行对应的 `row_id`，同类内无重复。整数或纯数字串均可，builder 归一为整数比较。' % total)
+    add('- 导出时，第 i 个 sprite 的 `row_id` 必须等于该类 `previous_selected[i]`，且 `query_id`、`query`、`desc` 与 `items[i]` 相同。任何错位、缺格、多格、重复矩形都使 `--check` 非零退出。')
+    add('- 再次检索前，由上次导出结果更新 `previous_selected`；它只记录“这一轮选了谁”，**不是运行时键**。`query_id` 保持稳定；`row_id`、坐标和原 `caption`/`subject` 都是当次导出的可变证据。')
+    add('')
+    add('## 4. 导出契约与替换方式')
+    add('')
+    add('### 4.1 每类独立导出物')
+    add('')
+    add('- 在 Pixel Art Atlas 中按该类的 `query.json` 检索、选图并导出 zip；解压得到 `spritesheet.png` 与 `spritesheet.json`，把**两者一起**放到该类 `catalog.json` 登记的 `sheet_path` / `index_path`（当前均形如 `assets/pixel-atlas/categories/<id>/…`）。不得放进旧的顶层 `assets/pixel-atlas/` 根，也不得把 15 类再合成一张。')
+    add('- 每份导出索引须含 `dataset`、`source`、`commit`、`exported_at`、`image`、`tile_size`、`source_tile_size`、`scale`、`columns`、`rows`、`width`、`height`、`count`、`sprites[]`；`tile_size=source_tile_size=16`、`scale=1`、`image` 等于该类的 PNG 文件名，`count == len(items) == len(sprites)`。')
+    add('- 每项 sprite 须含 `caption`、`col`、`desc`、`h`、`query`、`query_id`、`row`、`row_id`、`split`、`subject`、`w`、`x`、`y`；`w=h=16`，`x=col×16`、`y=row×16`，`col=index % columns`、`row=floor(index/columns)`，矩形不越过图集。`caption`/`subject`/`split` 为原始检索证据，只用于设计期筛选与追溯，**不得进入运行时紧凑索引**。')
+    add('- 图集按行优先、每行最多 8 格、无间距、16×16。设类内条数 N，则 `columns=min(8,N)`、`rows=ceil(N/columns)`、宽 `16×columns`、高 `16×rows`。本库 15 类 N 与宽高见 §0.1；合计 %d 个格位＝%d 个有效图块＋%d 个透明填充格。末行不足 8 个有效图块时，其余格位是透明填充，不是有效精灵；整图解码画布容量与有效精灵 payload 的区分见 §2.3。' % (grid_slots, total, padding_slots))
+    add('- PNG 当前均通过签名、IHDR 尺寸、RGBA8、非隔行检查；索引要求的结构与几何逐项核对。生成器不检查像素内容、透明度或非空率，见 §9。')
+    add('')
+    add('### 4.2 选择、主精灵与验收')
+    add('')
+    add('- 每个 `query_id` 恰责 **1 张主精灵**。工具允许多选候选，但进入本设计期库与后续转换的只有 `previous_selected` 指定的那一个 row；不要用“数组第一张”、文件名或 `row_id` 大小作为运行时映射。')
+    add('- 多选候选只能留在设计评审；若需换图，重选后重新导出该类并更新 `previous_selected`，不能在原始导出索引里偷偷改 `query_id` 或坐标来“修好”覆盖。')
+    add('- 静态验收：每类 `query_id` 全库唯一且与索引逐项同序；各自恰 1 sprite、row_id 与 previous_selected 一致、每类类内 row_id 不重复、16×16 几何与 PNG 头一致。缺失、多余、错位或图集尺寸不符都报错并列明分类/位置。')
+    add('- 本库当前已通过上述**静态**检查；视觉辨识、最近邻倍率观感、图集拼接与运行时覆盖检查都没有在本轮执行。不得把落盘/静态通过写成“已 final”“运行验收通过”。')
+    add('')
+    add('### 4.3 相对路径与替换')
+    add('')
+    add('- 设计期相对路径以游戏根为准，归一到 `assets/pixel-atlas/categories/<id>/` 下的三件；catalog 中保存的是相对 `assets/pixel-atlas/` 的路径（去掉前缀即为 catalog 相对路径）。不得绝对路径、库外路径或跨游戏引用。')
+    add('- 同一 `query_id` 换图只属外观替换：保留 id、规则与数值不变；替换该类的 PNG 与索引，更新 `previous_selected`，重跑生成器与静态校验。其他 14 类独立，不需要整库重导。')
+    add('- `query_id` 永不按导出顺序重编号；`row_id` 和像素坐标只属于当次导出。下游不得写死 row_id、caption 或 x/y 作为长期 API。')
+    add('- 将来接入运行时若索引/所需图块缺失，按 20/13 的失败路径处理；该失败路径属于实现契约，当前没有转换器、没有运行时图集或代码可验收。')
+    add('')
+    add('## 5. 显示倍率与使用规划')
+    add('')
+    add('### 5.1 公式、插值与锚点')
+    add('')
+    add('- **显示边长 = 16 × 倍率**；全部最近邻放大，`imageSmoothingEnabled=false`，不双线性、不做高质量或 mipmap 模糊缩放。')
+    add('- **主战场只用整数倍率**；**UI 固定槽位**可用半档或非整档填满显示盒，只限界面图标，不用于英雄、敌人、弹道或命中范围。')
+    add('- 英雄、普通敌人、精英、首领与地面物件的锚在脚底/底边中点；飞行物与 UI 图标以中心为锚；图块以左上角对齐世界网格。锚点先取整再绘制，避免亚像素抖动。')
+    add('- 左右朝向用水平翻转；上/下/斜向用 20 的拉伸、轻侧倾、影子、残影表达，不另做八方向帧。显示尺寸、倍率和形变都不改变碰撞半径、命中区或逻辑坐标。')
+    add('- 不得把一张 16×16 直接拉到 720×1280；全屏背景由 20 的底色/渐变/雾层与重复平铺的 16×16 精灵拼贴。')
+    add('- **逐条显示规划是 §6 各行「显示规划」列的文本**；本节的档位表是通用规则。若正文摘要与行内规划有疑义，按该行显示规划与 20 的倍率/锚点契约核对，不得自行用整数倍率覆盖 UI 固定槽。')
+    add('')
+    add('### 5.2 主战场倍率')
+    add('')
+    add(table(['档', '倍率', '显示边长', '本作用途'], [
+        ['小', '×3', '48×48', '小型敌人（如 E02/E03/E08 等行内标注）、小拾取、密集弹体或补件'],
+        ['中', '×4', '64×64', '英雄；普通敌人中的中型行；地面/墙体/屋顶表面；贴花、氛围等'],
+        ['大', '×5', '80×80', '重型普通敌人与部分大型地标/结构'],
+        ['精英', '×6', '96×96', 'EL01–EL03；部分地标/可交互物件'],
+        ['首领', '×8', '128×128', 'B01–B03；主要地标；图鉴主视觉'],
+        ['非战斗', '×10–×12', '160–192', '结果印/主视觉/题徽等少量静态展示；不作战场单位'],
+        ['背景拼贴', '×16–×32', '256–512', '仅全屏/结算背景的重复拼贴单元，不作单个对象'],
     ]))
-    add("")
-    add("### 5.3 UI 固定槽位与精确倍率")
-    add("")
-    add(table(["槽位边长", "倍率", "实际绘制", "说明"], [
-        ["24×24", "×1.5", "24", "最小图标（生命/计时等）"],
-        ["32×32", "×2", "32", "小图标/状态点/金币小号"],
-        ["36×36", "×2.25", "36", "底栏导航图标"],
-        ["40×40", "×2.5", "40", "返回/设置/帮助/暂停/重选等图标"],
-        ["48×48", "×3", "48", "武器槽/被动槽/空槽底图/部分大图标"],
-        ["56×56", "×3.5", "56", "结算新解锁条图标"],
-        ["64×64", "×4", "64", "成就卡/图鉴主图/结果印/部分弹窗图标"],
-        ["72×72", "×4（居中）", "64 居中", "72 槽不拉伸；四周留 4 px 透明/程序化边"],
-        ["80×80", "×5", "80", "成长卡/奖励行/大型图标"],
-        ["88×88", "×5（居中）", "80 居中", "88 槽不拉伸；四周留 4 px 透明/程序化边"],
-        ["96×96", "×6", "96", "大头像/结果印/部分弹窗图标"],
-        ["112×112", "×7", "112", "升级卡/图鉴主图/大型槽位"],
-        ["160×160", "×10", "160", "个人档案大头像/极少数主视觉"],
+    add('')
+    add('上表是战场档位说明，不是每个 query_id 的自动倍率；普通敌、地标、地图件等请逐行看 §6 的「显示规划」。')
+    add('')
+    add('### 5.3 UI 固定槽位与精确倍率')
+    add('')
+    add(table(['槽位边长', '倍率', '实际绘制', '说明'], [
+        ['24×24', '×1.5', '24', '最小图标（生命/计时等）'],
+        ['32×32', '×2', '32', '小图标/状态点/金币小号'],
+        ['36×36', '×2.25', '36', '底栏导航图标'],
+        ['40×40', '×2.5', '40', '返回/设置/帮助/暂停/重选等图标'],
+        ['48×48', '×3', '48', '武器槽/被动槽/空槽底图/部分大图标'],
+        ['56×56', '×3.5', '56', '结算新解锁条图标'],
+        ['64×64', '×4', '64', '成就卡/图鉴主图/结果印/部分弹窗图标'],
+        ['72×72', '×4（居中）', '64 居中', '72 槽不拉伸；四周留 4 px 透明/程序化边'],
+        ['80×80', '×5', '80', '成长卡/奖励行/大型图标'],
+        ['88×88', '×5（居中）', '80 居中', '88 槽不拉伸；四周留 4 px 透明/程序化边'],
+        ['96×96', '×6', '96', '大头像/结果印/部分弹窗图标'],
+        ['112×112', '×7', '112', '升级卡/图鉴主图/大型槽位'],
+        ['160×160', '×10', '160', '个人档案大头像/极少数主视觉'],
     ]))
-    add("")
-    add("**72/88 槽位**只按表中方式居中显示 64/80 的图，不把 16×16 非整数拉成 72/88；其他未列槽位按 13 的显示尺寸从本表取最接近的允许档并居中，不能把图标拉变形。")
-    add("")
-    add("### 5.4 各类默认规划")
-    add("")
-    add("- **英雄**：每名 C01–C06 只有一条 16×16 精灵；主战场 ×4=64，脚底锚；UI 72/80/88/96/160 槽复用同一张，按 §5.3 的倍率；没有头像、立绘、八向图集。")
-    add("- **普通敌人/精英/首领**：普通敌 ×3–×5（具体见 §6.2 各行），精英 ×6=96，首领 ×8=128；朝向、受击、闪现等由 20 通用表现，不另做方向帧。")
-    add("- **武器**：weapon_ 查询首先服务 UI 图标（48/64/80/112 槽）与图鉴；需要静态弹体/部件时，同形可直接作主形，或使用 `extra_` 补件，战斗内按 ×3–×5 中心锚旋转/拖尾（20）。W10A/W10B/WE10A/WE10B 各自独立查询，不互借。")
-    add("- **被动与专属牌**：P01–P08 与 SI01–SI04 都是图标；用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴；48/64/80/112 槽。SI 只对 C05 的 W09 线生效，规则见 02/11，素材不改变池。")
-    add("- **补件**：7 条 `extra_` 是弹体或持械部件，不是新武器/新敌人；按 §7.4 的倍率与锚点使用，是否启用由 03/04/20 的表现需要决定。")
-    add("- **拾取物**：经验光点 ×2=32（吸附拖尾可 ×1–×2）；油壶/热汤/引魂铃/惊雷符/宝匣 ×2–×5（场景拾取建议 ×3=48）。它们不是 UI 按钮，不能反推拾取半径。")
-    add("- **宝箱**：CHEST01/02 各有闭合与开启两个静态查询，场景/UI 列表 ×3=48、结算行 ×5=80；开合切换与缩放反馈由 20 合成，不能把两张图当“两帧动画”。")
-    add("- **永久强化**：U01–U12 为成长卡 ×5=80、MD 标题 72 槽居中 ×4=64；同一图标可复用图鉴/奖励，不另画。")
-    add("- **共享动效**：28 条 fx_ 只提供静态主形/种子，实际缩放、旋转、颜色、粒子数量、寿命由 20 决定；敌方预警轮廓全部程序化，不用 fx 或武器图代替。")
-    add("- **世界**：地面/墙体贴片 ×4=64 左上锚平铺；地标约 ×5–×12 底边中点；障碍 ×4–×6；贴花 ×4=64；陈设 ×3=48；氛围点缀 ×2–×3 中心锚并交给 20 运动；具体见 §10 每行。地图/碰撞/可行走区仍以 05 为准。")
-    add("- **界面与成就**：UI 图标按 §5.3；题徽用 ×12=192 放在 13 的标题展示区，周围留白与背景由 20 合成；成就图标 ×4=64（卡片/揭晓）、32（提示条）、56（结算新解锁）。未解锁/隐藏按 08/13 用轮廓或灰阶，A30 锁定不显示真实图标。")
-    add("")
-    add("## 6. 检索清单：角色与敌人")
-    add("")
-    add("本章 24 条：英雄 6、普通敌人 12、精英 3、首领 3。表中相对路径均相对游戏根；图集导出后按 query_id 取 16×16 切片。")
-    add("")
+    add('')
+    add('**72/88 槽位**只按表中方式居中显示 64/80 的图，不把 16×16 非整数拉成 72/88；其他未列槽位按 13 的显示尺寸从本表取最接近的允许档并居中，不能把图标拉变形。')
+    add('')
+    add('### 5.4 各类默认规划')
+    add('')
+    add('- **英雄**：每名 C01–C06 只有一条 16×16 精灵；主战场 ×4=64，脚底锚；UI 72/80/88/96/160 槽复用同一张，按 §5.3 的倍率；没有头像、立绘、八向图集。')
+    add('- **普通敌人/精英/首领**：普通敌 ×3–×5（具体见 §6.2 各行），精英 ×6=96，首领 ×8=128；朝向、受击、预警等由 20 通用表现，不另做方向帧。')
+    add('- **武器**：weapon_ 查询首先服务 UI 图标（48/64/80/112 槽）与图鉴；需要静态弹体/部件时，同形可直接作主形，或使用 `extra_` 补件，战斗内按行内倍率中心锚旋转/拖尾（20）。W10A/W10B/WE10A/WE10B 各自独立查询，不互借。')
+    add('- **被动与专属牌**：P01–P08 与 SI01–SI04 都是图标；用于 UI13 被动槽、UI14 升级卡、UI15 行/奖励、UI08 图鉴；48/64/80/112 槽。SI 只对 C05 的 W09 线生效，规则见 02/11，素材不改变池。')
+    add('- **补件**：7 条 `extra_` 是弹体或持械部件，不是新武器/新敌人；按 §6.5 的倍率与锚点使用，是否启用由 03/04/20 的表现需要决定。')
+    add('- **拾取物**：经验光点 ×2=32（吸附拖尾可 ×1–×2）；油壶/热汤/引魂铃/惊雷符/宝匣等 ×2–×5（场景拾取建议 ×3=48）；以 §6.6 各行为准。它们不是 UI 按钮，不能反推拾取半径。')
+    add('- **宝箱**：CHEST01/02 各有闭合与开启两个静态查询，场景/UI 列表 ×3=48、结算行 ×5=80；开合切换与缩放反馈由 20 合成，不能把两张图当“两帧动画”。')
+    add('- **永久强化**：U01–U12 为成长卡 ×5=80、MD 标题 72 槽居中 ×4=64；同一图标可复用图鉴/奖励，不另画。')
+    add('- **共享动效**：28 条 fx_ 只提供静态主形/种子，实际缩放、旋转、颜色、粒子数量、寿命由 20 决定；敌方预警轮廓全部程序化，不用 fx 或武器图代替。')
+    add('- **世界**：地面/墙体/屋顶等表面 ×4=64 左上锚平铺；地标约 ×5–×12 底边中点；障碍 ×4–×6；贴花 ×4=64；陈设 ×3=48；氛围点缀 ×2–×3 中心锚并交给 20 运动；可交互物件与共享光晕见行内。具体见 §6.10–§6.13 每行。地图/碰撞/可行走区仍以 05 为准。')
+    add('- **界面与成就**：UI 图标按 §5.3；题徽用 ×12=192 放在 13 的标题展示区，周围留白与背景由 20 合成；成就图标 ×4=64（卡片/揭晓）、32（提示条）、56（结算新解锁）。未解锁/隐藏按 08/13 用轮廓或灰阶，A30 锁定不显示真实图标。')
+    add('')
+    add('## 6. 分类检索清单')
+    add('')
+    add('本章按 [catalog.json](../assets/pixel-atlas/catalog.json) 的 `categories` 顺序列出 15 小节，共 **%d 条**（逐条 %d 条，与 §0.1 每类 count 之和一致）。每类的三个路径都是相对游戏根的设计期源；该类的行只指向该类自己的图集。' % (total, total))
+    add('')
+    add('表头依次是：稳定 `query_id`、英文 `query`、中文用途 `desc`（逐字来自 query.json）、`limit`、本次选中 `row_id`、该图源格 `（列,行）` 与像素起点 `x,y`、导出单格尺寸和显示规划。每行都是 16×16；同类内源格不重复、行优先。导出索引中的 `caption`/`subject`/`split` 是原始筛选证据，保留在 `spritesheet.json`，不在此重复，也不进入运行时。')
+    add('')
+    for ci, c in enumerate(cats, 1):
+        cid = c['id']
+        add('### 6.%d %s（%d 条）' % (ci, c['name'], c['count']))
+        add('')
+        add('- **检索计划**：%s · **图集**：%s · **原始导出索引**：%s' % (code(c['query_path']), code(c['sheet_path']), code(c['index_path'])))
+        add('- **图集**：%d×%d px，%d 列×%d 行，%d 个 16×16 源格；本节显示名取自 catalog.json，排序与 `query.json` 的 items 一致。' % (c['width'], c['height'], c['columns'], c['rows_count'], c['count']))
+        add('')
+        add(CATEGORY_INTRO[cid])
+        add('')
+        detail_rows: list[list[object]] = []
+        for rec in c['rows']:
+            it = rec['item']
+            sp = rec['sprite']
+            detail_rows.append([
+                code(it['id']), code(it['query']), it['desc'], str(it['limit']), str(rec['row_id']),
+                code('%d,%d / %d,%d' % (sp['col'], sp['row'], sp['x'], sp['y'])),
+                '%d×%d' % (sp['w'], sp['h']), display_plan(it),
+            ])
+        add(table(['query_id', '英文 query', '中文用途（desc）', 'limit', '本次 row_id', '源格（列,行）/ x,y', '尺寸', '显示规划'], detail_rows))
+        add('')
+    add('## 7. 分类检索、重导出与更新流程')
+    add('')
+    add('### 7.1 修改一个分类的 query')
+    add('')
+    add('先查 `catalog.json` 中该类的路径，只改那一份 `query.json`（必要时同步 `catalog.json` 的登记）；不要同时重写无关分类。`desc` 写清用途和选图边界，`query` 只使用纯展示词与词库内 token。')
+    add('')
+    add('```powershell')
+    add('python games/time-survival/tools/assets/validate_pixel_query.py')
+    add('python games/time-survival/tools/assets/validate_pixel_query.py --help')
+    add('python games/time-survival/tools/assets/build_pixel_doc.py')
+    add('python games/time-survival/tools/assets/build_pixel_doc.py --check')
+    add('```')
+    add('')
+    add('修改计划或图集后先跑校验器；全部通过后再运行无参数 builder 重生成 14，最后用 `--check` 只读验证。`--help` 只打印用法，不写文件。工具不联网调用检索，也不会自动生成/补画图片或创建运行时转换器。')
+    add('')
+    add('### 7.2 单类重检与重新导出')
+    add('')
+    add('')
+    add('1. 保存当前该类 `spritesheet.json` 的 `sprites[].row_id`，按 items 顺序填进该类 `query.json` 的 `previous_selected`；查看哪条需要优化时，只改对应 item 的 `query` / `desc`。')
+    add('2. 在 Pixel Art Atlas 中按该类 `query.json` 检索。当前 `limit` 为 %d；每条最终总命中 1–10 条才适合选图。`limit` 只是请求上限，不是返回条数，也不是“必须选这么多”。' % sorted({it['limit'] for it in items})[0])
+    add('3. 逐条看 16×16 原图和 `desc`，优先在目标倍率（英雄 ×4、普通敌 ×3–×5、图标 48–80 等，见该行规划）下检查轮廓、朝向、主色与题材是否匹配；`caption`/`subject` 仅是近似标签，不压过图片事实。每个 `query_id` 只选 1 张主精灵。')
+    add('4. 尽量避开文字/水印/签名、品牌或既有 IP 吉祥物、多余肢体、模糊剪影、写实 3D 与跑题风格；不合适就改该条的 query 词或 desc 后重搜，不能硬塞无关图。群体/多件/复合效果按单枚母题写用法，由 20 在游戏内重复实例或叠层，不要求一张图自带成群素材。')
+    add('5. 导出该类 zip，把 `spritesheet.png` 与 `spritesheet.json` 一起放到该类 `sheet_path` / `index_path` 指定的位置，同名替换；不要合并 15 类或只换其中一个文件。')
+    add('6. 把本次该类每个 sprite 的 `row_id` 按新顺序写回 `previous_selected`；若增删条目，同步更新该类所有数组长度并补全每项 id/query/desc/limit。然后运行校验器、无参数 builder 与 `--check`。')
+    add('7. 下游不能被旧坐标或 row_id 绑死：稳定绑定只用 `query_id`。更新后如涉及界面/效果配方，按 20 的映射与测试验证；不改 02–08 的规则、数值、波次或成就条件。')
+    add('')
+    add('本文工具没有调用 live MCP，也未重选/重导；上述是可重复的操作流程。**独立 QA 另有 live fresh 重查**（task-281，2026-12-23）：全量 277 条、12 批、每条 total 1–10、合计 987、所选 row 全在 hits 中且元数据一致、0 问题，结果见 10 §8。这是 QA 的时点证据，不是 builder/validator 的自动步骤，也不构成运行时验收；v0.8.0 历史记录见 §9.4。')
+    add('')
+    add('### 7.3 换皮与外观替换')
+    add('')
+    add('- 换皮先改 [12 的题材与显示名](./12-题材与命名参考.md)，再同步对应分类 query 的 `query` / `desc`，必要时重导该类；随后按 20 调整主题令牌与配方、按 19 调整程序化音色。规则、ID、数值、波次与成就条件不变。')
+    add('- W10/WE10 的 A/B 皮肤是同一代码 ID 的两种显示与音色：W10A/WE10A 给 C06，W10B/WE10B 给 C01–C04；各自独立查询与精灵，不得共用一个图集矩形。')
+    add('- C05/C06 是题材无关的英雄：其精灵只按本清单的 C05/C06 查询取，不因皮肤改名而改变池、属性或判定。')
+    add('- `catalog.json` 的 `name` 是 15 类的功能分类名（本文标题与 §6 显示名从这里取）；具体内容显示名仍只认 12，不从素材 row 的 caption 或 desc 派生。')
+    add('- 替换只改外观；若只是同类另一候选，`query_id` 保持稳定。')
+    add('')
+    add('### 7.4 退役与错误边界')
+    add('')
+    add('- 旧根单 `query.json`、单 `spritesheet.png`、单 `spritesheet.json`、旧 manifest、54 张角色位图、308 张非人物图、五组旧素材清单与占位生成器均已删除并退役；不得恢复为“备用”或回落读取。')
+    add('- 当前设计期静态资源只在 `assets/pixel-atlas/` 的 15 类源中；其他位置若出现图片，不能当作 14 的库存或运行时素材。动态与音频没有图片/音频文件：动态由 20/21 的 `src/graphics/` 合成，音频由 19 的 `src/audio/` 合成。')
+    add('- 发现 query/index 不一致、PNG 头与索引尺寸不符、路径逃逸或未知字段：修上游文件，不通过手改 14 或导出坐标绕过。生成器在错误时非零退出，且 `--check` 只读不改文件。')
+    add('')
+    add('## 8. 从设计素材库到运行时数据的转换边界')
+    add('')
+    add('### 8.1 当前状态：设计期源已导出，运行时未生成')
+    add('')
+    add('当前 `assets/pixel-atlas/` 下只有 15 类设计期源：`catalog.json` 是分类清单，每类有 `query.json`、`spritesheet.png` 与 `spritesheet.json`。它们是检索计划与素材校样的唯一真源，**不是游戏可直接加载、直接打包的运行时资产**。截至本版：没有可证明压缩或删减包体的结果，也没有构建产物或有意义的包体数字。')
+    add('')
+    add('尚未实现：运行时转换器；裁剪后的精简运行时索引 `query_id` → 切片坐标；运行时纹理；`src/graphics/` 的像素装配/取帧代码；任何游戏场景或界面的接入；真机运行、视觉、性能或包体实测。本版 14 只定义边界与后续验收，不是转换器规范或完成声明。')
+    add('')
+    add('### 8.2 为什么不能把设计期源直接打进游戏')
+    add('')
+    add('- `catalog.json` 含分类名、相对路径与 15 类清单；`query.json` 有检索词、中文用途、来源约束与 `previous_selected`；`spritesheet.json` 是 MCP 原始导出，含 `caption`/`subject`/`split`/`row_id`/`query_id` 等检索与导出元数据。它们用于可追溯和重选，不是运行时数据契约。')
+    add('- 15 类图集是全量设计素材库，不等于游戏在某一屏/某一版本中需要的 `query_id`。整库、整类或把原样目录直接当运行时来源都会带上不需要的图块和设计元数据，并让 `row_id`、分类路径等再次渗入代码；14 不承诺实际包体大小。')
+    add('- 设计与运行要过**转换边界**：未来转换器按游戏需要的稳定 `query_id` 选择 1 张主精灵，输出紧凑索引与新的运行时纹理。不能直接把 catalog、query、原始 spritesheet.json 或设计期 PNG 目录全量复制/打包；也不能只换文件名就宣称完成转换。')
+    add('')
+    add('### 8.3 后续转换器应满足的最小边界（待实现）')
+    add('')
+    add('1. **只取所需**：输入是运行时实际使用的 `query_id` 白名单（哪个界面、敌人或成就用哪一条，要另有内容配置或绑定，不在 14 里新增规则/显示名）。只输出被引用的主精灵，每条稳定 `query_id` 至多 1 个 16×16 图块；不把其他分类或候选补进运行时。')
+    add('2. **紧凑索引与纹理**：运行时只带加载所需的紧凑字段（稳定 `query_id`、运行时纹理引用、切片矩形/格位等），纹理来自转换器新制品。索引不得保留 `query`、`desc`、`caption`、`subject`、`split`、`row_id`、`previous_selected`、路径清单等设计与检索元数据，也不得照搬本文件 §6 的清单表。')
+    add('3. **像素不重画**：图块保持 16×16 原始像素与透明边界，不拉伸插值；切图只按已核对的格位/矩形读取。运行时以最近邻整数倍率绘制（主战场见 §5.2，UI 槽见 §5.3），不要对 16×16 单帧再切多帧或生成八向图。')
+    add('4. **顺序与身份**：绑定只用稳定 `query_id`；`row_id` 只属于最近一次导出，重导后可变，不得写进公式、条件、脚本分支或运行时绑定表。转换器若发现重复、缺失、越界或尺寸不符应显式失败，不能静默回退旧源。')
+    add('5. **缺失与坏数据**：实现后须按 20 的规则处理转换产物缺失、坏索引或单条缺失；单个 `query_id` 缺时使用中性轮廓并给可见提示，加载失败按 13 的 `config_error` 或失败流程处理。此为未来接入验收项，当前无相应代码。')
+    add('6. **不自定契约**：转换产物的目录/文件名、格式版本、纹理张数、图集尺寸与字段级 schema 尚未定；由后续实现提案评审并登记 CR 后，才把实际结构写进对应文档。本文不编造一套已存在的数据或 API。')
+    add('')
+    add('### 8.4 进入运行时实施后的验收闸门（全部尚未完成）')
+    add('')
+    add('- [ ] 内容绑定仅用稳定 `query_id`，校验每条至多一张主精灵，且不在代码里写死 `row_id`。')
+    add('- [ ] 转换产物通过索引/纹理尺寸、16×16 格位、`query_id` 唯一性检查；不含设计元数据，不携带完整 catalog/categories/源索引。')
+    add('- [ ] 实际主包或分包按 15 §10 做实构建测量，记录转换前后文件字节、运行所需数量与解码容量；没有实测数字前不得写“包体降低/已达标”。')
+    add('- [ ] 在实际平台验证最近邻、整数倍率、透明边缘与 §5 的显示规划；用缺失/损坏/未知 `query_id` 场景验证回退。')
+    add('- [ ] 按 20 接入 `src/graphics/` 并做真机/截图验收；提前在本 14 或其它文档新增转换契约前，先走 10 的 CR 流程。')
+    add('')
+    add(f'这些复选框是未来实现的完成条件，不是已通过项。设计期解码容量只用于说明源的容量，必须区分画布与有效像素：**整张 PNG 解码的 RGBA 画布容量**＝`width×height×4`＝`columns×rows×1,024 B`，含透明填充格；全库 {grid_slots} 格＝{total} 个有效图块＋{padding_slots} 个透明填充格，整图解码为 {grid_slots}×1,024＝{canvas_bytes:,} B（{grid_slots} KiB）。**有效精灵 payload**＝`N×16×16×4`＝`N×1,024 B`，不含 padding；全库 {total}×1,024＝{payload_bytes:,} B（{total} KiB）。两者都**不能**当作运行时包体、纹理容量或“已减少”的证明。')
+    add('')
+    add('## 9. 校验、验收与交付边界')
+    add('')
+    add('### 9.1 当前工具与重生成命令')
+    add('')
+    add('工具只用 Python 标准库，不联网，不调用 MCP；`validate_pixel_query.py` 读取 `catalog.json`、15 类 query 及各自 raw export index/PNG 头，`build_pixel_doc.py` 同样按 catalog 生成本文，`--check` 只读比对。都不生成图片，也不创建运行时转换器。')
+    add('')
+    add('```powershell')
+    add('python games/time-survival/tools/assets/validate_pixel_query.py')
+    add('python games/time-survival/tools/assets/validate_pixel_query.py --help')
+    add('python games/time-survival/tools/assets/build_pixel_doc.py')
+    add('python games/time-survival/tools/assets/build_pixel_doc.py --check')
+    add('python games/time-survival/tools/assets/build_pixel_doc.py --help')
+    add('```')
+    add('')
+    add('`--check` 成功时打印 `docs/14 is up to date (N chars)` 并退出 0；文件缺失/过期或数据不合法时退出非零并给错误提示。无参数会重写 `docs/14-素材设计.md`，不要手改该文件的生成清单。')
+    add('')
+    add('### 9.2 工具静态检查与独立 QA 复核')
+    add('')
+    add('- [x] `catalog.json` 顶层字段、`schema_version=1`、`scope=design-source-only`、`tile_size=16`、`scale=1`，15 类 id/name 唯一且三个路径均在 `assets/pixel-atlas/` 内、存在且互不重复。')
+    add('- [x] 每类 `query.json` 为 `items` + `previous_selected`，%d 条 query 的 id 全局唯一；英文 query 1–24 个词且全部在词库（%d 个 subject，%d 个 token），中文 desc ≤240 字，limit 为 1–1000，exclude 若存在为 ASCII；重复词序列被拒绝。' % (total, subject_count, token_count))
+    add('- [x] 每类 raw index 的 query_id/query/desc 与 query.json 顺序对应，previous_selected 与 row_id 一致；每条恰有一个 16×16 sprite，row_id 类内唯一，格位互不重叠；图集宽 16×min(8,N)、高 16×ceil(N/columns)，合计 %d 个有效图块，另有 %d 个透明填充格（共 %d 个格位）。' % (total, padding_slots, grid_slots))
+    add('- [x] 每张 PNG 的签名和 IHDR 头可读，宽高与索引一致、RGBA8 非隔行；生成器不负责解码像素、检查 alpha、主题或视觉风格。')
+    add('- [x] `build_pixel_doc.py --check` 退出 0；`validate_pixel_query.py` 静态校验 errors 0 / warnings 0。以上只证明结构与文件一致，不等于素材审美通过或运行时验收。')
+    add('独立 QA（task-281，2026-12-23）另用 live MCP `search_sprites` 对全量 277 条做 12 批 fresh 检索：每条 total 1–10、合计 987，所选 row 全在 hits 中且元数据一致、0 问题；结果见 10 §8。该复核由独立 QA 另行执行，不是 builder/validator 的自动行为；即使检索时点证据通过，也仍需后续转换、接入与实际显示验收。')
+    add('')
+    add('### 9.3 尚未验收 / 不声称')
+    add('')
+    add('- 本文工具未调用 live MCP；独立 QA 已另作 live fresh 重查（§1.1、10 §8），该时点证据不由工具生成，也不等于运行时验收。未重选/重导、未逐张人工审查造型质量；`caption`/`subject` 只是候选的参考标签，视觉适用性仍由后续实际显示按倍率验收。')
+    add('- 尚未实现转换器、运行时数据、游戏接入、`src/graphics/` 装配、真机性能、包体、正式验收或上架。设计期源已导出不等于运行时已交付，不得称已 final。')
+    add('- 未改 query、分类名、图纸像素或其他文档；本轮的变更仅是生成器与由它生成的 14 文本。项目级 CR、验收与版本登记由 10 的维护者记录。')
+    add('')
+    add('### 9.4 更新记录（历史事实保留）')
+    add('')
+    add('- **v0.9.0（2026-12-23，当前）**：按 DEC-25 改为 15 类设计期分类素材库：`catalog.json` + 各类独立 `query.json` / `spritesheet.png` / `spritesheet.json`；14 由 catalog、各类 query 与导出索引生成。更新每类中文用途、替代显示规划、倍率表、query 全量清单与独立重导流程；明确后续按所需 `query_id` 裁剪/转换的边界。**尚无转换器、运行时图集、游戏接入或包体实测。** 下方 v0.8.0 及更早文本只是历史记录，其单一图集与“运行时”口径已被本版取代。')
+    add('- **独立 QA 复核（2026-12-23，task-281）**：独立 QA 用 live MCP `search_sprites` 对全量 277 条做 12 批 fresh 检索，每条 total 1–10、合计 987，所选 row 全在 hits 中且元数据一致、0 问题；详见 10 §8。此证据是 QA 的时点结果，不由 builder/validator 提供，也不代表运行时验收。')
+    add('- **v0.8.0（2026-12-22，历史）**：优化 277 条 query（MCP 最终 total 1–10，合计 987），同步 128×560 RGBA8 单张 `spritesheet.png` 与索引；`previous_selected` 保存 277 个 `row_id`。当时是整库单图集口径（CR-018），不是当前 15 类结构。')
+    add('- **v0.7.0（2026-12-22，历史）**：按 DEC-25/CR-016 重写为 Pixel Art Atlas；旧 54 张角色位图、308 张非人物图片与占位生成器退役。')
+    add('- **v0.6.0（历史，已被 v0.7.0 取代）**：曾以 54 张角色位图及旧非人物图记录素材清单，旧清单失效。')
+    add('')
+    add('### 9.5 相关权威与延伸阅读')
+    add('')
+    add('- [10 待定项与变更记录](./10-待定项与变更记录.md) · [12 题材与命名参考](./12-题材与命名参考.md) · [13 界面与交互设计](./13-界面与交互设计.md)')
+    add('- [19 程序化音频设计](./19-程序化音频设计.md) · [20 程序化动效与像素合成设计](./20-程序化图形设计.md) · [21 打击感与特效设计](./21-打击感与特效设计.md) · [15 平台设计点与上架规范](./15-平台设计点与上架规范.md)')
+    add('- 机器可读入口：[catalog.json](../assets/pixel-atlas/catalog.json) · [工具用法说明](../tools/assets/README.md)')
+    add('')
+    return '\n'.join(out).rstrip('\n') + '\n'
 
-    def add_table_for(cat_key: str) -> None:
-        rows = []
-        for it in by.get(cat_key, []):
-            rows.append([code(it["id"]), code(it["query"]), it["desc"], display_plan(it), code(ATLAS_REL)])
-        add(table(["query_id", "英文 query", "中文用途与选图要点", "显示规划", "相对路径"], rows))
-        add("")
+HELP_TEXT = '''usage: build_pixel_doc.py [-h | --help] [--check]
 
-    add("### 6.1 英雄 C01–C06")
-    add("")
-    add("每名英雄恰好一条查询。画面要求是唯一的 16×16 静态精灵：战场 ×4=64，头像/选角/图鉴/HUD 复用同一张；移动、重量、生命感全由 20 的形变、残影与尘土表现。")
-    add("")
-    add_table_for("hero")
-    add("### 6.2 普通敌人与精英 E01–E12、EL01–EL03")
-    add("")
-    add("普通敌按轮廓大小取 ×3–×5；精英固定 ×6=96。两者都以脚底为锚，朝向翻转与受击动态由 20 负责。")
-    add("")
-    add_table_for("enemy")
-    add("### 6.3 首领 B01–B03")
-    add("")
-    add("三名首领固定 ×8=128，脚底锚。阶段变化与攻击预警全在 20/04，不增加第二张首领图。")
-    add("")
-    add_table_for("boss")
-    add("## 7. 检索清单：武器与构筑")
-    add("")
-    add("本章 55 条：36 条武器查询（含 W10/WE10 的 A/B 外观）、8 条通用被动、4 条 C05 专属牌、7 条补件。武器/被动/专属牌是 UI 图标与图鉴主图；补件只在表现需要时选用，不新增对象。")
-    add("")
-    add("### 7.1 武器 W01–W17、WE01–WE17")
-    add("")
-    add("17 套基础武器与 17 套进化形态共 34 个代码 ID；W10/WE10 各有 A/B 两个独立查询，因此这里是 36 条。A 皮肤归 C06，B 皮肤归 C01–C04；两套代码效果、数值、判定完全相同，只换静态精灵与程序化音色。")
-    add("")
-    add_table_for("weapon")
-    add("### 7.2 通用被动 P01–P08")
-    add("")
-    add_table_for("passive")
-    add("### 7.3 C05 专属牌 SI01–SI04")
-    add("")
-    add("SI01–SI04 是 C05 的专属功法牌图标，占普通 4 个被动槽；只影响 W09/WE09 线，规则与数值只认 02/11。")
-    add("")
-    add_table_for("card")
-    add("### 7.4 补件 extra_（7 条）")
-    add("")
-    add("补件不是新内容对象：它们为 W01、W02、W10B、WE10B、W11、W17、EL01 提供弹体或持械的静态形状，不能替代武器图标、不能新增武器、不能改变命中。")
-    add("")
-    add_table_for("extra")
-    add("## 8. 检索清单：拾取物、宝箱与强化")
-    add("")
-    add("本章 22 条：6 条拾取物、4 条宝箱（2 个宝箱各 2 个静态状态）、12 条永久强化。")
-    add("")
-    add("### 8.1 拾取物 ITEM01–ITEM06")
-    add("")
-    add_table_for("item")
-    add("### 8.2 宝箱 CHEST01/CHEST02 闭合与开启")
-    add("")
-    add("闭合与开启是两个独立静态查询，不是帧序列；开合过程由 20 的旋转/缩放/光效合成。4:00 固定生成的是 CHEST02，须主动接触拾取，规则只认 01/02/06。")
-    add("")
-    add_table_for("chest")
-    add("### 8.3 永久强化 U01–U12")
-    add("")
-    add_table_for("upgrade")
-    add("## 9. 检索清单：共享动效")
-    add("")
-    add("本章 28 条 fx_。它们是**静态主形/种子**：20 决定动画、缩放、旋转、颜色、寿命与粒子；预警轮廓不在此列，由 20 按 04 的几何实时绘制。fx 不新增可命中实体，也不改变 02 §8 的投射物/持续区/粒子上限。")
-    add("")
-    add_table_for("fx")
-    add("## 10. 检索清单：世界与地图")
-    add("")
-    add("本章 74 条：M01–M03 的地面/墙体/屋顶、地标、障碍、贴花、陈设、氛围，MO01–MO04 的图标与场景，共享光晕。S01–S03 与 M01–M03 同名复用同一批地图精灵，不单列关卡文件。")
-    add("")
-    add("世界对象的多部件拼合、碰撞、遮挡与布局只认 05/20；表中倍率是显示规划，不是碰撞尺寸。")
-    add("")
-    add_table_for("world")
-    add("## 11. 检索清单：界面与成就")
-    add("")
-    add("本章 74 条：38 条 ui_ 控件/图标（含题徽）与 36 条 ach_ 成就图标。面板、按钮底、进度条、遮罩、焦点环与文字仍由 20 程序化绘制；UI 只把这里列出的图标/题徽按槽位绘制。")
-    add("")
-    add("### 11.1 界面图标与题徽（38 条）")
-    add("")
-    add_table_for("ui")
-    add("### 11.2 成就图标 A01–A36")
-    add("")
-    add("成就条件、隐藏与奖励只认 08；成就显示名只认 12。未解锁按 13/08 用轮廓或灰阶；隐藏 A30 未解锁时只显示类别母题轮廓，不显示真实图标或名称。")
-    add("")
-    add_table_for("ach")
-    add("## 12. 检索、换皮与维护流程")
-    add("")
-    add("### 12.1 用户检索与导出步骤")
-    add("")
-    add("1. 在 Pixel Art Atlas 工具中导入 [query.json](../assets/pixel-atlas/query.json)（或使用支持同结构的检索流程），按 query_id 检索；当前 `limit` 全部为 999，表示最多请求 999 条候选，不代表一定返回 999 条。")
-    add("2. 逐条看候选的 16×16 原图与 `desc`，优先看缩到目标倍率（英雄 ×4、普通敌 ×3–×5、图标 48–80）后的轮廓、朝向、主色和主题是否匹配；忽略 caption 的夸大或错标。")
-    add("3. 每个 query_id 只选 1 张主精灵。避免文字/水印/签名、品牌或既有 IP 吉祥物、多余肢体、模糊剪影、写实 3D、霓虹或哥特式跑题图；必要时改 query 词或 desc 后重新检索，不能硬凑无关图。")
-    add("4. 导出 zip，把 `spritesheet.png` 与 `spritesheet.json` 一起放入 `assets/pixel-atlas/`；按 §4 与 20 §7 做覆盖/完整性验收。")
-    add("5. 用户把导出文件交回后，开发只通过稳定 `query_id` 映射到图集矩形；不得把 `row_id` 写死，不得修改导出 JSON 的 query_id 或坐标。")
-    add("")
-    add("### 12.2 再检索与候选替换")
-    add("")
-    add("- 再次检索前，把上一次导出 `sprites[].row_id` 填入 `query.json` 的 `previous_selected`，避免重复选中；首次检索当前为 `[]`。")
-    add("- 换一张候选只影响外观：保持 `query_id` 不变，替换导出图集并重做覆盖检查；不改变 02/03/04/05 的数值、判定、波次或存档。")
-    add("- 若某个 query 无合适结果：改 query/desc（必须通过词库校验），重生成 14，再检索；不要新增未登记的 query_id 或把不相关图塞进清单。")
-    add("- 不得把多个候选用“数组第一张”当主精灵；要么重新导出为每 query 恰一张，要么按 20 的显式映射选定主精灵。")
-    add("")
-    add("### 12.3 换皮与皮肤")
-    add("")
-    add("- 换皮先改 [12 的题材与显示名](./12-题材与命名参考.md)，再同步本文件的检索描述与 `query.json` 的 `query`/`desc`，必要时重导图集；最后调整 20 的主题令牌与 19 的音色配方。规则、ID、数值、波次、成就条件不变。")
-    add("- W10/WE10 的 A/B 皮肤是同一代码 ID 的两种显示与音色：W10A/WE10A 给 C06，W10B/WE10B 给 C01–C04；各自独立查询与精灵，不得共用一个图集矩形。")
-    add("- C05/C06 是题材无关的英雄：其精灵只按本清单的 C05/C06 查询取，不因皮肤改名而改变池、属性或判定。")
-    add("")
-    add("### 12.4 退役边界")
-    add("")
-    add("- 旧 manifest、54 张角色位图、308 张非人物图、五组旧素材清单与占位生成器已删除并退役；不得恢复为“备用”。")
-    add("- 运行时静态图只有本目录导出的一张图集；动态没有图片文件，音频没有音频文件。发现任何其他 assets 图片应先查清来源，不得当作本设计的一部分。")
-    add("")
-    add("## 13. 校验、验收与交付边界")
-    add("")
-    add("### 13.1 已入库工具")
-    add("")
-    add(table(["工具", "职责", "依赖"], [
-        ["`tools/assets/validate_pixel_query.py`", "校验 query.json 的顶层、id 唯一/格式、query token 与词库、desc、limit、exclude、previous_selected", "仅 Python 标准库"],
-        ["`tools/assets/build_pixel_doc.py`", "从 query.json 生成 14；`--check` 只读比对生成物", "仅 Python 标准库"],
-        ["`tools/assets/pixel_atlas_subjects.txt`", "subject 词库快照", "随仓库文本"],
-        ["`tools/assets/README.md`", "工具命令与退出码", "—"],
-    ]))
-    add("")
-    add("### 13.2 当前可复现的校验")
-    add("")
-    add("```powershell")
-    add("python games/time-survival/tools/assets/validate_pixel_query.py")
-    add("python games/time-survival/tools/assets/build_pixel_doc.py --check")
-    add("```")
-    add("")
-    add("当前检索计划的实际结果：`%d` 条 item，`previous_selected` %d 项，词库 %d subjects / %d tokens，errors 0、warnings 0；全部 query token 在词库内，%d 个 token 序列互不重复，`limit` 全部 999。" % (len(items), len(previous), subject_count, token_count, unique_queries))
-    add("")
-    add("### 13.3 验收清单")
-    add("")
-    add("- [x] `assets/pixel-atlas/query.json` 存在，277 条 query_id，顶层恰为 `items` 与 `previous_selected`；ID 唯一、query 全在词库内、desc 含中文且 ≤240 字符、limit 在 1–1000。")
-    add("- [x] 本文由 query.json 生成，`build_pixel_doc.py --check` 通过；清单数字与分组一致。")
-    add("- [x] 旧 manifest、54 张角色位图、308 张旧图与旧占位生成器已退役；assets 下只保留 `pixel-atlas/query.json` 作为当前文件。")
-    add("- [ ] 用户按 query.json 完成检索并导出 `spritesheet.png`/`spritesheet.json`（尚未发生；当前没有运行时图集）。")
-    add("- [ ] 导出验收：`tile_size=16`、每 query 恰一主精灵、矩形 16×16 不越界、覆盖 277 条（导出后由 20 §7/实现检查执行）。")
-    add("- [ ] 视觉与集成验收：六英雄单精灵、目标倍率轮廓可辨、无插值模糊；`src/graphics/` 尚未实现，性能与真机未测。")
-    add("")
-    add("### 13.4 本轮没有做的事")
-    add("")
-    add("本轮只交付设计期检索计划、生成文档与校验工具；**没有**调用 Pixel Art Atlas 检索、没有下载/生成/导出像素图、没有占位图、没有 final 素材、没有创建 `src/graphics/`、没有修改规则/数值/波次/成就条件。任何“已选好图/已可用/已上架”的说法都不成立，直到用户导出并完成验收。")
-    add("")
-    add("### 13.5 更新记录")
-    add("")
-    add("- v0.7.0（2026-12-22）：全文重写为 Pixel Art Atlas 16×16 单帧检索与使用规划；query.json 277 条；每名英雄只留一个静态精灵；旧 54 张角色位图、308 张非人物图与占位生成器退役（DEC-25、CR-016）。")
-    add("- v0.6.0（2026-12-22，已废止）：角色位图清单（54 张）与非人物程序化图形口径，已由 v0.7.0 取代。")
-    add("")
-    add("**相关文档：** [00-游戏总览与设计原则](./00-游戏总览与设计原则.md) · [02-属性与数值设计](./02-属性与数值设计.md) · [03-武器设计](./03-武器设计.md) · [04-怪物设计](./04-怪物设计.md) · [05-地图设计](./05-地图设计.md) · [10-待定项与变更记录](./10-待定项与变更记录.md) · [12-题材与命名参考](./12-题材与命名参考.md) · [13-界面与交互设计](./13-界面与交互设计.md) · [15-平台设计点与上架规范](./15-平台设计点与上架规范.md) · [17-开发设计规范](./17-开发设计规范.md) · [18-开发框架选型](./18-开发框架选型.md) · [19-程序化音频设计](./19-程序化音频设计.md) · [20-程序化动效与像素合成设计](./20-程序化图形设计.md)")
-    add("")
-    return "\n".join(out)
+Regenerate games/time-survival/docs/14-素材设计.md from the design-time
+catalog and the fifteen category query/export triplets. Standard library only;
+never calls a network service, never edits assets, and never creates runtime
+data or a converter.
+
+options:
+  -h, --help  show this help and exit
+  --check     read-only: validate inputs, rebuild the text in memory,
+              and compare it with docs/14-素材设计.md
+
+no option: validate inputs and overwrite docs/14-素材设计.md (UTF-8, LF).
+
+Validation covers: catalog schema (design-source-only, tile 16, scale 1);
+15 unique category ids and safe library-relative paths; query.json items +
+previous_selected; globally unique query ids, ASCII query tokens in the
+vocabulary, Chinese desc <= 240 chars, limit 1-1000, exclude ASCII; each
+category's raw export index matching its query order and previous_selected;
+16x16 non-overlapping cells at width 16*min(8,N) and height 16*ceil(N/8);
+PNG signature/IHDR dimensions and RGBA8 non-interlaced header.
+It does NOT decode pixels, judge visual quality, or measure a runtime build.
+Exit 0: success or up-to-date; 1: invalid/missing/out-of-date inputs; 2: usage.'''
 
 
-def main(argv: list[str]) -> int:
-    if len(argv) > 2 or (len(argv) == 2 and argv[1] != "--check"):
-        print("usage: build_pixel_doc.py [--check]", file=sys.stderr)
-        return 2
-    data = load_query()
-    doc = build_document(data)
-    check = len(argv) == 2
-    if check:
-        if not OUTPUT_PATH.exists():
-            print("MISSING: %s" % OUTPUT_PATH)
-            return 1
-        if OUTPUT_PATH.read_text(encoding="utf-8") != doc:
-            print("OUT OF DATE: %s (run build_pixel_doc.py)" % OUTPUT_PATH)
-            return 1
-        print("docs/14 is up to date (%d chars)" % len(doc))
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args in (['-h'], ['--help']):
+        print(HELP_TEXT)
         return 0
-    with OUTPUT_PATH.open("w", encoding="utf-8", newline="\n") as f:
-        f.write(doc)
-    print("wrote %s (%d chars)" % (OUTPUT_PATH, len(doc)))
+    if args not in ([], ['--check']):
+        print('usage: build_pixel_doc.py [-h | --help] [--check]', file=sys.stderr)
+        print('Try build_pixel_doc.py --help for details.', file=sys.stderr)
+        return 2
+    check = args == ['--check']
+    try:
+        data = load_library()
+        text = build_document(data)
+    except (ValueError, OSError) as exc:
+        print('pixel doc error: %s' % exc, file=sys.stderr)
+        return 1
+    if check:
+        try:
+            current = OUTPUT_PATH.read_text(encoding='utf-8')
+        except FileNotFoundError:
+            print('docs/14 is MISSING: run build_pixel_doc.py to generate it', file=sys.stderr)
+            return 1
+        except OSError as exc:
+            print('pixel doc error: cannot read %s: %s' % (OUTPUT_PATH, exc), file=sys.stderr)
+            return 1
+        if current != text:
+            print('docs/14 is OUT OF DATE: run build_pixel_doc.py and review the diff', file=sys.stderr)
+            return 1
+        print('docs/14 is up to date (%d chars)' % len(text))
+        return 0
+    try:
+        with OUTPUT_PATH.open('w', encoding='utf-8', newline='\n') as stream:
+            stream.write(text)
+    except OSError as exc:
+        print('pixel doc error: cannot write %s: %s' % (OUTPUT_PATH, exc), file=sys.stderr)
+        return 1
+    print('wrote games/time-survival/docs/14-素材设计.md (%d chars)' % len(text))
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main(sys.argv))
+if __name__ == '__main__':
+    raise SystemExit(main())
