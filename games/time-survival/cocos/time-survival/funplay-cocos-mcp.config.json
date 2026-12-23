@@ -1,0 +1,27 @@
+{
+  "host": "127.0.0.1",
+  "port": 27836,
+  "portMode": "project",
+  "clientConfigEntries": {
+    "deepseek_harness": {
+      "serverName": "cocos-time-surviva-1aac94",
+      "url": "http://127.0.0.1:27836/mcp/project/1aac948c7101fb4b549ee067/",
+      "configPath": "D:\\workspace\\github\\mini-games\\games\\time-survival\\cocos\\time-survival\\.dsh\\funplay-cocos-mcp.patch.json",
+      "projectIdentity": "1aac948c7101fb4b549ee067"
+    }
+  },
+  "toolProfile": "full",
+  "enabledTools": [],
+  "disabledTools": [],
+  "enabledToolCategories": [],
+  "disabledToolCategories": [],
+  "enableSessions": false,
+  "enableConsoleLogging": true,
+  "executeJavascriptSafetyChecks": true,
+  "autostart": true,
+  "maxInteractionLogEntries": 50,
+  "lastClientTargetId": "deepseek_harness",
+  "activeToolProfileName": "",
+  "savedToolProfiles": [],
+  "language": "auto"
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "skillId": "cocos-mcp-workflow",
+  "skillName": "funplay-cocos-mcp-workflow",
+  "templateVersion": 5,
+  "templateHash": "4514bd8fc9d0d54d6b5b9120b0eaf5ec9560e8bd5df5477939d568829a101807",
+  "installedHash": "4514bd8fc9d0d54d6b5b9120b0eaf5ec9560e8bd5df5477939d568829a101807",
+  "files": {
+    "SKILL.md": {
+      "templateHash": "4514bd8fc9d0d54d6b5b9120b0eaf5ec9560e8bd5df5477939d568829a101807",
+      "installedHash": "4514bd8fc9d0d54d6b5b9120b0eaf5ec9560e8bd5df5477939d568829a101807"
+    },
+    "references/project-readiness.md": {
+      "templateHash": "e5fb0ffc4320f6b108cc0f852124b7dd3f6f0acadd9c5d552a3f58f8ddf3b141",
+      "installedHash": "e5fb0ffc4320f6b108cc0f852124b7dd3f6f0acadd9c5d552a3f58f8ddf3b141"
+    },
+    "references/project-identity-and-input.md": {
+      "templateHash": "5d2e1490645031a8fe16fb43526f3749002b723c45b656f1ea4925c1ec5d6daa",
+      "installedHash": "5d2e1490645031a8fe16fb43526f3749002b723c45b656f1ea4925c1ec5d6daa"
+    }
+  },
+  "extensionVersion": "0.8.2",
+  "updatedAt": "2026-12-23T07:23:45.510Z"
+}

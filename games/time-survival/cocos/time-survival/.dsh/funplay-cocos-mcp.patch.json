@@ -1,0 +1,15 @@
+[
+  {
+    "insert": [
+      {
+        "id": "cocos-time-surviva-1aac94",
+        "name": "@deepseek-ai/dsh-mcp-client",
+        "config": {
+          "serverName": "cocos-time-surviva-1aac94",
+          "transport": "streamable-http",
+          "url": "http://127.0.0.1:27836/mcp/project/1aac948c7101fb4b549ee067/"
+        }
+      }
+    ]
+  }
+]
