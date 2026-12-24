@@ -1,0 +1,32 @@
+{
+  "name": "time-survival",
+  "version": "1.0.0",
+  "description": "时痕幸存者：Cocos Creator 3.8.8 宿主 + 严格 TypeScript 纯 Canvas2D 动作生存游戏",
+  "main": "index.js",
+  "scripts": {
+    "build:data": "node tooling/scripts/build-game-data.mjs --strict",
+    "atlas": "node tooling/assets/convert-atlas.ts",
+    "typecheck": "tsc -p tooling/tsconfig.json --noEmit",
+    "test": "vitest run --config tooling/vitest.config.ts",
+    "test:coverage": "vitest run --config tooling/vitest.config.ts --coverage",
+    "e2e": "playwright test --config tooling/playwright.config.ts",
+    "serve:build": "node tooling/scripts/serve-build.mjs",
+    "package:web-desktop": "node tooling/scripts/package-release.mjs web-desktop",
+    "package:web-mobile": "node tooling/scripts/package-release.mjs web-mobile"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}

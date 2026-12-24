@@ -1,0 +1,1202 @@
+{
+  "schema_version": 1,
+  "status": "normalized_from_authoritative_docs",
+  "sources": [
+    "games/time-survival/docs/02-属性与数值设计.md §2.4, §2.5, §4.1–§4.3, §8",
+    "games/time-survival/docs/04-怪物设计.md §1–§4, §6–§7",
+    "games/time-survival/docs/12-题材与命名参考.md §7.4, §7.5, §10.5–§10.7 (display names only)"
+  ],
+  "conventions": {
+    "units": {
+      "distance": "px",
+      "speed": "px/s",
+      "time": "s",
+      "percent": "%"
+    },
+    "display_name_key": "Join texts.json content_names.<group>.<id>; no theme names are stored here.",
+    "base_stats_at": "m=0 minute-growth baseline (elites also use base values at m=0; bosses are fixed).",
+    "collision_radius_px": "No enemy collision radius/size is specified in docs/02 or docs/04; value is null rather than invented.",
+    "unspecified_numeric_fields": "Fields whose numeric value is not given by the authoritative docs are null and explained in notes.",
+    "damage_source": "base_damage means the enemy's own damage stat after 02 §2.5/§6 modifiers; enemy area hazards use enemy final damage, not a separate number.",
+    "gold_drop": "Enemy table columns are probability / amount per drop; chance is a conditional drop rate (× ATTR_LUCK, per-category cap 50%); amount is scaled by ATTR_GREED, stage gold modifier and curse. Elite/Boss listed gold is guaranteed (100%)."
+  },
+  "shared_rules": {
+    "growth": {
+      "source": "docs/02 §2.5",
+      "minutes_variable": "m (level elapsed minutes, floating point)",
+      "hp_multiplier": "1 + 0.08*m + 0.02*m^2",
+      "damage_multiplier": "1 + 0.05*m",
+      "speed_multiplier": "min(1.15, 1 + 0.01*m)",
+      "applies_to": [
+        "normal",
+        "elite",
+        "enhanced_elite",
+        "summoned_normal",
+        "split_derived_unit"
+      ],
+      "does_not_apply_to": [
+        "boss"
+      ],
+      "final_formulas": {
+        "normal_elite_hp": "base_hp * HP(m) * stage_hp_modifier * (1 + curse_delta) * elite_form_hp_multiplier",
+        "normal_elite_damage": "base_damage * DMG(m) * stage_damage_modifier * elite_form_damage_multiplier",
+        "normal_elite_speed": "base_speed * SPD(m) * stage_speed_modifier * (1 + curse_delta/2) * (1 - slow_pct)",
+        "normal_elite_xp": "base_xp * stage_xp_modifier * ATTR_XP_GAIN * (1 + curse_delta)",
+        "normal_elite_gold": "floor(base_gold * stage_gold_modifier * ATTR_GREED * (1 + curse_delta))"
+      }
+    },
+    "curse": {
+      "source": "docs/02 §2.5",
+      "delta_definition": "ATTR_CURSE - 100% (0..50%)",
+      "boss": "HP and speed are multiplied by (1 + curse_delta); boss damage is NOT increased by curse (stage modifier only).",
+      "spawn_quota": "stage base quota * (1 + curse_delta), still capped by 180 soft / 220 hard alive caps"
+    },
+    "alive_caps": {
+      "soft_alive_cap": 180,
+      "hard_alive_cap": 220,
+      "at_soft_cap": "regular reinforcement pauses; existing enemies are not cleared; no healing or speed-up",
+      "at_hard_cap": "no source generates normal enemies (boss and event elites excepted); boss/elite summons do not spawn at or above 220",
+      "regular_elite_boss_counts": "elites and bosses count toward alive total but ignore regular quota and the 220 hard cap",
+      "source": "docs/02 §2.5, docs/06 §1.3, §1.4"
+    },
+    "status_effects": {
+      "source": "docs/02 §2.4",
+      "STATUS_SLOW": {
+        "name": "slow",
+        "effect": "move speed × (1 - slow_pct)",
+        "stacking": "highest value only; refresh duration",
+        "boss_cap_pct": 20
+      },
+      "STATUS_STUN": {
+        "name": "stun",
+        "effect": "cannot move or attack until timer ends",
+        "stacking": "no stacking; refresh longest duration",
+        "elite_duration_multiplier": 0.5,
+        "boss_immune": true
+      },
+      "STATUS_VULNERABLE": {
+        "name": "vulnerable",
+        "effect": "damage taken × 1.15",
+        "duration_s": 2,
+        "stacking": "no stacking; refresh duration",
+        "boss_applicable": true,
+        "elite_applicable": true
+      },
+      "STATUS_KNOCKBACK": {
+        "name": "knockback",
+        "effect": "displacement along damage source direction, reduced by knockback resistance",
+        "normal_multiplier": 1,
+        "elite_multiplier": 0.5,
+        "boss_immune": true
+      }
+    },
+    "no_hit_stun": "Enemies have no hit-stun; only control states and knockback affect them. Visual hit-stop/squash/shake is presentation only (docs/21).",
+    "elite_rules": {
+      "source": "docs/02 §4.2, docs/04 §3, docs/06 §1.4",
+      "minute_growth_applies": true,
+      "enhanced_form": {
+        "trigger": "4:00 event elite",
+        "hp_multiplier": 1.3,
+        "damage_multiplier": 1.2,
+        "visual_comm": "must be recognizable at a glance (04 §6.1)"
+      },
+      "control_resistances": {
+        "knockback_effect_multiplier": 0.5,
+        "stun_duration_multiplier": 0.5,
+        "slow_effect_multiplier": 0.5
+      },
+      "vulnerable_applicable": true,
+      "not_immune_to_stun": true,
+      "event_schedule": [
+        {
+          "at_time": "2:00",
+          "form": "normal",
+          "count": 1,
+          "chest_drop": "CHEST01"
+        },
+        {
+          "at_time": "4:00",
+          "form": "enhanced",
+          "count": 1,
+          "chest_drop": "CHEST01",
+          "note": "CHEST02 is fixed event-point generation, not elite loot"
+        },
+        {
+          "at_time": "6:00",
+          "form": "normal",
+          "count": 1,
+          "chest_drop": "CHEST01"
+        }
+      ],
+      "event_independence": "Each elite event spawns its own elite even if a previous elite is still alive; the 4:00 enhanced elite always spawns even if the field was cleared before 4:00.",
+      "entry_warning": "fixed-time arrival at off-screen spawn edge or fixed position with 1.0 s big warning (ID label, silhouette, ground circle); not counted in the max-2 simultaneous regular warning mouths.",
+      "exempt_from_regular_quota_and_220_cap": true,
+      "counts_toward_alive_total": true
+    },
+    "boss_rules": {
+      "source": "docs/02 §4.3, §4.4, docs/04 §4, docs/06 §1.4",
+      "spawn_rule": "spawns at D - 1:30 (boss encounter is optional)",
+      "optional_reward_target": true,
+      "clear_condition": "Reaching D always clears the stage, whether or not the boss is alive or any chest is unpicked.",
+      "defeat_condition": "Boss counts as defeated only if HP reaches 0 before D; same-frame defeat and D resolves damage/drops first, then checks D.",
+      "minute_growth_applies": false,
+      "curse_effects": "HP and move speed × (1 + curse_delta); damage only × stage damage modifier.",
+      "stun_immune": true,
+      "knockback_immune": true,
+      "slow_cap_pct": 20,
+      "vulnerable_applicable": true,
+      "no_extra_hp_threshold_phases": "B01/B02 have no independent HP-threshold phase tables; B03 only the low-HP behavior in 02 §4.3.",
+      "defeat_rewards": "xp + gold listed in boss entry and one extra CHEST02 (evolution chest). If no evolvable weapon exists, chest rules convert (2 upgrades or gold equivalent per 02 §5.2).",
+      "gold_luck_exempt": "Boss gold amount is not multiplied by ATTR_LUCK; ATTR_GREED, stage modifier and curse still apply.",
+      "summons": "Summons are ordinary enemies, count toward alive total and do not consume minute weight; they can be summoned above the 180 soft cap but not at the 220 hard cap; no extra chest; xp/gold follow ordinary enemy values."
+    }
+  },
+  "counts": {
+    "normal": 12,
+    "elite": 3,
+    "boss": 3,
+    "total": 18
+  },
+  "enemies": [
+    {
+      "id": "E01",
+      "tier": "normal",
+      "display_name_key": "E01",
+      "base_stats": {
+        "hp": 18,
+        "damage": 8,
+        "move_speed_px_s": 55,
+        "armor": 0,
+        "xp": 1,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 5,
+          "amount": 1
+        }
+      },
+      "appears_in_stages": [
+        "S01",
+        "S02",
+        "S03"
+      ],
+      "size_class": "small",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "filler",
+        "contact",
+        "direct_chaser"
+      ],
+      "behaviors": {
+        "movement": {
+          "pattern": "direct_chase",
+          "target": "player"
+        },
+        "contact_damage": true
+      },
+      "telegraph": {
+        "pre_attack": "none (contact enemy; readability comes from silhouette, shadow and approach cue)",
+        "entry_hint": "low steady approach cue and light footstep sound"
+      },
+      "notes": "Baseline slow walker; no active skill; low straight silhouette."
+    },
+    {
+      "id": "E02",
+      "tier": "normal",
+      "display_name_key": "E02",
+      "base_stats": {
+        "hp": 10,
+        "damage": 6,
+        "move_speed_px_s": 110,
+        "armor": 0,
+        "xp": 1,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 4,
+          "amount": 1
+        }
+      },
+      "appears_in_stages": [
+        "S01",
+        "S02",
+        "S03"
+      ],
+      "size_class": "small",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "filler",
+        "fast",
+        "group",
+        "circling_chaser",
+        "contact"
+      ],
+      "behaviors": {
+        "movement": {
+          "pattern": "fast_group_circling_chase",
+          "target": "player"
+        },
+        "contact_damage": true
+      },
+      "telegraph": {
+        "pre_attack": "none (contact enemy)",
+        "entry_hint": "short bright trail; denser trail and rapid tiny sounds when close"
+      },
+      "notes": "Fast swarming chaser; danger comes from speed and numbers; no independent wind-up."
+    },
+    {
+      "id": "E03",
+      "tier": "normal",
+      "display_name_key": "E03",
+      "base_stats": {
+        "hp": 28,
+        "damage": 12,
+        "move_speed_px_s": 70,
+        "armor": 0,
+        "xp": 2,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 6,
+          "amount": 1
+        }
+      },
+      "appears_in_stages": [
+        "S01",
+        "S03"
+      ],
+      "size_class": "medium",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "charger",
+        "dash",
+        "telegraphed",
+        "contact"
+      ],
+      "behaviors": {
+        "contact_damage": true,
+        "charge": {
+          "telegraph_s": 0.6,
+          "charge_speed_px_s": 300,
+          "charge_duration_s": 0.4,
+          "cooldown_s": 3,
+          "direction": "straight_line_committed_at_charge_start",
+          "damage_source": "base_damage",
+          "telegraph_cue": "body folds back, internal mark brightens, rising wind-up sound; charge line readable",
+          "off_screen_rule": "does not start a charge while off-screen"
+        }
+      },
+      "telegraph": {
+        "pre_attack": "0.6 s rear-lean wind-up with bright internal marker and rising sound",
+        "source": "docs/02 §4.1, docs/04 §2 E03"
+      },
+      "notes": "After dash, enters cooldown (3 s cycle)."
+    },
+    {
+      "id": "E04",
+      "tier": "normal",
+      "display_name_key": "E04",
+      "base_stats": {
+        "hp": 90,
+        "damage": 14,
+        "move_speed_px_s": 35,
+        "armor": 2,
+        "xp": 4,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 10,
+          "amount": 2
+        }
+      },
+      "appears_in_stages": [
+        "S02",
+        "S03"
+      ],
+      "size_class": "large",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "tank",
+        "slow_advance",
+        "contact",
+        "heavy"
+      ],
+      "behaviors": {
+        "movement": {
+          "pattern": "slow_advance",
+          "target": "player"
+        },
+        "contact_damage": true
+      },
+      "resistance_overrides": {
+        "knockback_effect_multiplier": 0.5,
+        "stun_duration_multiplier": 0.5
+      },
+      "telegraph": {
+        "pre_attack": "none (contact enemy)",
+        "entry_hint": "heavy rhythmic footsteps, light dust, low-frequency cue"
+      },
+      "notes": "High HP fixed obstacle-like slow pusher; not immune to control, only ×0.5 knockback/stun."
+    },
+    {
+      "id": "E05",
+      "tier": "normal",
+      "display_name_key": "E05",
+      "base_stats": {
+        "hp": 36,
+        "damage": 9,
+        "move_speed_px_s": 60,
+        "armor": 0,
+        "xp": 2,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 5,
+          "amount": 1
+        }
+      },
+      "appears_in_stages": [
+        "S01",
+        "S02"
+      ],
+      "size_class": "medium",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "filler",
+        "splitter",
+        "contact",
+        "death_trigger"
+      ],
+      "behaviors": {
+        "contact_damage": true,
+        "death_split": {
+          "count": 2,
+          "spawn_at": "death_position",
+          "death_telegraph_cue": "body swells and crack-markings brighten from dark before split",
+          "derived_unit": {
+            "stable_id": null,
+            "kind": "split_derived_normal_enemy",
+            "stats": {
+              "hp": 8,
+              "damage": 5,
+              "move_speed_px_s": 90,
+              "armor": 0,
+              "xp": 1,
+              "gold_gain": 0,
+              "gold_drop": null
+            },
+            "behavior": "continues_chasing_player_by_contact",
+            "collision_radius_px": null,
+            "counts_as_normal_enemy": true,
+            "consumes_minute_weights": false,
+            "subject_to_minute_growth": true
+          }
+        }
+      },
+      "telegraph": {
+        "pre_attack": "none (contact enemy); death split is previewed by swelling/crack glow",
+        "source": "docs/02 §4.1, docs/04 §2 E05"
+      },
+      "notes": "Split units are weaker/faster derived units, lower XP, never drop gold, and have no registered content ID in docs/00–12."
+    },
+    {
+      "id": "E06",
+      "tier": "normal",
+      "display_name_key": "E06",
+      "base_stats": {
+        "hp": 30,
+        "damage": 10,
+        "move_speed_px_s": 60,
+        "armor": 0,
+        "xp": 3,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 8,
+          "amount": 2
+        }
+      },
+      "appears_in_stages": [
+        "S02",
+        "S03"
+      ],
+      "size_class": "medium",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "ranged",
+        "projectile",
+        "keeps_distance",
+        "telegraphed"
+      ],
+      "behaviors": {
+        "contact_damage": true,
+        "ranged_attack": {
+          "keep_distance_px": 300,
+          "keep_distance_approx": true,
+          "cooldown_s": 3,
+          "aim": "toward_player_at_fire",
+          "projectile": {
+            "count": 1,
+            "pattern": "straight_line",
+            "speed_px_s": 260,
+            "damage_source": "base_damage"
+          },
+          "enabled_only_when_on_screen": true
+        }
+      },
+      "telegraph": {
+        "pre_attack": "front gathers energy and turns toward player with low rising sound before firing",
+        "windup_s": null,
+        "source": "docs/02 §4.1, docs/04 §2 E06"
+      },
+      "notes": "Floating symmetrical ranged unit; projectile bright, straight tail; can dodge by sidestep."
+    },
+    {
+      "id": "E07",
+      "tier": "normal",
+      "display_name_key": "E07",
+      "base_stats": {
+        "hp": 45,
+        "damage": 10,
+        "move_speed_px_s": 20,
+        "armor": 0,
+        "xp": 3,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 8,
+          "amount": 1
+        }
+      },
+      "appears_in_stages": [
+        "S02",
+        "S03"
+      ],
+      "size_class": "medium",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "area_denial",
+        "hazard_spawner",
+        "death_trigger",
+        "contact"
+      ],
+      "behaviors": {
+        "contact_damage": true,
+        "area_hazard": {
+          "cooldown_s": 6,
+          "spawn_at": "self_feet",
+          "radius_px": 90,
+          "duration_s": 3,
+          "tick_interval_s": 0.5,
+          "ticks": 6,
+          "damage_per_tick_source": "base_damage",
+          "damage_application": "enemy_final_damage_area",
+          "hazard_kind": "enemy_persistent_damage_zone",
+          "enabled_only_when_on_screen": true
+        },
+        "on_death": {
+          "spawn_area_hazard_once": true,
+          "same_parameters_as": "area_hazard",
+          "spawn_at": "death_position"
+        }
+      },
+      "telegraph": {
+        "pre_attack": "center swells, edge highlights, warning particles and dedicated cue; boundary and remaining life readable",
+        "windup_s": null,
+        "source": "docs/02 §4.1, docs/04 §2 E07"
+      },
+      "notes": "No poison/burn status. Enemy damage zone resolves using enemy final damage each tick. Not to be visually or audibly confused with player fire-ground/WE08, W05/WE05 zones, or E10 slow trail."
+    },
+    {
+      "id": "E08",
+      "tier": "normal",
+      "display_name_key": "E08",
+      "base_stats": {
+        "hp": 22,
+        "damage": 8,
+        "move_speed_px_s": 80,
+        "armor": 0,
+        "xp": 2,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 5,
+          "amount": 1
+        }
+      },
+      "appears_in_stages": [
+        "S02",
+        "S03"
+      ],
+      "size_class": "small_medium",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "flanker",
+        "arc_chaser",
+        "speed_on_hit",
+        "contact"
+      ],
+      "behaviors": {
+        "contact_damage": true,
+        "movement": {
+          "pattern": "arc_flank_chase",
+          "target": "player"
+        },
+        "on_hit_self_buff": {
+          "trigger": "damaged_by_player",
+          "move_speed_multiplier": 1.2,
+          "duration_s": 1,
+          "stacking": "not_specified_single_timed_window",
+          "no_self_stun_or_interrupt": true
+        }
+      },
+      "telegraph": {
+        "pre_attack": "none (contact enemy); after being hit, trail stretches and outline flicker accelerates to telegraph speed-up window",
+        "source": "docs/02 §4.1, docs/04 §2 E08"
+      },
+      "notes": "Arc pathing composition is determined by docs/06 waves; speed buff does not stop or hard-stun it."
+    },
+    {
+      "id": "E09",
+      "tier": "normal",
+      "display_name_key": "E09",
+      "base_stats": {
+        "hp": 55,
+        "damage": 8,
+        "move_speed_px_s": 50,
+        "armor": 1,
+        "xp": 4,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 10,
+          "amount": 2
+        }
+      },
+      "appears_in_stages": [
+        "S03"
+      ],
+      "size_class": "medium",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "support",
+        "buffer",
+        "aura",
+        "contact"
+      ],
+      "behaviors": {
+        "contact_damage": true,
+        "support_buff_aura": {
+          "cooldown_s": 8,
+          "radius_px": 250,
+          "target": "enemies_within_radius",
+          "move_speed_multiplier": 1.2,
+          "duration_s": 3,
+          "stacking": false,
+          "applied_indicator": "unified status marker; marker disappears when buff ends",
+          "enabled_only_when_on_screen": true
+        }
+      },
+      "telegraph": {
+        "pre_attack": "raises held object for wind-up, range pulse or unified aura ring plus independent rising cue",
+        "windup_s": null,
+        "source": "docs/02 §4.1, docs/04 §2 E09"
+      },
+      "notes": "Docs/02 §4.1 wording: every 8 s increases move speed of enemies within 250 px by +20% for 3 s, non-stacking. Docs do not explicitly state whether the caster itself is excluded; target set is therefore recorded as enemies_within_radius and must be interpreted consistently (no second rule is defined here)."
+    },
+    {
+      "id": "E10",
+      "tier": "normal",
+      "display_name_key": "E10",
+      "base_stats": {
+        "hp": 50,
+        "damage": 9,
+        "move_speed_px_s": 65,
+        "armor": 0,
+        "xp": 3,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 7,
+          "amount": 1
+        }
+      },
+      "appears_in_stages": [
+        "S03"
+      ],
+      "size_class": "medium",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "control",
+        "slow_trail",
+        "contact"
+      ],
+      "behaviors": {
+        "contact_damage": true,
+        "slow_trail": {
+          "width_px": 70,
+          "duration_s": 2,
+          "trigger": "hero_enters_trail",
+          "slow_pct": 20,
+          "damage": 0,
+          "only_applies_to_hero": true
+        }
+      },
+      "telegraph": {
+        "pre_attack": "none (contact enemy); body and dragging trail show path laying; slowing feedback immediate",
+        "source": "docs/02 §4.1, docs/04 §2 E10"
+      },
+      "notes": "Trail only slows, never damages, and is not an enemy damage zone. Status_SLOW rules: highest value only, refresh duration; it is a map-zone slow."
+    },
+    {
+      "id": "E11",
+      "tier": "normal",
+      "display_name_key": "E11",
+      "base_stats": {
+        "hp": 120,
+        "damage": 18,
+        "move_speed_px_s": 40,
+        "armor": 5,
+        "xp": 5,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 15,
+          "amount": 3
+        }
+      },
+      "appears_in_stages": [
+        "S02",
+        "S03"
+      ],
+      "size_class": "large",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "tank",
+        "slow_advance",
+        "heavy_armor",
+        "contact"
+      ],
+      "behaviors": {
+        "movement": {
+          "pattern": "slow_advance",
+          "target": "player"
+        },
+        "contact_damage": true
+      },
+      "resistance_overrides": {
+        "knockback_effect_multiplier": 0.5,
+        "stun_duration_multiplier": 0.5
+      },
+      "telegraph": {
+        "pre_attack": "none (contact enemy)",
+        "entry_hint": "slower/heavier than E04; heavy landing rhythm, low-frequency cue"
+      },
+      "notes": "Largest normal tank, must read as larger than E04; high armor 5; no active skill."
+    },
+    {
+      "id": "E12",
+      "tier": "normal",
+      "display_name_key": "E12",
+      "base_stats": {
+        "hp": 24,
+        "damage": 14,
+        "move_speed_px_s": 70,
+        "armor": 0,
+        "xp": 3,
+        "gold_drop": {
+          "type": "conditional",
+          "chance_pct": 6,
+          "amount": 1
+        }
+      },
+      "appears_in_stages": [
+        "S03"
+      ],
+      "size_class": "small",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "assassin",
+        "blink",
+        "telegraphed",
+        "contact"
+      ],
+      "behaviors": {
+        "contact_damage": true,
+        "blink": {
+          "cooldown_s": 4,
+          "distance_px": 160,
+          "direction": "toward_player",
+          "damage_source": "base_damage",
+          "telegraph_cue": "afterimages converge to a point, body fades, short converging sound; landing direction readable",
+          "off_screen_rule": "does not blink while off-screen",
+          "after_action": "continue_chasing"
+        }
+      },
+      "telegraph": {
+        "pre_attack": "pre-blink converging afterimage/fade cue with short sound",
+        "windup_s": null,
+        "source": "docs/02 §4.1, docs/04 §2 E12"
+      },
+      "notes": "Blinks up to 160 px toward player every 4 s, then continues chase; contact deals damage."
+    },
+    {
+      "id": "EL01",
+      "tier": "elite",
+      "display_name_key": "EL01",
+      "base_stats": {
+        "hp": 180,
+        "damage": 16,
+        "move_speed_px_s": 60,
+        "armor": 2,
+        "xp": 20,
+        "gold_drop": {
+          "type": "guaranteed",
+          "chance_pct": 100,
+          "amount": 30
+        }
+      },
+      "appears_in_stages": [
+        "S01"
+      ],
+      "size_class": "large_elite",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "elite",
+        "area_slam",
+        "summoner",
+        "telegraphed"
+      ],
+      "behaviors": {
+        "area_slam": {
+          "cooldown_s": 6,
+          "radius_px": 100,
+          "center": "self_or_target_landing_ring",
+          "damage_source": "base_damage",
+          "telegraph_cue": "raises large limb/held object overhead; warning ring expands from ground; low wind-up sound",
+          "windup_s": null
+        },
+        "summon": {
+          "cooldown_s": 12,
+          "count": 3,
+          "unit_id": "E02",
+          "spawn_rule": "spawn markers and cue appear first, then units enter",
+          "telegraph_cue": "different raised/outstretched pose and summoning sound",
+          "windup_s": null
+        }
+      },
+      "telegraph": {
+        "entry": "1.0 s big warning at event arrival (06 §1.3)",
+        "source": "docs/02 §4.2, docs/04 §3 EL01"
+      },
+      "forms": {
+        "normal": {
+          "event_times": [
+            "2:00",
+            "6:00"
+          ]
+        },
+        "enhanced": {
+          "event_times": [
+            "4:00"
+          ],
+          "hp_multiplier": 1.3,
+          "damage_multiplier": 1.2
+        }
+      },
+      "chest_drops": {
+        "normal_defeat": [
+          "CHEST01"
+        ],
+        "enhanced_defeat": [
+          "CHEST01"
+        ],
+        "note": "4:00 enhanced elite drops only 1 extra CHEST01; CHEST02 is fixed event generation"
+      },
+      "notes": "Slam + summon E02. No extra phase table."
+    },
+    {
+      "id": "EL02",
+      "tier": "elite",
+      "display_name_key": "EL02",
+      "base_stats": {
+        "hp": 260,
+        "damage": 20,
+        "move_speed_px_s": 55,
+        "armor": 3,
+        "xp": 30,
+        "gold_drop": {
+          "type": "guaranteed",
+          "chance_pct": 100,
+          "amount": 40
+        }
+      },
+      "appears_in_stages": [
+        "S02"
+      ],
+      "size_class": "large_elite",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "elite",
+        "charger",
+        "wall_stun",
+        "slow_trail",
+        "telegraphed"
+      ],
+      "behaviors": {
+        "charge": {
+          "telegraph_s": 0.8,
+          "charge_speed_px_s": null,
+          "charge_duration_s": null,
+          "direction": "straight_line_committed_on_charge",
+          "damage_source": "base_damage",
+          "wall_collision": {
+            "self_stun_s": 1,
+            "activates_while_stunned": false
+          },
+          "trail": {
+            "shape": "along_charge_path",
+            "width_px": 30,
+            "duration_s": 2,
+            "slow_pct": 20,
+            "damage": 0,
+            "only_applies_to_hero": true
+          },
+          "telegraph_cue": "leans low, edge tightens, dust ring at feet and clear forward path indicator, rising wind-up sound",
+          "path_telegraph": "start point and charge line must be readable"
+        }
+      },
+      "telegraph": {
+        "entry": "1.0 s big warning at event arrival (06 §1.3)",
+        "source": "docs/02 §4.2, docs/04 §3 EL02"
+      },
+      "forms": {
+        "normal": {
+          "event_times": [
+            "2:00",
+            "6:00"
+          ]
+        },
+        "enhanced": {
+          "event_times": [
+            "4:00"
+          ],
+          "hp_multiplier": 1.3,
+          "damage_multiplier": 1.2
+        }
+      },
+      "chest_drops": {
+        "normal_defeat": [
+          "CHEST01"
+        ],
+        "enhanced_defeat": [
+          "CHEST01"
+        ],
+        "note": "4:00 enhanced elite drops only 1 extra CHEST01; CHEST02 is fixed event generation"
+      },
+      "notes": "Wall collision stuns itself 1 s (exploitable). Charge speed/duration are not numerically specified in docs/02 or docs/04 — left null."
+    },
+    {
+      "id": "EL03",
+      "tier": "elite",
+      "display_name_key": "EL03",
+      "base_stats": {
+        "hp": 360,
+        "damage": 24,
+        "move_speed_px_s": 50,
+        "armor": 4,
+        "xp": 40,
+        "gold_drop": {
+          "type": "guaranteed",
+          "chance_pct": 100,
+          "amount": 50
+        }
+      },
+      "appears_in_stages": [
+        "S03"
+      ],
+      "size_class": "large_elite",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "elite",
+        "ring_barrage",
+        "blink",
+        "telegraphed"
+      ],
+      "behaviors": {
+        "ring_barrage": {
+          "cooldown_s": 4,
+          "pattern": "dodgeable_ring_projectile_wave",
+          "projectile_count": null,
+          "projectile_speed_px_s": null,
+          "damage_source": "base_damage",
+          "enabled_only_when_on_screen": true,
+          "telegraph_cue": "center gathers and brightens, then outer edge expands into a clear ring band; rising wind-up from tight to wide"
+        },
+        "blink": {
+          "cooldown_s": 8,
+          "distance_px": 200,
+          "direction": "not_specified_short_teleport",
+          "telegraph_cue": "body distorts, short-lived afterimage at origin; direction and landing reconstruction readable",
+          "windup_s": null,
+          "off_screen_rule": "does not initiate off-screen"
+        }
+      },
+      "telegraph": {
+        "entry": "1.0 s big warning at event arrival (06 §1.3)",
+        "source": "docs/02 §4.2, docs/04 §3 EL03"
+      },
+      "forms": {
+        "normal": {
+          "event_times": [
+            "2:00",
+            "6:00"
+          ]
+        },
+        "enhanced": {
+          "event_times": [
+            "4:00"
+          ],
+          "hp_multiplier": 1.3,
+          "damage_multiplier": 1.2
+        }
+      },
+      "chest_drops": {
+        "normal_defeat": [
+          "CHEST01"
+        ],
+        "enhanced_defeat": [
+          "CHEST01"
+        ],
+        "note": "4:00 enhanced elite drops only 1 extra CHEST01; CHEST02 is fixed event generation"
+      },
+      "notes": "Elite not immune to stun or vulnerable; stun duration ×0.5 per 02 §2.4. Ring projectile count/speed not numerically specified — null."
+    },
+    {
+      "id": "B01",
+      "tier": "boss",
+      "display_name_key": "B01",
+      "base_stats": {
+        "hp": 1800,
+        "damage": 20,
+        "move_speed_px_s": 45,
+        "armor": 3,
+        "xp": 100,
+        "gold_drop": {
+          "type": "guaranteed",
+          "chance_pct": 100,
+          "amount": 150
+        }
+      },
+      "appears_in_stages": [
+        "S01"
+      ],
+      "stage_id": "S01",
+      "spawn_at": "8:30",
+      "spawn_time_s": 510,
+      "size_class": "boss",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "boss",
+        "ring_barrage",
+        "summoner",
+        "blink",
+        "optional"
+      ],
+      "behaviors": {
+        "ring_barrage": {
+          "cooldown_s": 4,
+          "projectile_count": 8,
+          "pattern": "radial_ring",
+          "projectile_speed": "slow",
+          "projectile_speed_px_s": null,
+          "damage_source": "base_damage",
+          "enabled_only_when_on_screen": true,
+          "telegraph_cue": "core gathers and brightens before ring expands outward"
+        },
+        "summon": {
+          "cooldown_s": 10,
+          "count": 4,
+          "unit_id": "E02",
+          "telegraph_cue": "spawn markers gather toward corresponding direction with cue sound before units enter"
+        },
+        "blink": {
+          "trigger": {
+            "condition": "player_distance_gt",
+            "threshold_px": 500,
+            "duration_s": 3
+          },
+          "distance_px": 240,
+          "target_rule": "not_numerically_specified",
+          "telegraph_cue": "body darkens or flickers; afterimage points to new location",
+          "reset_on_close": "if player closes within 500 px before 3 s elapsed, trigger resets (implied by continuous 3 s condition)"
+        }
+      },
+      "telegraph": {
+        "entry": "1.0 s big warning at arrival (06 §1.3, docs/04 §4.1)",
+        "source": "docs/02 §4.3, docs/04 §4 B01, docs/06 §2.4"
+      },
+      "defeat_rewards": {
+        "xp": 100,
+        "gold": 150,
+        "chests": [
+          {
+            "id": "CHEST02",
+            "count": 1
+          }
+        ]
+      },
+      "notes": "S01 optional boss. Slow ring orbs: exact projectile speed not numerically specified. Anti-kite blink triggered by sustained >500 px distance for 3 s."
+    },
+    {
+      "id": "B02",
+      "tier": "boss",
+      "display_name_key": "B02",
+      "base_stats": {
+        "hp": 4200,
+        "damage": 28,
+        "move_speed_px_s": 55,
+        "armor": 5,
+        "xp": 200,
+        "gold_drop": {
+          "type": "guaranteed",
+          "chance_pct": 100,
+          "amount": 250
+        }
+      },
+      "appears_in_stages": [
+        "S02"
+      ],
+      "stage_id": "S02",
+      "spawn_at": "10:30",
+      "spawn_time_s": 630,
+      "size_class": "boss",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "boss",
+        "charger",
+        "leap_slam",
+        "fan_barrage",
+        "optional"
+      ],
+      "behaviors": {
+        "charge": {
+          "cooldown_s": null,
+          "telegraph_s": null,
+          "charge_speed_px_s": null,
+          "charge_duration_s": null,
+          "direction": "straight_line_and_can_be_baited_into_boundaries",
+          "damage_source": "base_damage",
+          "telegraph_cue": "crouches low, front end points along charge line with ground feedback"
+        },
+        "leap_slam": {
+          "radius_px": 140,
+          "telegraph_s": 0.8,
+          "damage_source": "base_damage",
+          "telegraph_cue": "long obvious wind-up; ground marker shows landing area"
+        },
+        "fan_barrage": {
+          "cooldown_s": 5,
+          "projectile_count": 6,
+          "pattern": "fan",
+          "fan_angle_deg": null,
+          "projectile_speed_px_s": null,
+          "damage_source": "base_damage",
+          "enabled_only_when_on_screen": true,
+          "telegraph_cue": "raises upper body/limb to gather, visible fan-shaped firing trajectory"
+        }
+      },
+      "telegraph": {
+        "entry": "1.0 s big warning at arrival (06 §1.3, docs/04 §4.1)",
+        "source": "docs/02 §4.3, docs/04 §4 B02, docs/06 §3.4"
+      },
+      "defeat_rewards": {
+        "xp": 200,
+        "gold": 250,
+        "chests": [
+          {
+            "id": "CHEST02",
+            "count": 1
+          }
+        ]
+      },
+      "notes": "S02 optional boss. Charge speed/duration and fan angle/speed are not numerically specified in docs/02 or docs/04 — left null. Cyclic use of charge, leap slam, fan barrage."
+    },
+    {
+      "id": "B03",
+      "tier": "boss",
+      "display_name_key": "B03",
+      "base_stats": {
+        "hp": 7500,
+        "damage": 35,
+        "move_speed_px_s": 50,
+        "armor": 6,
+        "xp": 400,
+        "gold_drop": {
+          "type": "guaranteed",
+          "chance_pct": 100,
+          "amount": 500
+        }
+      },
+      "appears_in_stages": [
+        "S03"
+      ],
+      "stage_id": "S03",
+      "spawn_at": "13:30",
+      "spawn_time_s": 810,
+      "size_class": "boss",
+      "collision_radius_px": null,
+      "behavior_tags": [
+        "boss",
+        "double_ring_barrage",
+        "teleport",
+        "summoner",
+        "low_hp_phase",
+        "optional"
+      ],
+      "behaviors": {
+        "double_ring_barrage": {
+          "cooldown_s": 4,
+          "rings": 2,
+          "projectile_count_per_ring": null,
+          "sequence": "two_rings_expand_one_after_another_with_distinct_warning",
+          "projectile_speed_px_s": null,
+          "damage_source": "base_damage",
+          "enabled_only_when_on_screen": true,
+          "telegraph_cue": "center gathers and brightens, two rings expand sequentially"
+        },
+        "teleport": {
+          "cooldown_s": 8,
+          "target_rule": "near_player",
+          "warning_s": 1.2,
+          "landing_restriction": "walkable ground, avoiding player's current position; warning marker and sound at landing point before disappearance/rebuild",
+          "off_screen_rule": "landing marker precedes teleport; boss must be on-screen to cast (06 §1.3)",
+          "telegraph_cue": "range marker and warning sound first, then body vanishes and rebuilds at landing point"
+        },
+        "summon_e03": {
+          "cooldown_s": 12,
+          "count": 3,
+          "unit_id": "E03",
+          "telegraph_cue": "independent spawn marker and sound before units enter"
+        },
+        "low_hp_phase": {
+          "hp_threshold_pct": 50,
+          "attack_interval_multiplier": 0.75,
+          "attack_interval_reduction_pct": 25,
+          "applies_when": "hp_below_50_percent (strictly below threshold)",
+          "extra_summon": {
+            "cooldown_s": 15,
+            "count": 2,
+            "unit_id": "E12",
+            "telegraph_cue": "independent spawn marker and sound before units enter"
+          },
+          "phase_change_cue": "sustained readable silhouette or rhythm change after low-HP threshold"
+        }
+      },
+      "telegraph": {
+        "entry": "1.0 s big warning at arrival in central hall (06 §1.3/§4.4)",
+        "source": "docs/02 §4.3, docs/04 §4 B03, docs/06 §4.4"
+      },
+      "defeat_rewards": {
+        "xp": 400,
+        "gold": 500,
+        "chests": [
+          {
+            "id": "CHEST02",
+            "count": 1
+          }
+        ]
+      },
+      "notes": "S03 final optional boss. No HP thresholds beyond 50% low-HP rule. Exact ring projectile counts/speeds unspecified — null. Attack interval −25%: applies to boss attacks (02 wording '攻击间隔 −25%')."
+    }
+  ]
+}

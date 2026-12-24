@@ -1,0 +1,1918 @@
+{
+  "schema_version": 1,
+  "status": "normalized_from_authoritative_docs",
+  "sources": [
+    "games/time-survival/docs/06-关卡设计.md §1–§5 (event times, wave rows, quotas, composition)",
+    "games/time-survival/docs/02-属性与数值设计.md §2.5, §4, §5.2–§5.4, §6, §8",
+    "games/time-survival/docs/01-玩法设计.md §3, §8 (referenced by docs/06 for same-frame/D ordering)",
+    "games/time-survival/docs/12-题材与命名参考.md §7.6, §10.8–§10.9 (display names only)"
+  ],
+  "conventions": {
+    "seconds": "All times are integer seconds from stage start. mm:ss labels use the source docs' format.",
+    "weights_pct": "Each wave row's weights_pct values sum to 100 and apply to regular reinforcement draws for that minute; summons, elites and bosses never consume weights.",
+    "quota": "quota_segments[].base_alive_target is the 0-curse base alive cap from docs/06. Actual quota = base × (1 + curse_delta), still bounded by soft 180 / hard 220. Alive count includes normal enemies, elites, bosses and summons; warning-phase units are excluded.",
+    "display_name_key": "texts.json content_names.stages.<id> (maps share the same display names for M01–M03)."
+  },
+  "shared_rules": {
+    "source": "docs/06 §1.1–§1.5; docs/02 §2.5, §5.2, §8",
+    "wave_unit_s": 60,
+    "reach_D_clears": "All stages unify D=20:00 (1200 s): reaching D alive enters victory; optional Boss B01 at 17:30 (1050 s) does not gate clear. Player chooses endRun or continueEndless.",
+    "failure": "HP zero with no ATTR_REVIVAL left (and after optional AD01 opportunity) fails the run; save/settlement follows existing mode fields; revive consumes 1 for 50% HP and 1.5 s invincibility without resetting timer/waves.",
+    "reinforcement": {
+      "check_interval_s": 0.5,
+      "base_draw_per_check": 1,
+      "batch_cap_by_deficit": [
+        {
+          "deficit_gte": 30,
+          "max_draws_per_check": 3
+        },
+        {
+          "deficit_gte": 12,
+          "max_draws_per_check": 2
+        },
+        {
+          "deficit_gte": 1,
+          "max_draws_per_check": 1
+        }
+      ],
+      "opening_single_batch_cap": {
+        "from_s": 0,
+        "to_s": 120,
+        "max_draws_per_check": 1
+      },
+      "never_overshoot_alive_target": true,
+      "draw_rule": "while alive < actual quota, draw from current minute weights (random weighted or equivalent integer quota sequence with same long-run ratio)"
+    },
+    "ring_spawn": {
+      "reference": "current viewport center",
+      "allowed_rect_viewport_multiplier": 1.25,
+      "allowed_rect_px": {
+        "width": 900,
+        "height": 1600
+      },
+      "allowed_zone": "inside the 1.25× viewport rectangle, outside the current viewport, on legal walkable spawn points belonging to the map's spawn edges",
+      "min_player_distance_px": 300,
+      "forbidden_places": [
+        "inside obstacles",
+        "on MO03 trigger platforms",
+        "non-walkable cells",
+        "within 300 px of player"
+      ],
+      "same_batch_spreads_across_directions": true,
+      "no_legal_point_rule": "defer this round to next 0.5 s check, never extend outside the 1.25× viewport rectangle",
+      "out_of_rect_recycle_rule": "normal enemies beyond the 1.25× viewport rectangle are eligible for recycling; event elites and bosses never recycled; recycling does not change in-viewport combat"
+    },
+    "warning": {
+      "regular_spawn_ground_warning_s": 0.5,
+      "during_regular_warning": "enemy not on field, not counted alive, not attackable; warning mouth shows ground telegraph before entry",
+      "max_simultaneous_regular_warning_mouths": 2,
+      "elite_boss_entry_big_warning_s": 1,
+      "elite_boss_entry_warning_contents": [
+        "ID label",
+        "silhouette",
+        "ground ring"
+      ],
+      "elite_boss_entry_warnings_excluded_from_mouth_cap": true
+    },
+    "offscreen_attack_rule": "All enemies must be fully on screen and finished entry warning before enabling attack AI / firing projectiles; already-emitted projectiles keep flying per docs/02.",
+    "alive_caps": {
+      "soft_cap": 180,
+      "hard_cap": 220,
+      "at_soft_cap": "regular reinforcement pauses; existing enemies are not cleared",
+      "at_hard_cap": "no source generates normal enemies (bosses and event elites excepted); summons do not spawn at/above 220",
+      "curse_does_not_raise_caps": "even at 150% curse base quota 120 becomes 180 (soft cap), never beyond 220",
+      "elites_and_bosses": "not bound by regular quota or 220 hard cap, but count toward alive total; if alive already high, regular reinforcement pauses to give room"
+    },
+    "enemy_events": {
+      "fixed_times": "3:00 first normal elite, 4:00 enhanced elite + fixed evolution chest, 7:00 second normal elite, 11:00 third normal elite, 17:30 optional boss",
+      "elite_spawn": "each event independently spawns its elite even if an earlier elite is alive; 4:00 enhanced elite spawns even if field was cleared before 4:00",
+      "chest_drops": {
+        "normal_elite_3_00_7_00_11_00": "CHEST01 ×1 on defeat at 3:00, 7:00 and 11:00 (each normal EL01)",
+        "enhanced_elite_4_00": "CHEST01 ×1 on defeat only (extra normal chest); CHEST02 is fixed event generation independent of the elite",
+        "boss_17_30": "CHEST02 ×1 on defeat at 17:30; optional reward otherwise; does not gate 20:00 victory",
+        "summon_no_chest": true
+      }
+    },
+    "fixed_evolution_chest_4_00": {
+      "chest_id": "CHEST02",
+      "count": 1,
+      "unconditional": true,
+      "spawn_point": "safe walkable point near player, avoiding obstacles, MO03 trigger platforms, enemy projectiles and enemy overlap",
+      "pickup": "must approach and contact; no auto-attraction; remains on ground if unpicked and does not block combat or D clear",
+      "resolution": "resolve all eligible weapon evolutions first; if none, grant 2 upgrade rewards; luck never affects evolution",
+      "unaligned_chest": "CHEST01 (normal chest) gives 1 random upgrade upgrade-pool draw, luck ≥125% → 25% chance +1, luck ≥150% → 50%; random upgrade auto-applied on UI15; does not enter UI14 queue and does not use/grant reroll/skip/banish"
+    },
+    "same_frame_order": "When chest, evolution and upgrade occur in the same frame: settle chests and evolutions first, then process upgrade queue, then resume timer. At D stop timer and clear immediately: unprocessed upgrade queue, unpicked chests and drops no longer settle; gold already credited is kept. Boss defeated before D counts; if boss HP hits 0 same frame as D, resolve damage and drops first then check D.",
+    "summon_rules": "Summons (EL01→E02, B01→E02) are ordinary enemies: count toward alive, do not consume minute weights, can be summoned above 180 soft cap but not at 220 hard cap, no extra chest, xp and gold follow corresponding ordinary enemy base values.",
+    "spawn_steps": "05 §1.4 and 06 §1.3 agree: regular spawns only in the 1.25× viewport annulus at map spawn edges; warning mouths show 0.5 s ground telegraph; max 2 regular mouths at once; events separately show 1.0 s big warning.",
+    "endless": {
+      "start_after_s": 1200,
+      "interval_s": 60,
+      "target_base": 110,
+      "target_growth": 1.05,
+      "target_cap": 160,
+      "actual_target_cap_with_curse": 180,
+      "hard_alive_cap": 220,
+      "hp_growth": 1.08,
+      "hp_cap": 80,
+      "damage_growth": 1.04,
+      "damage_cap": 6,
+      "speed_step": 0.02,
+      "speed_cap": 1.5,
+      "enhanced_elite_every_s": 90,
+      "boss_every_s": 180,
+      "weights_minute_row": 19,
+      "note": "Continue same world/run growth/gold; no automatic time victory in endless."
+    }
+  },
+  "stages": [
+    {
+      "id": "S01",
+      "map_id": "M01",
+      "display_name_key": "S01",
+      "time_limit_s": 1200,
+      "time_limit_mmss": "20:00",
+      "wave_count": 20,
+      "boss": {
+        "id": "B01",
+        "spawn_at_s": 1050,
+        "at_time": "17:30",
+        "optional_reward_target": true,
+        "clear_gate": false,
+        "entry": "boss stage-event + announcement; HUD bossTimer counts down from run start; no separate 30s warning phase"
+      },
+      "target_level": null,
+      "modifiers": {
+        "enemy_hp_multiplier": 1,
+        "enemy_damage_multiplier": 1,
+        "enemy_move_speed_multiplier": 1,
+        "xp_multiplier": 1,
+        "gold_multiplier": 1
+      },
+      "reward_multipliers": {
+        "xp": 1,
+        "gold": 1
+      },
+      "allowed_enemy_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E10",
+        "E11",
+        "E12"
+      ],
+      "elite_id": "EL01",
+      "boss_id": "B01",
+      "quota_curve_base": [
+        8,
+        12,
+        16,
+        20,
+        26,
+        30,
+        36,
+        40,
+        46,
+        52,
+        58,
+        62,
+        68,
+        74,
+        80,
+        84,
+        90,
+        96,
+        102,
+        110
+      ],
+      "quota_curve_note": "Unified 20-minute stage: base alive targets per minute; curse scales actual target, capped by engine (stage <=180; endless dynamic cap <=180).",
+      "start_clear_rule": "survive to 20:00 (1200 s) → victory choice; B01 is an optional reward target, defeat not required",
+      "events": [
+        {
+          "id": "UNIFIED_EV_ELITE_180",
+          "type": "elite_spawn",
+          "at_s": 180,
+          "at_time": "3:00",
+          "enemy_id": "EL01",
+          "form": "normal",
+          "count": 1,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_180",
+          "type": "formation_wave",
+          "at_s": 180,
+          "at_time": "3:00",
+          "window": {
+            "start_s": 180,
+            "end_s": 200,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_ENHANCED_ELITE_240",
+          "type": "elite_spawn",
+          "at_s": 240,
+          "at_time": "4:00",
+          "enemy_id": "EL01",
+          "form": "enhanced",
+          "count": 1,
+          "always_spawns": true,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1,
+            "note": "Enhanced elite drops one extra normal chest; CHEST02 is unconditional."
+          },
+          "modifiers": {
+            "hp_multiplier": 1.3,
+            "damage_multiplier": 1.2,
+            "minute_growth_applies": true
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FIXED_CHEST_240",
+          "type": "fixed_chest_spawn",
+          "at_s": 240,
+          "at_time": "4:00",
+          "chest_id": "CHEST02",
+          "count": 1,
+          "unconditional": true,
+          "dependent_on_elite_defeat": false,
+          "dependent_on_luck_or_kills_or_cap": false
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_360",
+          "type": "formation_wave",
+          "at_s": 360,
+          "at_time": "6:00",
+          "window": {
+            "start_s": 360,
+            "end_s": 380,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_ELITE_420",
+          "type": "elite_spawn",
+          "at_s": 420,
+          "at_time": "7:00",
+          "enemy_id": "EL01",
+          "form": "normal",
+          "count": 1,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_600",
+          "type": "formation_wave",
+          "at_s": 600,
+          "at_time": "10:00",
+          "window": {
+            "start_s": 600,
+            "end_s": 620,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_ELITE_660",
+          "type": "elite_spawn",
+          "at_s": 660,
+          "at_time": "11:00",
+          "enemy_id": "EL01",
+          "form": "normal",
+          "count": 1,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_840",
+          "type": "formation_wave",
+          "at_s": 840,
+          "at_time": "14:00",
+          "window": {
+            "start_s": 840,
+            "end_s": 860,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_1020",
+          "type": "formation_wave",
+          "at_s": 1020,
+          "at_time": "17:00",
+          "window": {
+            "start_s": 1020,
+            "end_s": 1040,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_BOSS_1050",
+          "type": "boss_spawn",
+          "at_s": 1050,
+          "at_time": "17:30",
+          "boss_id": "B01",
+          "optional_reward_target": true,
+          "clear_gate": false
+        }
+      ],
+      "waves": [
+        {
+          "start_s": 0,
+          "end_s": 60,
+          "weights_pct": {
+            "E01": 70,
+            "E02": 30
+          },
+          "quota_segments": [
+            {
+              "start_s": 0,
+              "end_s": 60,
+              "base_alive_target": 8
+            }
+          ]
+        },
+        {
+          "start_s": 60,
+          "end_s": 120,
+          "weights_pct": {
+            "E01": 55,
+            "E02": 45
+          },
+          "quota_segments": [
+            {
+              "start_s": 60,
+              "end_s": 120,
+              "base_alive_target": 12
+            }
+          ]
+        },
+        {
+          "start_s": 120,
+          "end_s": 180,
+          "weights_pct": {
+            "E01": 40,
+            "E02": 60
+          },
+          "quota_segments": [
+            {
+              "start_s": 120,
+              "end_s": 180,
+              "base_alive_target": 16
+            }
+          ]
+        },
+        {
+          "start_s": 180,
+          "end_s": 240,
+          "weights_pct": {
+            "E01": 25,
+            "E02": 55,
+            "E03": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 180,
+              "end_s": 240,
+              "base_alive_target": 20
+            }
+          ]
+        },
+        {
+          "start_s": 240,
+          "end_s": 300,
+          "weights_pct": {
+            "E01": 15,
+            "E02": 45,
+            "E03": 25,
+            "E04": 15
+          },
+          "quota_segments": [
+            {
+              "start_s": 240,
+              "end_s": 300,
+              "base_alive_target": 26
+            }
+          ]
+        },
+        {
+          "start_s": 300,
+          "end_s": 360,
+          "weights_pct": {
+            "E01": 10,
+            "E02": 35,
+            "E03": 25,
+            "E04": 20,
+            "E05": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 300,
+              "end_s": 360,
+              "base_alive_target": 30
+            }
+          ]
+        },
+        {
+          "start_s": 360,
+          "end_s": 420,
+          "weights_pct": {
+            "E02": 20,
+            "E03": 25,
+            "E04": 25,
+            "E05": 20,
+            "E06": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 360,
+              "end_s": 420,
+              "base_alive_target": 36
+            }
+          ]
+        },
+        {
+          "start_s": 420,
+          "end_s": 480,
+          "weights_pct": {
+            "E02": 10,
+            "E03": 20,
+            "E04": 25,
+            "E05": 25,
+            "E06": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 420,
+              "end_s": 480,
+              "base_alive_target": 40
+            }
+          ]
+        },
+        {
+          "start_s": 480,
+          "end_s": 540,
+          "weights_pct": {
+            "E03": 15,
+            "E04": 20,
+            "E05": 25,
+            "E06": 20,
+            "E07": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 480,
+              "end_s": 540,
+              "base_alive_target": 46
+            }
+          ]
+        },
+        {
+          "start_s": 540,
+          "end_s": 600,
+          "weights_pct": {
+            "E03": 10,
+            "E04": 15,
+            "E05": 20,
+            "E06": 25,
+            "E07": 20,
+            "E08": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 540,
+              "end_s": 600,
+              "base_alive_target": 52
+            }
+          ]
+        },
+        {
+          "start_s": 600,
+          "end_s": 660,
+          "weights_pct": {
+            "E04": 10,
+            "E05": 20,
+            "E06": 20,
+            "E07": 20,
+            "E08": 15,
+            "E09": 5,
+            "E10": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 600,
+              "end_s": 660,
+              "base_alive_target": 58
+            }
+          ]
+        },
+        {
+          "start_s": 660,
+          "end_s": 720,
+          "weights_pct": {
+            "E04": 10,
+            "E05": 15,
+            "E06": 20,
+            "E07": 20,
+            "E08": 15,
+            "E09": 10,
+            "E10": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 660,
+              "end_s": 720,
+              "base_alive_target": 62
+            }
+          ]
+        },
+        {
+          "start_s": 720,
+          "end_s": 780,
+          "weights_pct": {
+            "E05": 10,
+            "E06": 15,
+            "E07": 20,
+            "E08": 15,
+            "E09": 15,
+            "E10": 15,
+            "E11": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 720,
+              "end_s": 780,
+              "base_alive_target": 68
+            }
+          ]
+        },
+        {
+          "start_s": 780,
+          "end_s": 840,
+          "weights_pct": {
+            "E06": 10,
+            "E07": 15,
+            "E08": 20,
+            "E09": 15,
+            "E10": 15,
+            "E11": 15,
+            "E12": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 780,
+              "end_s": 840,
+              "base_alive_target": 74
+            }
+          ]
+        },
+        {
+          "start_s": 840,
+          "end_s": 900,
+          "weights_pct": {
+            "E06": 10,
+            "E07": 15,
+            "E08": 15,
+            "E09": 20,
+            "E10": 15,
+            "E11": 15,
+            "E12": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 840,
+              "end_s": 900,
+              "base_alive_target": 80
+            }
+          ]
+        },
+        {
+          "start_s": 900,
+          "end_s": 960,
+          "weights_pct": {
+            "E07": 10,
+            "E08": 15,
+            "E09": 20,
+            "E10": 20,
+            "E11": 20,
+            "E12": 15
+          },
+          "quota_segments": [
+            {
+              "start_s": 900,
+              "end_s": 960,
+              "base_alive_target": 84
+            }
+          ]
+        },
+        {
+          "start_s": 960,
+          "end_s": 1020,
+          "weights_pct": {
+            "E07": 5,
+            "E08": 10,
+            "E09": 20,
+            "E10": 20,
+            "E11": 25,
+            "E12": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 960,
+              "end_s": 1020,
+              "base_alive_target": 90
+            }
+          ]
+        },
+        {
+          "start_s": 1020,
+          "end_s": 1080,
+          "weights_pct": {
+            "E08": 5,
+            "E09": 20,
+            "E10": 20,
+            "E11": 25,
+            "E12": 30
+          },
+          "quota_segments": [
+            {
+              "start_s": 1020,
+              "end_s": 1080,
+              "base_alive_target": 96
+            }
+          ]
+        },
+        {
+          "start_s": 1080,
+          "end_s": 1140,
+          "weights_pct": {
+            "E09": 15,
+            "E10": 20,
+            "E11": 30,
+            "E12": 35
+          },
+          "quota_segments": [
+            {
+              "start_s": 1080,
+              "end_s": 1140,
+              "base_alive_target": 102
+            }
+          ]
+        },
+        {
+          "start_s": 1140,
+          "end_s": 1200,
+          "weights_pct": {
+            "E09": 10,
+            "E10": 20,
+            "E11": 30,
+            "E12": 40
+          },
+          "quota_segments": [
+            {
+              "start_s": 1140,
+              "end_s": 1200,
+              "base_alive_target": 110
+            }
+          ]
+        }
+      ],
+      "notes": "v0.17 unified 20:00 stage. S01/S02/S03 differ only by theme/skin; same enemies, B01 at 17:30, same elite/chest/formation timing and baseline modifiers=1."
+    },
+    {
+      "id": "S02",
+      "map_id": "M02",
+      "display_name_key": "S02",
+      "time_limit_s": 1200,
+      "time_limit_mmss": "20:00",
+      "wave_count": 20,
+      "boss": {
+        "id": "B01",
+        "spawn_at_s": 1050,
+        "at_time": "17:30",
+        "optional_reward_target": true,
+        "clear_gate": false,
+        "entry": "boss stage-event + announcement; HUD bossTimer counts down from run start; no separate 30s warning phase"
+      },
+      "target_level": null,
+      "modifiers": {
+        "enemy_hp_multiplier": 1,
+        "enemy_damage_multiplier": 1,
+        "enemy_move_speed_multiplier": 1,
+        "xp_multiplier": 1,
+        "gold_multiplier": 1
+      },
+      "reward_multipliers": {
+        "xp": 1,
+        "gold": 1
+      },
+      "allowed_enemy_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E10",
+        "E11",
+        "E12"
+      ],
+      "elite_id": "EL01",
+      "boss_id": "B01",
+      "quota_curve_base": [
+        8,
+        12,
+        16,
+        20,
+        26,
+        30,
+        36,
+        40,
+        46,
+        52,
+        58,
+        62,
+        68,
+        74,
+        80,
+        84,
+        90,
+        96,
+        102,
+        110
+      ],
+      "quota_curve_note": "Unified 20-minute stage: base alive targets per minute; curse scales actual target, capped by engine (stage <=180; endless dynamic cap <=180).",
+      "start_clear_rule": "survive to 20:00 (1200 s) → victory choice; B01 is an optional reward target, defeat not required",
+      "events": [
+        {
+          "id": "UNIFIED_EV_ELITE_180",
+          "type": "elite_spawn",
+          "at_s": 180,
+          "at_time": "3:00",
+          "enemy_id": "EL01",
+          "form": "normal",
+          "count": 1,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_180",
+          "type": "formation_wave",
+          "at_s": 180,
+          "at_time": "3:00",
+          "window": {
+            "start_s": 180,
+            "end_s": 200,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_ENHANCED_ELITE_240",
+          "type": "elite_spawn",
+          "at_s": 240,
+          "at_time": "4:00",
+          "enemy_id": "EL01",
+          "form": "enhanced",
+          "count": 1,
+          "always_spawns": true,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1,
+            "note": "Enhanced elite drops one extra normal chest; CHEST02 is unconditional."
+          },
+          "modifiers": {
+            "hp_multiplier": 1.3,
+            "damage_multiplier": 1.2,
+            "minute_growth_applies": true
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FIXED_CHEST_240",
+          "type": "fixed_chest_spawn",
+          "at_s": 240,
+          "at_time": "4:00",
+          "chest_id": "CHEST02",
+          "count": 1,
+          "unconditional": true,
+          "dependent_on_elite_defeat": false,
+          "dependent_on_luck_or_kills_or_cap": false
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_360",
+          "type": "formation_wave",
+          "at_s": 360,
+          "at_time": "6:00",
+          "window": {
+            "start_s": 360,
+            "end_s": 380,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_ELITE_420",
+          "type": "elite_spawn",
+          "at_s": 420,
+          "at_time": "7:00",
+          "enemy_id": "EL01",
+          "form": "normal",
+          "count": 1,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_600",
+          "type": "formation_wave",
+          "at_s": 600,
+          "at_time": "10:00",
+          "window": {
+            "start_s": 600,
+            "end_s": 620,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_ELITE_660",
+          "type": "elite_spawn",
+          "at_s": 660,
+          "at_time": "11:00",
+          "enemy_id": "EL01",
+          "form": "normal",
+          "count": 1,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_840",
+          "type": "formation_wave",
+          "at_s": 840,
+          "at_time": "14:00",
+          "window": {
+            "start_s": 840,
+            "end_s": 860,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_1020",
+          "type": "formation_wave",
+          "at_s": 1020,
+          "at_time": "17:00",
+          "window": {
+            "start_s": 1020,
+            "end_s": 1040,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_BOSS_1050",
+          "type": "boss_spawn",
+          "at_s": 1050,
+          "at_time": "17:30",
+          "boss_id": "B01",
+          "optional_reward_target": true,
+          "clear_gate": false
+        }
+      ],
+      "waves": [
+        {
+          "start_s": 0,
+          "end_s": 60,
+          "weights_pct": {
+            "E01": 70,
+            "E02": 30
+          },
+          "quota_segments": [
+            {
+              "start_s": 0,
+              "end_s": 60,
+              "base_alive_target": 8
+            }
+          ]
+        },
+        {
+          "start_s": 60,
+          "end_s": 120,
+          "weights_pct": {
+            "E01": 55,
+            "E02": 45
+          },
+          "quota_segments": [
+            {
+              "start_s": 60,
+              "end_s": 120,
+              "base_alive_target": 12
+            }
+          ]
+        },
+        {
+          "start_s": 120,
+          "end_s": 180,
+          "weights_pct": {
+            "E01": 40,
+            "E02": 60
+          },
+          "quota_segments": [
+            {
+              "start_s": 120,
+              "end_s": 180,
+              "base_alive_target": 16
+            }
+          ]
+        },
+        {
+          "start_s": 180,
+          "end_s": 240,
+          "weights_pct": {
+            "E01": 25,
+            "E02": 55,
+            "E03": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 180,
+              "end_s": 240,
+              "base_alive_target": 20
+            }
+          ]
+        },
+        {
+          "start_s": 240,
+          "end_s": 300,
+          "weights_pct": {
+            "E01": 15,
+            "E02": 45,
+            "E03": 25,
+            "E04": 15
+          },
+          "quota_segments": [
+            {
+              "start_s": 240,
+              "end_s": 300,
+              "base_alive_target": 26
+            }
+          ]
+        },
+        {
+          "start_s": 300,
+          "end_s": 360,
+          "weights_pct": {
+            "E01": 10,
+            "E02": 35,
+            "E03": 25,
+            "E04": 20,
+            "E05": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 300,
+              "end_s": 360,
+              "base_alive_target": 30
+            }
+          ]
+        },
+        {
+          "start_s": 360,
+          "end_s": 420,
+          "weights_pct": {
+            "E02": 20,
+            "E03": 25,
+            "E04": 25,
+            "E05": 20,
+            "E06": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 360,
+              "end_s": 420,
+              "base_alive_target": 36
+            }
+          ]
+        },
+        {
+          "start_s": 420,
+          "end_s": 480,
+          "weights_pct": {
+            "E02": 10,
+            "E03": 20,
+            "E04": 25,
+            "E05": 25,
+            "E06": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 420,
+              "end_s": 480,
+              "base_alive_target": 40
+            }
+          ]
+        },
+        {
+          "start_s": 480,
+          "end_s": 540,
+          "weights_pct": {
+            "E03": 15,
+            "E04": 20,
+            "E05": 25,
+            "E06": 20,
+            "E07": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 480,
+              "end_s": 540,
+              "base_alive_target": 46
+            }
+          ]
+        },
+        {
+          "start_s": 540,
+          "end_s": 600,
+          "weights_pct": {
+            "E03": 10,
+            "E04": 15,
+            "E05": 20,
+            "E06": 25,
+            "E07": 20,
+            "E08": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 540,
+              "end_s": 600,
+              "base_alive_target": 52
+            }
+          ]
+        },
+        {
+          "start_s": 600,
+          "end_s": 660,
+          "weights_pct": {
+            "E04": 10,
+            "E05": 20,
+            "E06": 20,
+            "E07": 20,
+            "E08": 15,
+            "E09": 5,
+            "E10": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 600,
+              "end_s": 660,
+              "base_alive_target": 58
+            }
+          ]
+        },
+        {
+          "start_s": 660,
+          "end_s": 720,
+          "weights_pct": {
+            "E04": 10,
+            "E05": 15,
+            "E06": 20,
+            "E07": 20,
+            "E08": 15,
+            "E09": 10,
+            "E10": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 660,
+              "end_s": 720,
+              "base_alive_target": 62
+            }
+          ]
+        },
+        {
+          "start_s": 720,
+          "end_s": 780,
+          "weights_pct": {
+            "E05": 10,
+            "E06": 15,
+            "E07": 20,
+            "E08": 15,
+            "E09": 15,
+            "E10": 15,
+            "E11": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 720,
+              "end_s": 780,
+              "base_alive_target": 68
+            }
+          ]
+        },
+        {
+          "start_s": 780,
+          "end_s": 840,
+          "weights_pct": {
+            "E06": 10,
+            "E07": 15,
+            "E08": 20,
+            "E09": 15,
+            "E10": 15,
+            "E11": 15,
+            "E12": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 780,
+              "end_s": 840,
+              "base_alive_target": 74
+            }
+          ]
+        },
+        {
+          "start_s": 840,
+          "end_s": 900,
+          "weights_pct": {
+            "E06": 10,
+            "E07": 15,
+            "E08": 15,
+            "E09": 20,
+            "E10": 15,
+            "E11": 15,
+            "E12": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 840,
+              "end_s": 900,
+              "base_alive_target": 80
+            }
+          ]
+        },
+        {
+          "start_s": 900,
+          "end_s": 960,
+          "weights_pct": {
+            "E07": 10,
+            "E08": 15,
+            "E09": 20,
+            "E10": 20,
+            "E11": 20,
+            "E12": 15
+          },
+          "quota_segments": [
+            {
+              "start_s": 900,
+              "end_s": 960,
+              "base_alive_target": 84
+            }
+          ]
+        },
+        {
+          "start_s": 960,
+          "end_s": 1020,
+          "weights_pct": {
+            "E07": 5,
+            "E08": 10,
+            "E09": 20,
+            "E10": 20,
+            "E11": 25,
+            "E12": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 960,
+              "end_s": 1020,
+              "base_alive_target": 90
+            }
+          ]
+        },
+        {
+          "start_s": 1020,
+          "end_s": 1080,
+          "weights_pct": {
+            "E08": 5,
+            "E09": 20,
+            "E10": 20,
+            "E11": 25,
+            "E12": 30
+          },
+          "quota_segments": [
+            {
+              "start_s": 1020,
+              "end_s": 1080,
+              "base_alive_target": 96
+            }
+          ]
+        },
+        {
+          "start_s": 1080,
+          "end_s": 1140,
+          "weights_pct": {
+            "E09": 15,
+            "E10": 20,
+            "E11": 30,
+            "E12": 35
+          },
+          "quota_segments": [
+            {
+              "start_s": 1080,
+              "end_s": 1140,
+              "base_alive_target": 102
+            }
+          ]
+        },
+        {
+          "start_s": 1140,
+          "end_s": 1200,
+          "weights_pct": {
+            "E09": 10,
+            "E10": 20,
+            "E11": 30,
+            "E12": 40
+          },
+          "quota_segments": [
+            {
+              "start_s": 1140,
+              "end_s": 1200,
+              "base_alive_target": 110
+            }
+          ]
+        }
+      ],
+      "notes": "v0.17 unified 20:00 stage. S01/S02/S03 differ only by theme/skin; same enemies, B01 at 17:30, same elite/chest/formation timing and baseline modifiers=1."
+    },
+    {
+      "id": "S03",
+      "map_id": "M03",
+      "display_name_key": "S03",
+      "time_limit_s": 1200,
+      "time_limit_mmss": "20:00",
+      "wave_count": 20,
+      "boss": {
+        "id": "B01",
+        "spawn_at_s": 1050,
+        "at_time": "17:30",
+        "optional_reward_target": true,
+        "clear_gate": false,
+        "entry": "boss stage-event + announcement; HUD bossTimer counts down from run start; no separate 30s warning phase"
+      },
+      "target_level": null,
+      "modifiers": {
+        "enemy_hp_multiplier": 1,
+        "enemy_damage_multiplier": 1,
+        "enemy_move_speed_multiplier": 1,
+        "xp_multiplier": 1,
+        "gold_multiplier": 1
+      },
+      "reward_multipliers": {
+        "xp": 1,
+        "gold": 1
+      },
+      "allowed_enemy_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E10",
+        "E11",
+        "E12"
+      ],
+      "elite_id": "EL01",
+      "boss_id": "B01",
+      "quota_curve_base": [
+        8,
+        12,
+        16,
+        20,
+        26,
+        30,
+        36,
+        40,
+        46,
+        52,
+        58,
+        62,
+        68,
+        74,
+        80,
+        84,
+        90,
+        96,
+        102,
+        110
+      ],
+      "quota_curve_note": "Unified 20-minute stage: base alive targets per minute; curse scales actual target, capped by engine (stage <=180; endless dynamic cap <=180).",
+      "start_clear_rule": "survive to 20:00 (1200 s) → victory choice; B01 is an optional reward target, defeat not required",
+      "events": [
+        {
+          "id": "UNIFIED_EV_ELITE_180",
+          "type": "elite_spawn",
+          "at_s": 180,
+          "at_time": "3:00",
+          "enemy_id": "EL01",
+          "form": "normal",
+          "count": 1,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_180",
+          "type": "formation_wave",
+          "at_s": 180,
+          "at_time": "3:00",
+          "window": {
+            "start_s": 180,
+            "end_s": 200,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_ENHANCED_ELITE_240",
+          "type": "elite_spawn",
+          "at_s": 240,
+          "at_time": "4:00",
+          "enemy_id": "EL01",
+          "form": "enhanced",
+          "count": 1,
+          "always_spawns": true,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1,
+            "note": "Enhanced elite drops one extra normal chest; CHEST02 is unconditional."
+          },
+          "modifiers": {
+            "hp_multiplier": 1.3,
+            "damage_multiplier": 1.2,
+            "minute_growth_applies": true
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FIXED_CHEST_240",
+          "type": "fixed_chest_spawn",
+          "at_s": 240,
+          "at_time": "4:00",
+          "chest_id": "CHEST02",
+          "count": 1,
+          "unconditional": true,
+          "dependent_on_elite_defeat": false,
+          "dependent_on_luck_or_kills_or_cap": false
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_360",
+          "type": "formation_wave",
+          "at_s": 360,
+          "at_time": "6:00",
+          "window": {
+            "start_s": 360,
+            "end_s": 380,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_ELITE_420",
+          "type": "elite_spawn",
+          "at_s": 420,
+          "at_time": "7:00",
+          "enemy_id": "EL01",
+          "form": "normal",
+          "count": 1,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_600",
+          "type": "formation_wave",
+          "at_s": 600,
+          "at_time": "10:00",
+          "window": {
+            "start_s": 600,
+            "end_s": 620,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_ELITE_660",
+          "type": "elite_spawn",
+          "at_s": 660,
+          "at_time": "11:00",
+          "enemy_id": "EL01",
+          "form": "normal",
+          "count": 1,
+          "chest_drop_on_defeat": {
+            "chest_id": "CHEST01",
+            "count": 1
+          }
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_840",
+          "type": "formation_wave",
+          "at_s": 840,
+          "at_time": "14:00",
+          "window": {
+            "start_s": 840,
+            "end_s": 860,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_FORMATION_1020",
+          "type": "formation_wave",
+          "at_s": 1020,
+          "at_time": "17:00",
+          "window": {
+            "start_s": 1020,
+            "end_s": 1040,
+            "window_s": 20
+          },
+          "enemy_id": "E03",
+          "count": 6,
+          "within_minute_quota": true,
+          "does_not_increase_alive_target": true,
+          "no_new_enemy_kinds": true,
+          "spawn_rule": "First 6 regular reinforcements of this 20s window are fixed E03, occupying current-minute quota."
+        },
+        {
+          "id": "UNIFIED_EV_BOSS_1050",
+          "type": "boss_spawn",
+          "at_s": 1050,
+          "at_time": "17:30",
+          "boss_id": "B01",
+          "optional_reward_target": true,
+          "clear_gate": false
+        }
+      ],
+      "waves": [
+        {
+          "start_s": 0,
+          "end_s": 60,
+          "weights_pct": {
+            "E01": 70,
+            "E02": 30
+          },
+          "quota_segments": [
+            {
+              "start_s": 0,
+              "end_s": 60,
+              "base_alive_target": 8
+            }
+          ]
+        },
+        {
+          "start_s": 60,
+          "end_s": 120,
+          "weights_pct": {
+            "E01": 55,
+            "E02": 45
+          },
+          "quota_segments": [
+            {
+              "start_s": 60,
+              "end_s": 120,
+              "base_alive_target": 12
+            }
+          ]
+        },
+        {
+          "start_s": 120,
+          "end_s": 180,
+          "weights_pct": {
+            "E01": 40,
+            "E02": 60
+          },
+          "quota_segments": [
+            {
+              "start_s": 120,
+              "end_s": 180,
+              "base_alive_target": 16
+            }
+          ]
+        },
+        {
+          "start_s": 180,
+          "end_s": 240,
+          "weights_pct": {
+            "E01": 25,
+            "E02": 55,
+            "E03": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 180,
+              "end_s": 240,
+              "base_alive_target": 20
+            }
+          ]
+        },
+        {
+          "start_s": 240,
+          "end_s": 300,
+          "weights_pct": {
+            "E01": 15,
+            "E02": 45,
+            "E03": 25,
+            "E04": 15
+          },
+          "quota_segments": [
+            {
+              "start_s": 240,
+              "end_s": 300,
+              "base_alive_target": 26
+            }
+          ]
+        },
+        {
+          "start_s": 300,
+          "end_s": 360,
+          "weights_pct": {
+            "E01": 10,
+            "E02": 35,
+            "E03": 25,
+            "E04": 20,
+            "E05": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 300,
+              "end_s": 360,
+              "base_alive_target": 30
+            }
+          ]
+        },
+        {
+          "start_s": 360,
+          "end_s": 420,
+          "weights_pct": {
+            "E02": 20,
+            "E03": 25,
+            "E04": 25,
+            "E05": 20,
+            "E06": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 360,
+              "end_s": 420,
+              "base_alive_target": 36
+            }
+          ]
+        },
+        {
+          "start_s": 420,
+          "end_s": 480,
+          "weights_pct": {
+            "E02": 10,
+            "E03": 20,
+            "E04": 25,
+            "E05": 25,
+            "E06": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 420,
+              "end_s": 480,
+              "base_alive_target": 40
+            }
+          ]
+        },
+        {
+          "start_s": 480,
+          "end_s": 540,
+          "weights_pct": {
+            "E03": 15,
+            "E04": 20,
+            "E05": 25,
+            "E06": 20,
+            "E07": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 480,
+              "end_s": 540,
+              "base_alive_target": 46
+            }
+          ]
+        },
+        {
+          "start_s": 540,
+          "end_s": 600,
+          "weights_pct": {
+            "E03": 10,
+            "E04": 15,
+            "E05": 20,
+            "E06": 25,
+            "E07": 20,
+            "E08": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 540,
+              "end_s": 600,
+              "base_alive_target": 52
+            }
+          ]
+        },
+        {
+          "start_s": 600,
+          "end_s": 660,
+          "weights_pct": {
+            "E04": 10,
+            "E05": 20,
+            "E06": 20,
+            "E07": 20,
+            "E08": 15,
+            "E09": 5,
+            "E10": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 600,
+              "end_s": 660,
+              "base_alive_target": 58
+            }
+          ]
+        },
+        {
+          "start_s": 660,
+          "end_s": 720,
+          "weights_pct": {
+            "E04": 10,
+            "E05": 15,
+            "E06": 20,
+            "E07": 20,
+            "E08": 15,
+            "E09": 10,
+            "E10": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 660,
+              "end_s": 720,
+              "base_alive_target": 62
+            }
+          ]
+        },
+        {
+          "start_s": 720,
+          "end_s": 780,
+          "weights_pct": {
+            "E05": 10,
+            "E06": 15,
+            "E07": 20,
+            "E08": 15,
+            "E09": 15,
+            "E10": 15,
+            "E11": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 720,
+              "end_s": 780,
+              "base_alive_target": 68
+            }
+          ]
+        },
+        {
+          "start_s": 780,
+          "end_s": 840,
+          "weights_pct": {
+            "E06": 10,
+            "E07": 15,
+            "E08": 20,
+            "E09": 15,
+            "E10": 15,
+            "E11": 15,
+            "E12": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 780,
+              "end_s": 840,
+              "base_alive_target": 74
+            }
+          ]
+        },
+        {
+          "start_s": 840,
+          "end_s": 900,
+          "weights_pct": {
+            "E06": 10,
+            "E07": 15,
+            "E08": 15,
+            "E09": 20,
+            "E10": 15,
+            "E11": 15,
+            "E12": 10
+          },
+          "quota_segments": [
+            {
+              "start_s": 840,
+              "end_s": 900,
+              "base_alive_target": 80
+            }
+          ]
+        },
+        {
+          "start_s": 900,
+          "end_s": 960,
+          "weights_pct": {
+            "E07": 10,
+            "E08": 15,
+            "E09": 20,
+            "E10": 20,
+            "E11": 20,
+            "E12": 15
+          },
+          "quota_segments": [
+            {
+              "start_s": 900,
+              "end_s": 960,
+              "base_alive_target": 84
+            }
+          ]
+        },
+        {
+          "start_s": 960,
+          "end_s": 1020,
+          "weights_pct": {
+            "E07": 5,
+            "E08": 10,
+            "E09": 20,
+            "E10": 20,
+            "E11": 25,
+            "E12": 20
+          },
+          "quota_segments": [
+            {
+              "start_s": 960,
+              "end_s": 1020,
+              "base_alive_target": 90
+            }
+          ]
+        },
+        {
+          "start_s": 1020,
+          "end_s": 1080,
+          "weights_pct": {
+            "E08": 5,
+            "E09": 20,
+            "E10": 20,
+            "E11": 25,
+            "E12": 30
+          },
+          "quota_segments": [
+            {
+              "start_s": 1020,
+              "end_s": 1080,
+              "base_alive_target": 96
+            }
+          ]
+        },
+        {
+          "start_s": 1080,
+          "end_s": 1140,
+          "weights_pct": {
+            "E09": 15,
+            "E10": 20,
+            "E11": 30,
+            "E12": 35
+          },
+          "quota_segments": [
+            {
+              "start_s": 1080,
+              "end_s": 1140,
+              "base_alive_target": 102
+            }
+          ]
+        },
+        {
+          "start_s": 1140,
+          "end_s": 1200,
+          "weights_pct": {
+            "E09": 10,
+            "E10": 20,
+            "E11": 30,
+            "E12": 40
+          },
+          "quota_segments": [
+            {
+              "start_s": 1140,
+              "end_s": 1200,
+              "base_alive_target": 110
+            }
+          ]
+        }
+      ],
+      "notes": "v0.17 unified 20:00 stage. S01/S02/S03 differ only by theme/skin; same enemies, B01 at 17:30, same elite/chest/formation timing and baseline modifiers=1."
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "screen": "Battle",
+  "ui": "UI13",
+  "stage": "S01",
+  "hero": "C05",
+  "time": 0.300006,
+  "weapons": [
+    {
+      "id": "W09",
+      "level": 1,
+      "cooldown": 1.1666666666666672,
+      "cooldownMax": 1.3
+    }
+  ],
+  "fx": {
+    "projectiles": 1,
+    "zones": 0,
+    "sprites": 3,
+    "trails": 3,
+    "missingFrames": 0,
+    "skipped": 0,
+    "kinds": [
+      "ricochet"
+    ],
+    "missingQueries": []
+  },
+  "world": {
+    "enemies": 3,
+    "pickups": 0,
+    "chests": 0,
+    "projectiles": 0,
+    "zones": 0,
+    "missing": 0
+  },
+  "projectiles": [
+    {
+      "kind": "ricochet",
+      "owner": "player",
+      "x": 1800.6351833439817,
+      "y": 1194.003056569871,
+      "angle": -1.5611721881641574,
+      "radius": 23
+    }
+  ],
+  "zones": 0
+}

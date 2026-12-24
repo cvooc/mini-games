@@ -1,0 +1,861 @@
+{
+  "schema_version": 1,
+  "status": "normalized_from_authoritative_docs",
+  "sources": [
+    "games/time-survival/docs/02-属性与数值设计.md §1.2, §1.4, §1.5, §4.1–§4.3, §5.1–§5.4, §7.4",
+    "games/time-survival/docs/04-怪物设计.md §3.1, §5",
+    "games/time-survival/docs/05-地图设计.md §1.2–§1.3, §2.5, §3.5, §4.5",
+    "games/time-survival/docs/06-关卡设计.md §1.4",
+    "games/time-survival/docs/12-题材与命名参考.md §7.8–§7.10, §10.11–§10.13 (display names only)",
+    "games/time-survival/docs/01-玩法设计.md §3 (v0.17.0 pickup/chest authority references)",
+    "games/time-survival/docs/08-成就系统.md (v0.17.0 retired-source achievement conditions)",
+    "games/time-survival/docs/10-待定项与变更记录.md v0.17.0 authority / CR references (retired map-object and debug-only pickup sources)"
+  ],
+  "conventions": {
+    "units": {
+      "distance": "px",
+      "time": "s",
+      "percent": "%"
+    },
+    "chance_fields": "chance_pct is the base conditional drop probability before ATTR_LUCK. Current luck affects only E01–E12 ITEM02 gold conditional drop rate = min(50%, base_chance_pct × ATTR_LUCK), and CHEST01 bonus random-upgrade draw chance. Guaranteed drops, elite/boss gold, CHEST02 and chest gold conversions are not affected by luck. Condition fields are percentage values; ATTR_LUCK is normalized as percent/100.",
+    "amount_fields": "Gold amounts are base quantities; final gold = floor(base_amount × ATTR_GREED × (1 + curse_delta)), where ATTR_GREED is a normalized multiplier (percent/100); no stage modifier. Gold is not multiplied by luck. XP orbs use final XP = base_xp × ATTR_XP_GAIN × (1 + curse_delta), where ATTR_XP_GAIN is a normalized multiplier (percent/100); no stage modifier.",
+    "display_name_key": "texts.json content_names.<group>.<id>"
+  },
+  "shared_drop_rules": {
+    "sources": "docs/02 §1.5, §2.5, §5.2",
+    "conditional_drop_rate_formula": "min(0.50, (base_chance_pct/100) * (ATTR_LUCK/100))",
+    "conditional_drop_per_category_cap_pct": 50,
+    "guaranteed_drop_luck_exempt": true,
+    "gold_formula": "floor(base_amount * (ATTR_GREED/100) * (1 + curse_delta))",
+    "xp_formula": "base_xp * (ATTR_XP_GAIN/100) * (1 + curse_delta)",
+    "boss_gold_luck_exempt": "Guaranteed enemy, elite and boss gold is not multiplied by luck. Boss gold is still multiplied by ATTR_GREED/100 and (1 + curse_delta); no stage modifier.",
+    "pickup_radius": {
+      "attr": "ATTR_PICKUP_RADIUS",
+      "base_px": 160,
+      "max_px": 240,
+      "applies_to": [
+        "ITEM01",
+        "ITEM02",
+        "auto-attract pickups"
+      ]
+    },
+    "no_stage_modifiers": true,
+    "luck_affected_natural_systems": [
+      "E01–E12 ITEM02 gold conditional drop chance",
+      "CHEST01 bonus random-upgrade draw chance"
+    ],
+    "luck_unaffected_systems": [
+      "guaranteed drops",
+      "EL01 and B01 gold",
+      "CHEST01 base random-upgrade draw count",
+      "CHEST02 evolution eligibility and random-upgrade draw count",
+      "chest insufficient-candidate gold conversion"
+    ],
+    "split_units": "E05 split units grant XP 1 each and never drop gold; they are enemy-derived units, not a pickup source."
+  },
+  "pickups": [
+    {
+      "id": "ITEM01",
+      "display_name_key": "ITEM01",
+      "category": "pickup",
+      "kind": "xp_orb",
+      "effect": {
+        "type": "grant_xp",
+        "description": "Provides experience"
+      },
+      "sources": [
+        "all_enemies"
+      ],
+      "auto_attract": true,
+      "attract_attr": "ATTR_PICKUP_RADIUS (base 160 px, max 240 px)",
+      "crowd_rule": "when too many on screen, merge into one with summed values",
+      "count_in_inventory": false,
+      "source_status": "active"
+    },
+    {
+      "id": "ITEM02",
+      "display_name_key": "ITEM02",
+      "category": "pickup",
+      "kind": "gold",
+      "effect": {
+        "type": "grant_meta_currency_gold",
+        "currency": "gold",
+        "description": "局外货币（金币）"
+      },
+      "sources": [
+        "enemies"
+      ],
+      "auto_attract": true,
+      "credited_immediately": true,
+      "lost_on_death": false,
+      "eager_gold_beats_death_loss": true,
+      "note": "Immediately credited to wallet; retained on death. Elite and boss gold is guaranteed; normal enemy gold is conditional. Chest insufficient-candidate conversions credit gold directly and never spawn ITEM02.",
+      "source_status": "active"
+    },
+    {
+      "id": "ITEM03",
+      "display_name_key": "ITEM03",
+      "category": "pickup",
+      "kind": "heal",
+      "effect": {
+        "type": "heal_hp",
+        "heal_amount": 25,
+        "cap": "ATTR_MAX_HP"
+      },
+      "sources": [
+        "mercy_drop"
+      ],
+      "stack_rule_for_mercy": "At most 1 pending ITEM03 on the field at any time.",
+      "notes": "The only natural entity source is the mercy drop after 1:00 while HP is below 30% and no pending ITEM03 exists. The v0.17.0 level-up fallback restores 25 HP directly without creating an ITEM03 entity. In the debug-only ITEM05 definition, a pickup during its 90 s trigger window directly restores 10 HP instead.",
+      "source_status": "active"
+    },
+    {
+      "id": "ITEM04",
+      "display_name_key": "ITEM04",
+      "category": "pickup",
+      "kind": "collect_all",
+      "effect": {
+        "type": "collect_all_of_types",
+        "collects": [
+          "ITEM01",
+          "ITEM02"
+        ],
+        "does_not_collect": [
+          "ITEM03",
+          "ITEM04",
+          "ITEM05",
+          "ITEM06"
+        ]
+      },
+      "sources": [],
+      "count_in_inventory": false,
+      "source_status": "debug_only_retained_definition",
+      "note": "Retained stable ID, effect and art definition for development debugging only. No current natural source; old MO01/MO02 do not generate and chests do not emit this pickup. Collects all on-field ITEM01 and ITEM02; never ITEM03, ITEM04, ITEM05 or ITEM06."
+    },
+    {
+      "id": "ITEM05",
+      "display_name_key": "ITEM05",
+      "category": "pickup",
+      "kind": "screen_nuke",
+      "effect": {
+        "type": "damage_all_on_screen_enemies_and_clear_enemy_projectiles",
+        "damage": 100,
+        "targets": "all_on_screen_enemies_including_bosses_and_elites",
+        "clears_enemy_projectiles": true
+      },
+      "sources": [],
+      "trigger_limit": {
+        "window_s": 90,
+        "max_successful_effects_per_window": 1,
+        "anchor": "player_trigger_time_not_drop_time"
+      },
+      "on_cooldown_pickup_effect": {
+        "type": "heal_hp",
+        "heal_amount": 10,
+        "cap": "ATTR_MAX_HP"
+      },
+      "count_in_inventory": false,
+      "source_status": "debug_only_retained_definition",
+      "note": "Retained stable ID, effect and art definition for development debugging only. No current natural source; old MO01/MO02 do not generate and chests do not emit this pickup. The 90 s limit anchors on player trigger time, not drop time; a pickup while the effect is on cooldown directly restores 10 HP. A future natural source requires a CR."
+    },
+    {
+      "id": "ITEM06",
+      "display_name_key": "ITEM06",
+      "category": "pickup",
+      "kind": "chest_container",
+      "effect": {
+        "type": "resolve_chest_passive",
+        "pauses_and_settles": true
+      },
+      "sources": [],
+      "contained_chest_ids": [
+        "CHEST01",
+        "CHEST02"
+      ],
+      "occupies_resource_bar": false,
+      "note": "Legacy generic chest-container definition retained for debugging only; not a natural drop source. Current CHEST01 and CHEST02 are generated directly by elites, events or the boss and settle immediately, without emitting an entity ITEM01–ITEM06.",
+      "source_status": "debug_only_retained_definition"
+    }
+  ],
+  "chests": [
+    {
+      "id": "CHEST01",
+      "display_name_key": "CHEST01",
+      "category": "chest",
+      "kind": "normal_chest",
+      "sources": [
+        {
+          "event": "elite_defeat at 3:00 normal form",
+          "count": 1
+        },
+        {
+          "event": "elite_defeat at 7:00 normal form",
+          "count": 1
+        },
+        {
+          "event": "elite_defeat at 11:00 normal form",
+          "count": 1
+        },
+        {
+          "event": "elite_defeat at 4:00 enhanced form",
+          "count": 1,
+          "note": "extra normal chest only; the 4:00 fixed CHEST02 is event-point generation and is not elite loot"
+        }
+      ],
+      "reward": {
+        "random_upgrade_draws": {
+          "base": 1,
+          "bonus_draw_chance_by_luck": [
+            {
+              "min_luck_pct": 125,
+              "extra_draws": 1,
+              "chance_pct": 25
+            },
+            {
+              "min_luck_pct": 150,
+              "extra_draws": 1,
+              "chance_pct": 50,
+              "note": "replaces the 25% chance when luck ≥150%"
+            }
+          ]
+        },
+        "draw_rule": "1 random upgrade from the currently available weapon/passive upgrade pool only; never draws training cards; gives 1 upgrade, no reroll/skip/banish; automatically applied by the rules layer and shown in UI15 settlement; does not enter the UI14 three-choice queue and neither consumes nor grants RES_REROLL/RES_SKIP/RES_BANISH",
+        "insufficient_candidates_conversion": {
+          "reward": "gold",
+          "gold_per_upgrade": 60,
+          "approximate": true,
+          "direct_meta_currency_credit": true,
+          "creates_pickup_entity": false,
+          "note": "Insufficient upgrade candidates convert directly to meta-currency gold; do not spawn ITEM02."
+        },
+        "resolve_order": [
+          "resolve chest",
+          "apply random upgrades immediately",
+          "display settlement UI15",
+          "resume/continue queue per same-frame order 06 §1.4"
+        ],
+        "random_upgrade_draw_pool": "currently available weapon/passive upgrades only; never training cards",
+        "draws_training_cards": false
+      },
+      "result_contract": {
+        "required_fields": [
+          "chestKind",
+          "evolutions",
+          "upgrades",
+          "goldConversions",
+          "applied"
+        ],
+        "applied_semantics": "snapshot of already-applied rewards for UI display only; UI must not re-apply or re-draw"
+      }
+    },
+    {
+      "id": "CHEST02",
+      "display_name_key": "CHEST02",
+      "category": "chest",
+      "kind": "evolution_chest",
+      "sources": [
+        {
+          "event": "4:00 fixed event-point generation",
+          "count": 1,
+          "unconditional": true,
+          "independent_of_enhanced_elite_defeat": true
+        },
+        {
+          "event": "boss defeat before D",
+          "count": 1,
+          "boss_ids": [
+            "B01"
+          ],
+          "note": "boss optional; not required for clear"
+        }
+      ],
+      "reward": {
+        "first": {
+          "type": "evolve_all_eligible_weapons_simultaneously",
+          "conditions_ref": "docs/02 §3.1, §3.5, §7.1",
+          "w09_line_condition": "W09 L6 + any one of SI01–SI04 L4",
+          "resources_consumed": "none",
+          "passives_not_returned_or_reset": true,
+          "old_projectiles_cleared": true,
+          "new_weapon_immediately_ready": true
+        },
+        "if_no_evolvable_weapon": {
+          "random_upgrade_draws": 2,
+          "random_upgrade_draws_fixed": true,
+          "luck_affects_draw_count": false,
+          "note": "No weapon can evolve: grant exactly 2 random upgrades. Luck never changes evolution eligibility or these 2 draws. Insufficient upgrade candidates convert directly to gold at 60 gold per upgrade without spawning a pickup."
+        },
+        "luck_affects_evolution": false,
+        "insufficient_candidates_conversion": {
+          "reward": "gold",
+          "gold_per_upgrade": 60,
+          "approximate": true,
+          "direct_meta_currency_credit": true,
+          "creates_pickup_entity": false,
+          "note": "Insufficient upgrade candidates convert directly to meta-currency gold; do not spawn ITEM02."
+        },
+        "draw_rule": "Random upgrades are drawn from currently available weapon/passive upgrades only, never training cards; auto-applied by the rules layer and displayed in UI15; do not enter the UI14 three-choice queue; do not consume or grant reroll/skip/banish",
+        "draws_training_cards": false
+      },
+      "result_contract": {
+        "required_fields": [
+          "chestKind",
+          "evolutions",
+          "upgrades",
+          "goldConversions",
+          "applied"
+        ],
+        "applied_semantics": "snapshot of already-applied rewards for UI display only; UI must not re-apply or re-draw"
+      },
+      "pickup_rule": "must approach and contact; no auto-attraction; remains on field if unpicked; does not block combat or D clear"
+    }
+  ],
+  "map_objects": [
+    {
+      "id": "MO01",
+      "display_name_key": "MO01",
+      "category": "map_object",
+      "stage_id": "S01",
+      "map_id": "M01",
+      "count_total_stage": 40,
+      "destructible": true,
+      "max_hp": 20,
+      "collision": "none (walkable; no collision body)",
+      "hit_rule": "weapons hitting it deal HP damage; only the last weapon's damage instance that hit it counts, do not re-trigger area damage",
+      "on_destroy": {
+        "effect": "creates a small-range bright zone (visual/gameplay light patch)",
+        "preserves_extinguished_base_silhouette": true,
+        "silhouette_has_no_collision_or_interaction": true
+      },
+      "drops": null,
+      "notes": "v0.17.0: retired and never generated. M01 has no fixed map objects and does not stream MO01. Stable ID, base HP, hit/light-zone definition, historical district counts and retired drop values are retained for traceability only. MO01 produces no drops in the current rules; legacy_retired_drops is not an active drop table.",
+      "lifecycle": "retired_definition_only",
+      "spawns_in_current_maps": false,
+      "legacy_retired_drops": {
+        "xp_orbs": {
+          "guaranteed": 3
+        },
+        "gold": {
+          "type": "guaranteed_range",
+          "min_amount": 1,
+          "max_amount": 3,
+          "note": "base amount rolled in 1–3 then × ATTR_GREED × stage gold modifier × (1 + curse_delta), floored"
+        },
+        "conditional_items": [
+          {
+            "item_id": "ITEM03",
+            "base_chance_pct": 5
+          },
+          {
+            "item_id": "ITEM04",
+            "base_chance_pct": 1
+          },
+          {
+            "item_id": "ITEM05",
+            "base_chance_pct": 0.5
+          }
+        ],
+        "luck_rule": "all conditional item drop chances are multiplied by ATTR_LUCK and capped at 50% per category"
+      }
+    },
+    {
+      "id": "MO02",
+      "display_name_key": "MO02",
+      "category": "map_object",
+      "stage_id": "S02",
+      "map_id": "M02",
+      "count_total_stage": 24,
+      "destructible": true,
+      "max_hp": 30,
+      "collision": "none (walkable ground; no collision body)",
+      "hit_rule": "can be hit by weapons; destroyed when HP reaches 0",
+      "on_destroy": {
+        "effect": {
+          "type": "enemy_damage_and_knockback",
+          "radius_px": 120,
+          "damage": 30,
+          "knockback": true,
+          "targets": "enemies",
+          "damages_hero": false
+        },
+        "visual": "one-frame bright ring, must not occlude enemy outlines",
+        "friendly_to_hero": true
+      },
+      "drops": null,
+      "notes": "v0.17.0: retired and never generated. M02 has no fixed map objects and does not stream MO02. Stable ID, base HP and friendly destroy effect are retained for traceability only; legacy_retired_drops records the retired original design and is not an active drop table. Does not hurt the hero.",
+      "lifecycle": "retired_definition_only",
+      "spawns_in_current_maps": false,
+      "legacy_retired_drops": {
+        "xp_orbs": {
+          "guaranteed": 5
+        },
+        "gold": {
+          "type": "conditional",
+          "chance_pct": 10,
+          "amount_per_drop": 2
+        }
+      }
+    },
+    {
+      "id": "MO03",
+      "display_name_key": "MO03",
+      "category": "map_object",
+      "stage_id": "S03",
+      "map_id": "M03",
+      "count_total_stage": 3,
+      "destructible": false,
+      "max_hp": null,
+      "collision": "MO03 body is a circular convex obstacle (radius not numerically specified); trigger platform is walkable and flush with ground; body does not block main path",
+      "trigger": {
+        "type": "stand_on_trigger_platform",
+        "channel_s": 0.5,
+        "needs_button": false,
+        "platform_flush_with_ground": true,
+        "cancellable_visual_feedback": true,
+        "effect": {
+          "type": "stun_and_damage_enemies_in_radius",
+          "radius_px": 500,
+          "stun_duration_s": 1.5,
+          "damage": 30,
+          "targets": "enemies",
+          "boss_takes_damage": true,
+          "boss_immune_to_stun": true,
+          "elite_stun_duration_multiplier": 0.5,
+          "elite_stun_duration_s": 0.75
+        },
+        "per_instance_cooldown_s": 45,
+        "cooldowns_independent": true,
+        "repeatable": true,
+        "counts_toward_alive_or_quota": false,
+        "occludes_warnings": false
+      },
+      "notes": "Three MO03 at west, north and east outer-ring midpoints; south has no MO03 and stays a safe entrance. Does not auto-trigger from walking past; player must stand on the platform 0.5 s.",
+      "lifecycle": "active",
+      "spawns_in_current_maps": true
+    },
+    {
+      "id": "MO04",
+      "display_name_key": "MO04",
+      "category": "map_object",
+      "stage_id": "S03",
+      "map_id": "M03",
+      "count_total_stage": 1,
+      "destructible": false,
+      "max_hp": null,
+      "collision": "no combat collision; hidden interactable",
+      "trigger": {
+        "type": "hidden_interaction",
+        "once_per_run": true,
+        "effect": {
+          "type": "unlock_achievement",
+          "achievement_id": "A30"
+        },
+        "combat_reward": null
+      },
+      "notes": "Located at SW corner area behind static broken stairs shallow alcove; proximity/first interaction unlocks A30. docs/02 §5.4 says 首次交互, docs/06 §4.4 says 靠近即触发; both agree on once per run and no combat reward. Does not affect waves, quota or timer. No fake walls, no special weapon required.",
+      "lifecycle": "active",
+      "spawns_in_current_maps": true
+    }
+  ],
+  "enemy_drop_tables": {
+    "E01": {
+      "xp_orbs": {
+        "guaranteed": 1
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 5,
+        "amount_per_drop": 1
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E02": {
+      "xp_orbs": {
+        "guaranteed": 1
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 4,
+        "amount_per_drop": 1
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E03": {
+      "xp_orbs": {
+        "guaranteed": 2
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 6,
+        "amount_per_drop": 1
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E04": {
+      "xp_orbs": {
+        "guaranteed": 4
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 10,
+        "amount_per_drop": 2
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E05": {
+      "xp_orbs": {
+        "guaranteed": 2
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 5,
+        "amount_per_drop": 1
+      },
+      "chest": null,
+      "on_death_spawns": {
+        "derived_unit_count": 2,
+        "derived_unit_xp_each": 1,
+        "derived_unit_gold_gain": 0
+      },
+      "lifecycle": "active"
+    },
+    "E06": {
+      "xp_orbs": {
+        "guaranteed": 3
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 8,
+        "amount_per_drop": 2
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E07": {
+      "xp_orbs": {
+        "guaranteed": 3
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 8,
+        "amount_per_drop": 1
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E08": {
+      "xp_orbs": {
+        "guaranteed": 2
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 5,
+        "amount_per_drop": 1
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E09": {
+      "xp_orbs": {
+        "guaranteed": 4
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 10,
+        "amount_per_drop": 2
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E10": {
+      "xp_orbs": {
+        "guaranteed": 3
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 7,
+        "amount_per_drop": 1
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E11": {
+      "xp_orbs": {
+        "guaranteed": 5
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 15,
+        "amount_per_drop": 3
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "E12": {
+      "xp_orbs": {
+        "guaranteed": 3
+      },
+      "gold": {
+        "type": "conditional",
+        "chance_pct": 6,
+        "amount_per_drop": 1
+      },
+      "chest": null,
+      "lifecycle": "active"
+    },
+    "EL01": {
+      "xp_orbs": {
+        "guaranteed": 20
+      },
+      "gold": {
+        "type": "guaranteed",
+        "chance_pct": 100,
+        "amount_per_drop": 30
+      },
+      "chest": {
+        "type": "guaranteed_on_defeat",
+        "chest_id": "CHEST01",
+        "count": 1,
+        "forms": {
+          "normal_3_00_7_00_11_00": 1,
+          "enhanced_4_00": 1
+        }
+      },
+      "lifecycle": "active"
+    },
+    "EL02": {
+      "xp_orbs": {
+        "guaranteed": 30
+      },
+      "gold": {
+        "type": "guaranteed",
+        "chance_pct": 100,
+        "amount_per_drop": 40
+      },
+      "chest": {
+        "type": "guaranteed_on_defeat",
+        "chest_id": "CHEST01",
+        "count": 1,
+        "legacy_retired_forms": {
+          "normal_2_00_and_6_00": 1,
+          "enhanced_4_00": 1
+        }
+      },
+      "lifecycle": "retired_definition_only",
+      "retired_note": "v0.17.0 retired stable ID; base row kept for traceability only. Not spawned, not used for achievements and not a current drop/chest source."
+    },
+    "EL03": {
+      "xp_orbs": {
+        "guaranteed": 40
+      },
+      "gold": {
+        "type": "guaranteed",
+        "chance_pct": 100,
+        "amount_per_drop": 50
+      },
+      "chest": {
+        "type": "guaranteed_on_defeat",
+        "chest_id": "CHEST01",
+        "count": 1,
+        "legacy_retired_forms": {
+          "normal_2_00_and_6_00": 1,
+          "enhanced_4_00": 1
+        }
+      },
+      "lifecycle": "retired_definition_only",
+      "retired_note": "v0.17.0 retired stable ID; base row kept for traceability only. Not spawned, not used for achievements and not a current drop/chest source."
+    },
+    "B01": {
+      "xp_orbs": {
+        "guaranteed": 100
+      },
+      "gold": {
+        "type": "guaranteed",
+        "chance_pct": 100,
+        "amount_per_drop": 150
+      },
+      "chest": {
+        "type": "guaranteed_on_defeat_before_D",
+        "chest_id": "CHEST02",
+        "count": 1
+      },
+      "luck_exempt_gold": true,
+      "lifecycle": "active"
+    },
+    "B02": {
+      "xp_orbs": {
+        "guaranteed": 200
+      },
+      "gold": {
+        "type": "guaranteed",
+        "chance_pct": 100,
+        "amount_per_drop": 250
+      },
+      "chest": {
+        "type": "guaranteed_on_defeat_before_D",
+        "chest_id": "CHEST02",
+        "count": 1
+      },
+      "luck_exempt_gold": true,
+      "lifecycle": "retired_definition_only",
+      "retired_note": "v0.17.0 retired stable ID; base row kept for traceability only. No stage timeline appearance and not a current drop/chest source."
+    },
+    "B03": {
+      "xp_orbs": {
+        "guaranteed": 400
+      },
+      "gold": {
+        "type": "guaranteed",
+        "chance_pct": 100,
+        "amount_per_drop": 500
+      },
+      "chest": {
+        "type": "guaranteed_on_defeat_before_D",
+        "chest_id": "CHEST02",
+        "count": 1
+      },
+      "luck_exempt_gold": true,
+      "lifecycle": "retired_definition_only",
+      "retired_note": "v0.17.0 retired stable ID; base row kept for traceability only. No stage timeline appearance and not a current drop/chest source."
+    }
+  },
+  "conditional_drop_rules": {
+    "applied_to": [
+      "E01–E12 normal enemy ITEM02 gold conditional drops"
+    ],
+    "applied_enemy_ids": [
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E08",
+      "E09",
+      "E10",
+      "E11",
+      "E12"
+    ],
+    "produced_pickup_id": "ITEM02",
+    "formula": "min(50%, base_chance_pct × ATTR_LUCK), ATTR_LUCK normalized (percent/100)",
+    "luck_cap_pct": 50,
+    "guaranteed_drops_not_affected": true,
+    "retired_map_objects_and_debug_items_excluded": true,
+    "source": "docs/02 §5.2"
+  },
+  "mercy": {
+    "id": "MERCY_ITEM03",
+    "sources": "docs/02 §5.3",
+    "trigger_hp_pct_below": 30,
+    "check_interval_s": 60,
+    "drop_item_id": "ITEM03",
+    "drop_radius_px": {
+      "min": 0,
+      "max": 80,
+      "anchor": "player"
+    },
+    "counts_against_normal_drop_cap": false,
+    "stacking": false,
+    "max_pending_on_field": 1,
+    "on_retrigger_when_one_pending": "refresh the single pending ITEM03's position (do not create a second)",
+    "note": "Does not stack with itself. At most 1 pending ITEM03 on the field; re-trigger refreshes that pending pickup instead of creating a second. Does not count against normal drop caps.",
+    "enabled_after_s": 60,
+    "activation_rule": "This run at or after 1:00 (60 s), when player HP is below 30%",
+    "entity_source_scope": "Only natural entity source for ITEM03; level-up fallback heal is direct and never creates ITEM03."
+  },
+  "cooldowns_and_caps": {
+    "ITEM05_trigger_cooldown_s": 90,
+    "ITEM05_trigger_anchor": "player pickup/trigger time, not drop time",
+    "ITEM05_cooldown_pickup_converts_to": {
+      "type": "heal_hp",
+      "amount": 10,
+      "cap": "ATTR_MAX_HP"
+    },
+    "ITEM03_max_pending_on_field": 1,
+    "MO03_per_instance_cooldown_s": 45,
+    "MO04_per_run_limit": 1,
+    "upgrade_fallback_cards": {
+      "when": "all legal weapon/passive candidates AND all available training cards are exhausted, and the current draw still yields fewer than 3 cards",
+      "cards": [
+        {
+          "type": "ITEM03",
+          "heal_hp": 25,
+          "applies_as": "direct_heal_no_ITEM03_pickup_entity"
+        },
+        {
+          "type": "gold",
+          "amount": 30,
+          "applies_as": "direct_meta_currency_gold_no_ITEM02_pickup_entity"
+        }
+      ],
+      "fallback_cards_are_pickup_entities": false,
+      "enters_pool": false,
+      "can_be_rerolled_banished_or_skipped": "no; fallback cards never enter the candidate pool. Skip returns 25% × XP_NEED(current level) and does not trigger fallback cards.",
+      "source": "docs/02 §7.4"
+    },
+    "chest_gold_conversion_per_upgrade": 60,
+    "chest_gold_conversion_is_approximate": true,
+    "ITEM05_definition_status": "debug_only_no_natural_source",
+    "chest_gold_conversion_is_direct_no_ITEM02_entity": true
+  },
+  "level_up_card_rules_referenced": {
+    "source": "docs/02 §7.4–§7.4.1",
+    "choice_count": 3,
+    "new_item_weight": 100,
+    "owned_upgrade_weight": 120,
+    "training_card_weight": 40,
+    "training_cards": {
+      "kind": "training",
+      "attribute_count": 18,
+      "initially_all_eligible": true,
+      "eligibility": "dynamic: only ATTR_* cards whose actual stacks can still increase without reaching a cap remain in the pool",
+      "ignores_hero_pools_and_slots": true,
+      "max_one_candidate_per_attribute_per_draw": true,
+      "source": "docs/02 §7.4.1"
+    },
+    "weighted_draw_without_replacement": true,
+    "skip_xp_refund": "floor(25% × XP_NEED(current level))",
+    "reroll": "exclude the current three cards and redraw 3 with the same weights; if candidates are insufficient, use fallback only under the exhausted-pool rule",
+    "banish": "remove the chosen card's base item from this run's future candidate pool (including future upgrades); cannot banish training cards or fallback cards; does not refund resources",
+    "fallback_requires_all_legal_weapon_passive_and_available_training_candidates_exhausted": true,
+    "skip_triggers_fallback": false,
+    "chests_draw_training_cards": false,
+    "luck_and_curse_do_not_affect_card_weights": true,
+    "resources_per_run_caps": {
+      "RES_REROLL": 2,
+      "RES_SKIP": 2,
+      "RES_BANISH": 2,
+      "initial": 0
+    }
+  },
+  "enemy_drop_table_lifecycle": {
+    "active_ids": [
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E08",
+      "E09",
+      "E10",
+      "E11",
+      "E12",
+      "EL01",
+      "B01"
+    ],
+    "retired_definition_only_ids": [
+      "EL02",
+      "EL03",
+      "B02",
+      "B03"
+    ],
+    "note": "Active IDs are the only rows used by v0.17.0 stages/drop sources. Retired IDs keep stable definitions only; they have no current timeline, spawn, chest or natural drop."
+  }
+}

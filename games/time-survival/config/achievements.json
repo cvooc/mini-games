@@ -1,0 +1,1603 @@
+{
+  "schema_version": 1,
+  "content_source": {
+    "authority": "docs/08-成就系统.md (v0.5.0) §2–§5 for conditions/rewards/judgement; docs/02 §1.2, §7.5 for resource caps and ads; docs/12 §8 for name/title/cosmetic keys only"
+  },
+  "id_namespace": "achievement",
+  "counts": {
+    "total": 36,
+    "hidden": 1,
+    "visible": 35
+  },
+  "categories": [
+    {
+      "id": "start",
+      "name": "启程篇",
+      "range": [
+        "A01",
+        "A10"
+      ],
+      "name_key": "achievement.category.start"
+    },
+    {
+      "id": "challenge",
+      "name": "挑战篇",
+      "range": [
+        "A11",
+        "A20"
+      ],
+      "name_key": "achievement.category.challenge"
+    },
+    {
+      "id": "build",
+      "name": "构筑篇",
+      "range": [
+        "A21",
+        "A26"
+      ],
+      "name_key": "achievement.category.build"
+    },
+    {
+      "id": "exploration",
+      "name": "探索篇",
+      "range": [
+        "A27",
+        "A35"
+      ],
+      "name_key": "achievement.category.exploration"
+    },
+    {
+      "id": "completion",
+      "name": "圆满篇",
+      "range": [
+        "A36",
+        "A36"
+      ],
+      "name_key": "achievement.category.completion"
+    }
+  ],
+  "hidden_policy": {
+    "hidden_achievement_ids": [
+      "A30"
+    ],
+    "all_others_always_visible": true,
+    "pre_unlock_display": {
+      "name": "???",
+      "condition_hidden": true,
+      "title_hidden": true,
+      "icon_hidden": true,
+      "neutral_hint_key": "achievement.A30.hidden_hint",
+      "neutral_hint_text_zh": "关卡深处还有不露痕迹的隐藏交互物",
+      "optional_themed_hint_text_zh": "沉钟楼里，还藏着一盏旧灯。"
+    },
+    "post_unlock_display": "normal_name_title_condition_icon",
+    "does_not_leak_condition_or_title_before_unlock": true,
+    "A36_requires_A30": true,
+    "nextGoalHint_must_not_leak_A30": true
+  },
+  "reward_policy": {
+    "all_rewards_listed_per_achievement": true,
+    "titles": "Every achievement grants a title; docs/12 §8 defines display text by title_key; equip one title at a time, cosmetic only, no stats",
+    "appearance_only_A36": true,
+    "resource_cap_rewards": [
+      "A09",
+      "A24"
+    ],
+    "resource_caps_each_plus_1": true,
+    "resource_caps_stacking_rule": "A09 and A24 each add +1 per-run cap to RES_REROLL, RES_SKIP and RES_BANISH; total max each 2 per run (docs/08 §2.2, docs/02 §1.2)",
+    "max_per_run_caps_after_all": {
+      "RES_REROLL": 2,
+      "RES_SKIP": 2,
+      "RES_BANISH": 2
+    },
+    "no_direct_gold_or_attribute_rewards": true,
+    "ads_never_directly_complete_achievements": true,
+    "ad_special_rulings": {
+      "AD01_counts_as_revival_use_for_A12_and_excludes_A14_A15_A16": true,
+      "AD04_excluded_from_A33_total_gold_earned": true,
+      "AD02_AD03_do_not_mark_any_achievement_or_skip_conditions": true,
+      "all_36_offline_without_ads": true,
+      "A12_completable_via_U11_free_revival": true
+    }
+  },
+  "judgement_rules": {
+    "run_definition": "from stage load complete until D reached clear, death with no revive and abandon/AD failure, or voluntary exit; death overlay wait does not advance game time; restart is new run",
+    "clear": "player alive at D; revivals allowed unless no-revive condition specified; final boss kill not required for clear",
+    "boss_defeated": "boss HP reaches 0 before D; alive at D does not count",
+    "no_revival_used": "neither ATTR_REVIVAL consumed nor AD01 successfully used this run; buying U11 without triggering still counts unused",
+    "no_damage": "HP never decreased from enemy damage, persistent damage zones, boss moves or enemy effects; natural recovery does not violate; armor reducing incoming to zero HP loss does not violate",
+    "single_run": "non-clear conditions unlock at achievement moment; clear conditions unlock at D settlement; failure/exit keeps already unlocked, drops unbroadcast run conditions; cumulative lifetime counters persist",
+    "simultaneous_hold": "true at any instant; once unlocked not revoked even if lost later",
+    "chest_opened": "player actively picks up and settles chest; ground spawn without pickup does not count; chests do not auto-magnet",
+    "map_object_MO01_MO02_destroyed": "last damage from player weapon or other player effect; destroyed by enemy/other sources does not count",
+    "MO03_trigger": "standing on its interaction pad(s) in S03 and successful trigger; same object repeat counts for A17; A35 requires all 3 distinct instances each at least once; details docs/02 §5.4",
+    "ITEM05_trigger": "first effect damages enemies and clears enemy projectiles; repeated pickup within 90 s heals instead and does not count",
+    "lifetime_gold_earned": "account lifetime from zero including enemies, MO01, chests and settlement; does not deduct spending; refunds not counted as earned; AD04 excluded from totalGoldEarned and A33",
+    "non_clear_evaluation": "achievement service processes event queue after each frame; multiple unlocks same frame queued/displayed ascending by ID; settlement summary newUnlocks ascending, merged by achievement, idempotent by resultId"
+  },
+  "event_hooks_ref": {
+    "EVT_RUN_STARTED": "record run flags",
+    "EVT_RUN_CLEARED": "clear/no-damage/no-revive/no-chest/no-MO03 checks",
+    "EVT_ENEMY_KILLED": "A19 kill count",
+    "EVT_BOSS_KILLED": "A02,A06,A14–A16",
+    "EVT_WEAPON_EVOLVED": "A03,A09,A23",
+    "EVT_ITEM_ACQUIRED": "A26 resources usage and chest opening",
+    "EVT_ITEM_USED": "A26,ITEM05 effects",
+    "EVT_MAP_OBJECT_DESTROYED": "A27,A28,A34",
+    "EVT_MAP_OBJECT_TRIGGERED": "A17,A29,A35",
+    "EVT_HIDDEN_OBJECT_TOUCHED": "A30",
+    "EVT_GOLD_GAINED": "A33"
+  },
+  "display_name_source": "docs/12 §8 (achievement name/title mapping; only keys stored in config; A30 title differs from name per docs/12 §8.4, A36 title and COS01 appearance per §8.5)",
+  "achievements": [
+    {
+      "id": "A01",
+      "name_key": "achievement.A01.name",
+      "title_key": "achievement.A01.title",
+      "category_id": "start",
+      "condition_text_zh": "通关 S01（到达 20:00 且存活）。",
+      "trigger": {
+        "kind": "stage_clear",
+        "stageId": "S01",
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [
+            "S02"
+          ],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A02",
+      "name_key": "achievement.A02.name",
+      "title_key": "achievement.A02.title",
+      "category_id": "start",
+      "condition_text_zh": "在 S01 击败最终首领 B01。",
+      "trigger": {
+        "kind": "boss_defeated",
+        "stageId": "S01",
+        "bossId": "B01",
+        "scope": "run",
+        "mustBeBeforeD": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [
+            "W03"
+          ],
+          "passives": [
+            "P03"
+          ],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A03",
+      "name_key": "achievement.A03.name",
+      "title_key": "achievement.A03.title",
+      "category_id": "start",
+      "condition_text_zh": "在任意一局中完成 1 次武器进化。",
+      "trigger": {
+        "kind": "weapons_evolved",
+        "count": 1,
+        "scope": "run",
+        "cumulativeWithinRun": true,
+        "distinctBaseWeapons": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [
+            "W04"
+          ],
+          "passives": [
+            "P04"
+          ],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A04",
+      "name_key": "achievement.A04.name",
+      "title_key": "achievement.A04.title",
+      "category_id": "start",
+      "condition_text_zh": "在任意一局中到达 8:00。",
+      "trigger": {
+        "kind": "time_reached",
+        "stageId": null,
+        "seconds": 480,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": [
+            "C02"
+          ]
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A05",
+      "name_key": "achievement.A05.name",
+      "title_key": "achievement.A05.title",
+      "category_id": "start",
+      "condition_text_zh": "在 S02 中到达 8:00。",
+      "trigger": {
+        "kind": "time_reached",
+        "stageId": "S02",
+        "seconds": 480,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [
+            "W05"
+          ],
+          "passives": [
+            "P05"
+          ],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A06",
+      "name_key": "achievement.A06.name",
+      "title_key": "achievement.A06.title",
+      "category_id": "start",
+      "condition_text_zh": "在 S02 击败统一首领 B01。",
+      "trigger": {
+        "kind": "boss_defeated",
+        "stageId": "S02",
+        "bossId": "B01",
+        "scope": "run",
+        "mustBeBeforeD": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [
+            "W06"
+          ],
+          "passives": [
+            "P06"
+          ],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A07",
+      "name_key": "achievement.A07.name",
+      "title_key": "achievement.A07.title",
+      "category_id": "start",
+      "condition_text_zh": "在任意一局中击败 3 名精英（EL01，含强化形态）。",
+      "trigger": {
+        "kind": "elites_defeated",
+        "count": 3,
+        "enemyIds": [
+          "EL01"
+        ],
+        "scope": "run",
+        "cumulativeWithinRun": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [
+            "W07"
+          ],
+          "passives": [
+            "P07"
+          ],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A08",
+      "name_key": "achievement.A08.name",
+      "title_key": "achievement.A08.title",
+      "category_id": "start",
+      "condition_text_zh": "通关 S02（到达 20:00 且存活）。",
+      "trigger": {
+        "kind": "stage_clear",
+        "stageId": "S02",
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [
+            "S03"
+          ],
+          "shared_weapons": [
+            "W08"
+          ],
+          "passives": [
+            "P08"
+          ],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A09",
+      "name_key": "achievement.A09.name",
+      "title_key": "achievement.A09.title",
+      "category_id": "start",
+      "condition_text_zh": "在任意一局中完成 2 把武器的进化。",
+      "trigger": {
+        "kind": "weapons_evolved",
+        "count": 2,
+        "scope": "run",
+        "cumulativeWithinRun": true,
+        "distinctBaseWeapons": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": [
+            "C03"
+          ]
+        },
+        "resource_caps_bonus": {
+          "RES_REROLL": 1,
+          "RES_SKIP": 1,
+          "RES_BANISH": 1
+        },
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A10",
+      "name_key": "achievement.A10.name",
+      "title_key": "achievement.A10.title",
+      "category_id": "start",
+      "condition_text_zh": "在任意一局中同时持有 5 把武器。",
+      "trigger": {
+        "kind": "weapons_held",
+        "count": 5,
+        "evolvedOnly": false,
+        "simultaneous": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": [
+            "C04"
+          ]
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A11",
+      "name_key": "achievement.A11.name",
+      "title_key": "achievement.A11.title",
+      "category_id": "challenge",
+      "condition_text_zh": "通关任意关卡，且该局生命值从未因敌方效果下降。",
+      "trigger": {
+        "kind": "clear_no_damage",
+        "stageId": null,
+        "scope": "run",
+        "violationDamageSources": [
+          "enemy_damage",
+          "enemy_persistent_damage_zones",
+          "boss_attacks",
+          "enemy_effects"
+        ],
+        "naturalRecoveryViolates": false,
+        "damageReducedToZeroViolates": false
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A12",
+      "name_key": "achievement.A12.name",
+      "title_key": "achievement.A12.title",
+      "category_id": "challenge",
+      "condition_text_zh": "在任意一局中触发 1 次复活（`ATTR_REVIVAL` 或 `AD01`），并在该局最终通关。",
+      "trigger": {
+        "kind": "revived_and_cleared",
+        "count": 1,
+        "stageId": null,
+        "revivalSources": [
+          "ATTR_REVIVAL",
+          "AD01"
+        ],
+        "requiresFinalClear": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A13",
+      "name_key": "achievement.A13.name",
+      "title_key": "achievement.A13.title",
+      "category_id": "challenge",
+      "condition_text_zh": "通关任意关卡时，当前生命不高于生命上限的 10%。",
+      "trigger": {
+        "kind": "clear_hp_at_most_pct",
+        "stageId": null,
+        "pct": 10,
+        "scope": "run",
+        "evaluatedAt": "D_clear_snapshot"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A14",
+      "name_key": "achievement.A14.name",
+      "title_key": "achievement.A14.title",
+      "category_id": "challenge",
+      "condition_text_zh": "在 S01 击败 B01，且该局未使用复活。",
+      "trigger": {
+        "kind": "boss_defeated_no_revive",
+        "stageId": "S01",
+        "bossId": "B01",
+        "excludedRevivalSources": [
+          "ATTR_REVIVAL",
+          "AD01"
+        ],
+        "mustBeBeforeD": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A15",
+      "name_key": "achievement.A15.name",
+      "title_key": "achievement.A15.title",
+      "category_id": "challenge",
+      "condition_text_zh": "在 S02 击败统一首领 B01，且该局未使用复活。",
+      "trigger": {
+        "kind": "boss_defeated_no_revive",
+        "stageId": "S02",
+        "bossId": "B01",
+        "excludedRevivalSources": [
+          "ATTR_REVIVAL",
+          "AD01"
+        ],
+        "mustBeBeforeD": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A16",
+      "name_key": "achievement.A16.name",
+      "title_key": "achievement.A16.title",
+      "category_id": "challenge",
+      "condition_text_zh": "在 S03 击败统一首领 B01，且该局未使用复活。",
+      "trigger": {
+        "kind": "boss_defeated_no_revive",
+        "stageId": "S03",
+        "bossId": "B01",
+        "excludedRevivalSources": [
+          "ATTR_REVIVAL",
+          "AD01"
+        ],
+        "mustBeBeforeD": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A17",
+      "name_key": "achievement.A17.name",
+      "title_key": "achievement.A17.title",
+      "category_id": "challenge",
+      "condition_text_zh": "在 S03 单局内累计成功触发 MO03 交互 5 次（同一物件可重复计数）。",
+      "trigger": {
+        "kind": "map_object_triggers",
+        "stageId": "S03",
+        "objectId": "MO03",
+        "count": 5,
+        "distinct": false,
+        "sameInstanceRepeatCounts": true,
+        "cumulativeWithinRun": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A18",
+      "name_key": "achievement.A18.name",
+      "title_key": "achievement.A18.title",
+      "category_id": "challenge",
+      "condition_text_zh": "在任意一局中，同时拥有 3 个达到 L4 的被动道具（通用被动与专属被动均可计入）。",
+      "trigger": {
+        "kind": "passives_at_max_level",
+        "count": 3,
+        "level": 4,
+        "includesGeneralP": true,
+        "includesExclusiveSI": true,
+        "simultaneous": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A19",
+      "name_key": "achievement.A19.name",
+      "title_key": "achievement.A19.title",
+      "category_id": "challenge",
+      "condition_text_zh": "在任意一局中单局击败 1000 个敌人。",
+      "trigger": {
+        "kind": "kills",
+        "count": 1000,
+        "scope": "run",
+        "cumulativeWithinRun": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A20",
+      "name_key": "achievement.A20.name",
+      "title_key": "achievement.A20.title",
+      "category_id": "challenge",
+      "condition_text_zh": "在任意一局中从未拾取任何宝箱（CHEST01/CHEST02），并通关该局。",
+      "trigger": {
+        "kind": "clear_without_chests",
+        "stageId": null,
+        "chestIds": [
+          "CHEST01",
+          "CHEST02"
+        ],
+        "requiresClear": true,
+        "requiresActivePickupToCountAsOpened": true,
+        "groundSpawnWithoutPickupAllowed": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A21",
+      "name_key": "achievement.A21.name",
+      "title_key": "achievement.A21.title",
+      "category_id": "build",
+      "condition_text_zh": "在任意一局中，将任意一把基础武器升至 L6。",
+      "trigger": {
+        "kind": "weapons_at_level",
+        "count": 1,
+        "level": 6,
+        "weaponForm": "base",
+        "simultaneous": false,
+        "cumulativeDistinctWeapons": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": [
+            "C05"
+          ]
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A22",
+      "name_key": "achievement.A22.name",
+      "title_key": "achievement.A22.title",
+      "category_id": "build",
+      "condition_text_zh": "在任意一局中，同时拥有 4 个 L4 被动道具。",
+      "trigger": {
+        "kind": "passives_at_max_level",
+        "count": 4,
+        "level": 4,
+        "includesGeneralP": true,
+        "includesExclusiveSI": true,
+        "simultaneous": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A23",
+      "name_key": "achievement.A23.name",
+      "title_key": "achievement.A23.title",
+      "category_id": "build",
+      "condition_text_zh": "在任意一局中，同时持有 3 把进化武器。",
+      "trigger": {
+        "kind": "weapons_held",
+        "count": 3,
+        "evolvedOnly": true,
+        "simultaneous": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": [
+            "C06"
+          ]
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A24",
+      "name_key": "achievement.A24.name",
+      "title_key": "achievement.A24.title",
+      "category_id": "build",
+      "condition_text_zh": "通关 S03（到达 20:00 且存活）。",
+      "trigger": {
+        "kind": "stage_clear",
+        "stageId": "S03",
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {
+          "RES_REROLL": 1,
+          "RES_SKIP": 1,
+          "RES_BANISH": 1
+        },
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A25",
+      "name_key": "achievement.A25.name",
+      "title_key": "achievement.A25.title",
+      "category_id": "build",
+      "condition_text_zh": "在任意一局中，将 3 把基础武器升至 L6。",
+      "trigger": {
+        "kind": "weapons_at_level",
+        "count": 3,
+        "level": 6,
+        "weaponForm": "base",
+        "simultaneous": false,
+        "cumulativeDistinctWeapons": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A26",
+      "name_key": "achievement.A26.name",
+      "title_key": "achievement.A26.title",
+      "category_id": "build",
+      "condition_text_zh": "在任意一局中，重选、跳过、放逐各至少使用 1 次。",
+      "trigger": {
+        "kind": "used_resources_all",
+        "resources": [
+          "RES_REROLL",
+          "RES_SKIP",
+          "RES_BANISH"
+        ],
+        "minEach": 1,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A27",
+      "name_key": "achievement.A27.name",
+      "title_key": "achievement.A27.title",
+      "category_id": "exploration",
+      "condition_text_zh": "在任意一局中击败 200 个敌人。",
+      "trigger": {
+        "kind": "kills",
+        "count": 200,
+        "scope": "run",
+        "cumulativeWithinRun": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A28",
+      "name_key": "achievement.A28.name",
+      "title_key": "achievement.A28.title",
+      "category_id": "exploration",
+      "condition_text_zh": "在任意一局中开启 4 个普通宝箱 CHEST01。",
+      "trigger": {
+        "kind": "chests_opened",
+        "chestId": "CHEST01",
+        "count": 4,
+        "requiresActivePickup": true,
+        "scope": "run",
+        "cumulativeWithinRun": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A29",
+      "name_key": "achievement.A29.name",
+      "title_key": "achievement.A29.title",
+      "category_id": "exploration",
+      "condition_text_zh": "在 S03 全程不触发任何 MO03，并通关该局。",
+      "trigger": {
+        "kind": "map_object_never_triggered_and_clear",
+        "stageId": "S03",
+        "objectId": "MO03",
+        "triggeredCountMustBe": 0,
+        "requiresClear": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A30",
+      "name_key": "achievement.A30.name",
+      "title_key": "achievement.A30.title",
+      "category_id": "exploration",
+      "condition_text_zh": "在 S03 找到并交互隐藏交互物 MO04。**隐藏成就**",
+      "trigger": {
+        "kind": "hidden_object_touched",
+        "stageId": "S03",
+        "objectId": "MO04",
+        "scope": "run"
+      },
+      "hidden_before_unlock": true,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "hidden_until_unlocked"
+    },
+    {
+      "id": "A31",
+      "name_key": "achievement.A31.name",
+      "title_key": "achievement.A31.title",
+      "category_id": "exploration",
+      "condition_text_zh": "在任意一局中开启 2 个普通宝箱 CHEST01。",
+      "trigger": {
+        "kind": "chests_opened",
+        "chestId": "CHEST01",
+        "count": 2,
+        "requiresActivePickup": true,
+        "scope": "run",
+        "cumulativeWithinRun": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A32",
+      "name_key": "achievement.A32.name",
+      "title_key": "achievement.A32.title",
+      "category_id": "exploration",
+      "condition_text_zh": "在任意一局中获得 2 个进化宝箱 CHEST02（固定 4:00 与击败 17:30 可选 B01 各一个）。",
+      "trigger": {
+        "kind": "chests_opened",
+        "chestId": "CHEST02",
+        "count": 2,
+        "requiresActivePickup": true,
+        "expectedSources": [
+          "event_4_00",
+          "boss_defeat"
+        ],
+        "scope": "run",
+        "cumulativeWithinRun": true
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A33",
+      "name_key": "achievement.A33.name",
+      "title_key": "achievement.A33.title",
+      "category_id": "exploration",
+      "condition_text_zh": "累计获得 3,000 金币（历史累计，不扣已消费部分；不含 `AD04` 广告金币）。",
+      "trigger": {
+        "kind": "lifetime_gold_earned",
+        "amount": 3000,
+        "scope": "account_lifetime",
+        "excludedSources": [
+          "AD04"
+        ],
+        "refundsCountAsEarned": false,
+        "spendingDeducts": false,
+        "countedSources": [
+          "enemies",
+          "MO01",
+          "chests",
+          "run_settlement_gold"
+        ]
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A34",
+      "name_key": "achievement.A34.name",
+      "title_key": "achievement.A34.title",
+      "category_id": "exploration",
+      "condition_text_zh": "在任意一局中持有 5 条达到 L6 的不同基础武器线（含已进化的同一基础武器线，不重复计）。",
+      "trigger": {
+        "kind": "weapons_at_level",
+        "count": 5,
+        "level": 6,
+        "weaponForm": "base",
+        "simultaneous": false,
+        "cumulativeDistinctWeapons": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A35",
+      "name_key": "achievement.A35.name",
+      "title_key": "achievement.A35.title",
+      "category_id": "exploration",
+      "condition_text_zh": "在 S03 单局内触发全部 3 个 MO03 各至少 1 次。",
+      "trigger": {
+        "kind": "map_object_triggers",
+        "stageId": "S03",
+        "objectId": "MO03",
+        "count": 3,
+        "distinct": true,
+        "allInstancesAtLeastOnce": true,
+        "scope": "run"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    },
+    {
+      "id": "A36",
+      "name_key": "achievement.A36.name",
+      "title_key": "achievement.A36.title",
+      "category_id": "completion",
+      "condition_text_zh": "完成其余 35 项成就。",
+      "trigger": {
+        "kind": "all_other_achievements",
+        "requiredIds": [
+          "A01",
+          "A02",
+          "A03",
+          "A04",
+          "A05",
+          "A06",
+          "A07",
+          "A08",
+          "A09",
+          "A10",
+          "A11",
+          "A12",
+          "A13",
+          "A14",
+          "A15",
+          "A16",
+          "A17",
+          "A18",
+          "A19",
+          "A20",
+          "A21",
+          "A22",
+          "A23",
+          "A24",
+          "A25",
+          "A26",
+          "A27",
+          "A28",
+          "A29",
+          "A30",
+          "A31",
+          "A32",
+          "A33",
+          "A34",
+          "A35"
+        ],
+        "count": 35,
+        "includesHiddenA30": true,
+        "scope": "account_lifetime"
+      },
+      "hidden_before_unlock": false,
+      "reward": {
+        "title": true,
+        "appearance": [
+          "COS01"
+        ],
+        "unlocks": {
+          "stages": [],
+          "shared_weapons": [],
+          "passives": [],
+          "hero_eligibility": []
+        },
+        "resource_caps_bonus": {},
+        "numeric_rewards": {
+          "gold": 0,
+          "attributes": {}
+        }
+      },
+      "reward_apply_timing": {
+        "title": "immediate_after_unlock_equippable",
+        "content_unlocks": "next_run_start",
+        "resource_caps_bonus": "next_run_start",
+        "appearance": "account_persistent"
+      },
+      "progress_display": "visible"
+    }
+  ]
+}

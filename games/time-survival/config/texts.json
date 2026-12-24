@@ -1,0 +1,736 @@
+{
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "status": "normalized_display_text_and_ui_copy_keys",
+  "sources": [
+    "games/time-survival/docs/12-题材与命名参考.md §5.1, §5.4, §7, §8, §9, §10 (authoritative display names, terms, sample copy)",
+    "games/time-survival/docs/13-界面与交互设计.md §0, §2.6, §3, §4, §5, §6 (neutral UI copy keys and interaction labels; prefers 12 where a display text exists)"
+  ],
+  "provenance_rules": {
+    "content_names": "authoritative_doc12 — player-visible names from docs/12 §7/§8/§10 (137 content object IDs: 6+17+17+8+4+12+3+3+3+3+12+6+2+4+36+1).",
+    "terms_from_doc12_section9": "authoritative_doc12 — display-term mapping only; does not rename IDs or change rules.",
+    "ui_doc12_authoritative": "authoritative_doc12 — player-visible UI text/fixed phrases explicitly given in docs/12 §5.1/§5.4/§8.6.",
+    "sample_copy_doc12_replaceable": "authoritative_doc12 — sample display sentences in docs/12 §5.4; docs/12 marks them replaceable display copy, not rules.",
+    "ui_doc13_neutral_keys_fallback": "neutral_fallback_doc13 — neutral functional UI copy keys from docs/13; docs/13 §0 says backticked Chinese is a copy key/rule text and final short labels/buttons/titles prefer docs/12 display text; if docs/12 has an entry, docs/12 wins; fallback only where 12 has none.",
+    "generated_fallback": "generated_fallback — minimal neutral event toast text for stage event announcement_key values (not verbatim flavor copy from docs; safe to replace; '守到天明' uses docs/12 §9 display term)."
+  },
+  "display_name_lookup": {
+    "convention": "content_names.<group>[id]. Groups: heroes C01–C06; weapons W01–W17 (W10 is a by-skin object); weapon_evolutions WE01–WE17 (WE10 object); passives P01–P08; exclusive_passives SI01–SI04; upgrades U01–U12; achievements A01–A36 ({name,title,category,appearance}); enemies E01–E12; elites EL01–EL03; bosses B01–B03; items ITEM01–ITEM06; chests CHEST01–CHEST02; map_objects MO01–MO04; maps M01–M03; stages S01–S03; cosmetics COS01.",
+    "w10_we10_resolution": "Only W10/WE10 have skin-family-dependent names. Resolve by hero: C06 → SKIN_W10_A ('机关枪' → '弹幕风暴'); C01–C04 → SKIN_W10_B ('飞针' → '暴雨梨花针'); C05 never gets W10/WE10 and uses W09/WE09 default names. Same code ID, same rules; display/icon/projectile/audio/fx only.",
+    "maps_and_stages_same_names": "M01=S01 '无灯巷', M02=S02 '乱葬岗', M03=S03 '沉钟楼' (intentional同名, not duplicates).",
+    "achievements_special": "All achievements' title equals name except A30 (name 旧灯重明, title 守灯旧人) and A36 (name 长明不灭, title 长明守夜人, appearance COS01 长明)."
+  },
+  "content_names": {
+    "heroes": {
+      "C01": "闻灯",
+      "C02": "石三",
+      "C03": "青禾",
+      "C04": "阿纸",
+      "C05": "炼气期小弟子",
+      "C06": "法外狂徒"
+    },
+    "weapons": {
+      "W01": "灯火",
+      "W02": "铜钱镖",
+      "W03": "镇魂铃",
+      "W04": "桃木剑",
+      "W05": "香炉",
+      "W06": "纸鹤",
+      "W07": "墨障",
+      "W08": "爆竹",
+      "W09": "飞剑",
+      "W10": {
+        "SKIN_W10_A": "机关枪",
+        "SKIN_W10_B": "飞针",
+        "default_resolution": "by_hero_skin_family",
+        "note": "Same code ID W10; C06 → SKIN_W10_A 机关枪; C01–C04 → SKIN_W10_B 飞针; C05 never receives W10."
+      },
+      "W11": "霰弹枪",
+      "W12": "狙击长枪",
+      "W13": "大炮",
+      "W14": "激光枪",
+      "W15": "钩枪",
+      "W16": "机枪塔",
+      "W17": "导弹发射器"
+    },
+    "weapon_evolutions": {
+      "WE01": "长明灯",
+      "WE02": "千钱雨",
+      "WE03": "无尘钟",
+      "WE04": "斩夜",
+      "WE05": "十里香",
+      "WE06": "鹤归",
+      "WE07": "墨海",
+      "WE08": "雷火劫",
+      "WE09": "万剑归宗",
+      "WE10": {
+        "SKIN_W10_A": "弹幕风暴",
+        "SKIN_W10_B": "暴雨梨花针",
+        "default_resolution": "by_hero_skin_family",
+        "note": "Same code ID WE10; paired with W10 family of the same hero."
+      },
+      "WE11": "风暴霰弹",
+      "WE12": "贯星射线",
+      "WE13": "连环重炮",
+      "WE14": "旋转光轮",
+      "WE15": "连锁牵引",
+      "WE16": "重装炮台",
+      "WE17": "饱和打击"
+    },
+    "passives": {
+      "P01": "灯芯",
+      "P02": "风铃",
+      "P03": "定音锤",
+      "P04": "朱砂",
+      "P05": "长香",
+      "P06": "纸引",
+      "P07": "砚台",
+      "P08": "灯油壶"
+    },
+    "exclusive_passives": {
+      "SI01": "剑势",
+      "SI02": "剑域",
+      "SI03": "剑速",
+      "SI04": "剑心"
+    },
+    "upgrades": {
+      "U01": "长明灯油",
+      "U02": "回春诀",
+      "U03": "护身符",
+      "U04": "夜行靴",
+      "U05": "引火术",
+      "U06": "广照灯罩",
+      "U07": "顺风耳",
+      "U08": "凝神香",
+      "U09": "福缘聚魂",
+      "U10": "勤修聚财",
+      "U11": "续灯",
+      "U12": "苦夜"
+    },
+    "achievements": {
+      "A01": {
+        "name": "初见天光",
+        "title": "初见天光",
+        "category": "启程",
+        "appearance": null
+      },
+      "A02": {
+        "name": "百目尽灭",
+        "title": "百目尽灭",
+        "category": "启程",
+        "appearance": null
+      },
+      "A03": {
+        "name": "一点灵光",
+        "title": "一点灵光",
+        "category": "启程",
+        "appearance": null
+      },
+      "A04": {
+        "name": "三更不寐",
+        "title": "三更不寐",
+        "category": "启程",
+        "appearance": null
+      },
+      "A05": {
+        "name": "乱葬中段",
+        "title": "乱葬中段",
+        "category": "启程",
+        "appearance": null
+      },
+      "A06": {
+        "name": "山魈伏诛",
+        "title": "山魈伏诛",
+        "category": "启程",
+        "appearance": null
+      },
+      "A07": {
+        "name": "连破三煞",
+        "title": "连破三煞",
+        "category": "启程",
+        "appearance": null
+      },
+      "A08": {
+        "name": "乱葬天明",
+        "title": "乱葬天明",
+        "category": "启程",
+        "appearance": null
+      },
+      "A09": {
+        "name": "双灯并明",
+        "title": "双灯并明",
+        "category": "启程",
+        "appearance": null
+      },
+      "A10": {
+        "name": "五器随身",
+        "title": "五器随身",
+        "category": "启程",
+        "appearance": null
+      },
+      "A11": {
+        "name": "无伤守夜",
+        "title": "无伤守夜",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A12": {
+        "name": "灯尽复明",
+        "title": "灯尽复明",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A13": {
+        "name": "一线天光",
+        "title": "一线天光",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A14": {
+        "name": "灯影尽散",
+        "title": "灯影尽散",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A15": {
+        "name": "山魈不惊",
+        "title": "山魈不惊",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A16": {
+        "name": "无面可见",
+        "title": "无面可见",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A17": {
+        "name": "铜钟连鸣",
+        "title": "铜钟连鸣",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A18": {
+        "name": "三印归心",
+        "title": "三印归心",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A19": {
+        "name": "千邪辟易",
+        "title": "千邪辟易",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A20": {
+        "name": "素灯守夜",
+        "title": "素灯守夜",
+        "category": "挑战",
+        "appearance": null
+      },
+      "A21": {
+        "name": "一器之极",
+        "title": "一器之极",
+        "category": "构筑",
+        "appearance": null
+      },
+      "A22": {
+        "name": "香火鼎盛",
+        "title": "香火鼎盛",
+        "category": "构筑",
+        "appearance": null
+      },
+      "A23": {
+        "name": "三灯同明",
+        "title": "三灯同明",
+        "category": "构筑",
+        "appearance": null
+      },
+      "A24": {
+        "name": "钟楼天明",
+        "title": "钟楼天明",
+        "category": "构筑",
+        "appearance": null
+      },
+      "A25": {
+        "name": "三器登峰",
+        "title": "三器登峰",
+        "category": "构筑",
+        "appearance": null
+      },
+      "A26": {
+        "name": "取舍有道",
+        "title": "取舍有道",
+        "category": "构筑",
+        "appearance": null
+      },
+      "A27": {
+        "name": "百怪辟易",
+        "title": "清巷客",
+        "category": "探索",
+        "appearance": null
+      },
+      "A28": {
+        "name": "四宝归囊",
+        "title": "开匣人",
+        "category": "探索",
+        "appearance": null
+      },
+      "A29": {
+        "name": "钟楼独行",
+        "title": "钟楼独行",
+        "category": "探索",
+        "appearance": null
+      },
+      "A30": {
+        "name": "旧灯重明",
+        "title": "守灯旧人",
+        "category": "探索",
+        "appearance": null
+      },
+      "A31": {
+        "name": "还愿有灵",
+        "title": "还愿有灵",
+        "category": "探索",
+        "appearance": null
+      },
+      "A32": {
+        "name": "天灯高悬",
+        "title": "天灯高悬",
+        "category": "探索",
+        "appearance": null
+      },
+      "A33": {
+        "name": "万盏灯油",
+        "title": "万盏灯油",
+        "category": "探索",
+        "appearance": null
+      },
+      "A34": {
+        "name": "五器同辉",
+        "title": "百炼成器",
+        "category": "探索",
+        "appearance": null
+      },
+      "A35": {
+        "name": "钟楼余音",
+        "title": "钟楼余音",
+        "category": "探索",
+        "appearance": null
+      },
+      "A36": {
+        "name": "长明不灭",
+        "title": "长明守夜人",
+        "category": "圆满",
+        "appearance": "COS01"
+      }
+    },
+    "enemies": {
+      "E01": "游魂",
+      "E02": "飞蛾",
+      "E03": "纸人",
+      "E04": "石俑",
+      "E05": "泥偶",
+      "E06": "傩面",
+      "E07": "尸花",
+      "E08": "怨影",
+      "E09": "铜铃傀",
+      "E10": "烛泪怪",
+      "E11": "铁傩",
+      "E12": "影魅"
+    },
+    "elites": {
+      "EL01": "打更鬼",
+      "EL02": "抬棺煞",
+      "EL03": "钟楼司晨"
+    },
+    "bosses": {
+      "B01": "百目灯影",
+      "B02": "山魈",
+      "B03": "无面更夫"
+    },
+    "items": {
+      "ITEM01": "微光",
+      "ITEM02": "灯油",
+      "ITEM03": "热汤",
+      "ITEM04": "引魂铃",
+      "ITEM05": "惊雷符",
+      "ITEM06": "宝匣"
+    },
+    "chests": {
+      "CHEST01": "还愿匣",
+      "CHEST02": "天灯宝匣"
+    },
+    "map_objects": {
+      "MO01": "路灯",
+      "MO02": "鬼火",
+      "MO03": "铜钟",
+      "MO04": "旧灯"
+    },
+    "maps": {
+      "M01": "无灯巷",
+      "M02": "乱葬岗",
+      "M03": "沉钟楼"
+    },
+    "stages": {
+      "S01": "无灯巷",
+      "S02": "乱葬岗",
+      "S03": "沉钟楼"
+    },
+    "cosmetics": {
+      "COS01": "长明"
+    }
+  },
+  "content_name_counts": {
+    "heroes": 6,
+    "weapons": 17,
+    "weapon_evolutions": 17,
+    "passives": 8,
+    "exclusive_passives": 4,
+    "upgrades": 12,
+    "achievements": 36,
+    "enemies": 12,
+    "elites": 3,
+    "bosses": 3,
+    "items": 6,
+    "chests": 2,
+    "map_objects": 4,
+    "maps": 3,
+    "stages": 3,
+    "cosmetics": 1,
+    "content_object_ids_total": 137
+  },
+  "weapon_skin_families": {
+    "SKIN_W10_A": {
+      "applies_to_heroes": [
+        "C06"
+      ],
+      "base_weapon_id": "W10",
+      "evolved_id": "WE10",
+      "base_name": "机关枪",
+      "evolved_name": "弹幕风暴",
+      "is_content_object": false
+    },
+    "SKIN_W10_B": {
+      "applies_to_heroes": [
+        "C01",
+        "C02",
+        "C03",
+        "C04"
+      ],
+      "base_weapon_id": "W10",
+      "evolved_id": "WE10",
+      "base_name": "飞针",
+      "evolved_name": "暴雨梨花针",
+      "is_content_object": false
+    },
+    "rule": "Both families are the same W10/WE10 code object with identical stats/rules; only display name, icon, projectile look, audio, FX differ. C05 W09/WE09 uses default names.",
+    "sample_skin": {
+      "id": "SKIN01",
+      "title": "守夜灯",
+      "status": "example_theme_tentative_not_official_game_name"
+    }
+  },
+  "terms_from_doc12_section9": {
+    "note": "Display-word mapping for SKIN01; neutral mechanism terms used in docs/configs remain valid. Not new rules or IDs.",
+    "英雄": "守夜人（C01–C04 故事称呼）／C05、C06 用各自显示名",
+    "玩家": "你／守夜人（仅 C01–C04 故事称呼）",
+    "经验球（ITEM01）": "微光",
+    "金币": "灯油",
+    "治疗道具（ITEM03）": "热汤",
+    "磁吸道具（ITEM04）": "引魂铃",
+    "清屏道具（ITEM05）": "惊雷符",
+    "宝箱（ITEM06）": "宝匣",
+    "普通宝箱（CHEST01）": "还愿匣",
+    "进化宝箱（CHEST02）": "天灯宝匣",
+    "易伤（STATUS_VULNERABLE）": "破煞",
+    "强化形态": "点灯形态",
+    "强化精英": "点灯精英",
+    "强化事件": "点灯时刻",
+    "持续区（仅 W05／WE05 意象）": "香阵",
+    "通关／到达时限": "守到天明／天光已至",
+    "开局／早段": "入夜／灯刚亮起",
+    "敌人（泛称）": "邪祟",
+    "W09": "飞剑",
+    "WE09": "万剑归宗",
+    "SI01–SI04": "剑势／剑域／剑速／剑心",
+    "剑意（文案意象）": "剑意（不是资源、层数、计数或新属性）",
+    "C05／C06 题材原型": "破格捏他英雄／破格来客",
+    "剑修／枪手": "小剑修／枪手",
+    "W10": "机关枪（A）／飞针（B）",
+    "WE10": "弹幕风暴（A）／暴雨梨花针（B）",
+    "枪械（题材统称）": "枪械／枪炮",
+    "武器皮肤家族": "A：机关枪→弹幕风暴；B：飞针→暴雨梨花针"
+  },
+  "ui_doc12_authoritative": {
+    "main.primary_button": {
+      "text": "开始守夜",
+      "source": "docs/12 §5.1"
+    },
+    "main.growth_entry": {
+      "text": "营地",
+      "source": "docs/12 §5.1",
+      "note": "display name for the meta-growth page entry"
+    },
+    "main.achievement_entry": {
+      "text": "守夜录",
+      "source": "docs/12 §5.1",
+      "note": "achievement entry display name"
+    },
+    "main.settings_entry": {
+      "text": "设置",
+      "source": "docs/12 §5.1"
+    },
+    "pause.continue_button": {
+      "text": "继续守夜",
+      "source": "docs/12 §5.1",
+      "note": "pause menu same-layer continue entry; not '继续游戏'"
+    },
+    "settlement.buttons": {
+      "play_again": "再来一局",
+      "back_to_home": "返回营地",
+      "view_achievements": "查看守夜录",
+      "source": "docs/12 §5.1",
+      "note": "docs/12 §5.1 settlement button labels; docs/13 §3.2/§5.17 use neutral '返回主界面'/'查看成就' — see copy_conflicts. docs/13 §0 says prefer 12 display text."
+    },
+    "achievement.equip_title_button": {
+      "text": "装备称号",
+      "source": "docs/12 §5.1"
+    },
+    "result.fail_headline": {
+      "text": "灯灭了",
+      "source": "docs/12 §5.1",
+      "note": "not '你死了'"
+    },
+    "unlock.new_content_toast": {
+      "text": "新内容已解锁，下一局可用",
+      "source": "docs/12 §5.1"
+    },
+    "achievement.categories": {
+      "启程": "启程",
+      "挑战": "挑战",
+      "构筑": "构筑",
+      "探索": "探索",
+      "圆满": "圆满",
+      "source": "docs/12 §5.1/§8"
+    },
+    "hidden_achievement.locked_name": {
+      "text": "???",
+      "source": "docs/12 §8.6"
+    },
+    "hidden_achievement.neutral_hint": {
+      "text": "关卡深处还有不露痕迹的隐藏交互物",
+      "source": "docs/12 §8.6 (rule-neutral hint, authoritative)"
+    },
+    "hidden_achievement.optional_themed_hint": {
+      "text": "沉钟楼里，还藏着一盏旧灯。",
+      "source": "docs/12 §8.6 (optional SKIN01 themed hint; show only one hint, never reveal name/title before unlock)"
+    },
+    "cosmetic.default_tower": {
+      "text": null,
+      "note": "default lamp tower has no independent ID or display name (docs/12 §5.2/§7.11)"
+    }
+  },
+  "sample_copy_doc12_replaceable": {
+    "note": "docs/12 §5.4 sample flavor sentences; docs/12 says they are replaceable display copy and must not change rules. Not required strings.",
+    "sample.opening": "灯市散了，夜还长。提上灯，走一趟长街。",
+    "sample.early_tutorial": "入夜了。先认一认脚下的路。",
+    "sample.pause": "歇一歇，灯还亮着。",
+    "sample.upgrade_choice": "挑一件趁手的。灯下没有十全十美。",
+    "sample.new_content_unlocked": "新灯已添进灯楼，下一趟带上它。",
+    "sample.achievement_unlocked": "守夜录又添了一页。",
+    "sample.fail_settlement": "灯灭了，夜还没有尽头。把灯芯理一理，再走一趟。",
+    "sample.clear_settlement": "天边泛白。这一路的长夜，你守到了天明。",
+    "sample.growth_page": "把灯添亮一些，再出门。",
+    "sample.c05_warden_line": "剑还飞不稳，这一式总得练。",
+    "sample.c06_outlaw_line": "别催。路这么黑，正好试试新家伙。"
+  },
+  "ui_doc13_neutral_keys_fallback": {
+    "note": "Neutral functional copy keys from docs/13; prefer docs/12 display text where it exists. Values marked with source 13 are functional labels, not flavor-final copy.",
+    "common.back": "返回",
+    "common.cancel": "取消",
+    "common.confirm": "确认",
+    "common.close": "关闭",
+    "common.retry": "重试",
+    "common.continue": "继续",
+    "common.start": "开始",
+    "common.selected": "已选",
+    "common.use": "使用中",
+    "common.equipped": "已装备",
+    "common.max": "满",
+    "orientation.portrait_only": "请竖屏使用",
+    "loading.in_progress": "载入中…",
+    "loading.version_format": "版本 {version} ({build})",
+    "login.title": "登录 / 档案",
+    "login.offline_enter": "离线进入",
+    "login.platform_account": "平台账号",
+    "login.platform_login": "平台登录",
+    "home.nav.hero": "英雄",
+    "home.nav.growth": "成长",
+    "home.nav.achievement": "成就",
+    "home.nav.compendium": "图鉴",
+    "home.nav.settings": "设置",
+    "home.help": "玩法说明",
+    "home.early_unlock": "提前解锁",
+    "home.current_stage": "当前关卡",
+    "stage_select.title": "关卡选择",
+    "stage_select.prompt": "选择要挑战的关卡",
+    "stage_select.recommended": "推荐",
+    "stage_select.boss_optional": "Boss 可选",
+    "stage_select.no_record": "尚无纪录",
+    "hero_select.title": "英雄选择",
+    "hero_select.next_step": "下一步：选择英雄",
+    "hero_select.ready": "准备出击",
+    "hero_select.feature": "特性",
+    "hero_select.local": "局部",
+    "hero_select.pools": "可用武器池 / 被动池",
+    "hero_select.deploy": "出战",
+    "hero_select.hire": "雇用",
+    "hero_select.go_unlock": "去解锁",
+    "hero_select.status.owned": "已拥有",
+    "hero_select.status.hireable": "可雇用",
+    "hero_select.status.not_qualified": "未取得资格",
+    "hero_select.status.config_disabled": "本配置禁用",
+    "hero_select.status.insufficient_gold": "金币不足，还差 {shortfall}",
+    "hero_select.switched_available_hero": "已切换可用英雄",
+    "hero_select.config_unavailable": "英雄配置不可用",
+    "growth.title": "成长（永久强化）",
+    "growth.meta_upgrade": "永久强化",
+    "growth.curse_warning": "提高难度与收益",
+    "growth.reenabled_next_run": "已重新启用，下一局生效",
+    "growth.refund": "退款",
+    "growth.status_updated_retry": "状态已更新，请重试",
+    "achievement.title": "守夜录",
+    "achievement.compendium_action": "图鉴",
+    "achievement.change_title": "更换称号",
+    "achievement.status.unachieved": "未达成",
+    "achievement.title_display": "{称号}",
+    "compendium.not_encountered": "尚未遇到",
+    "compendium.type.weapon": "武器",
+    "compendium.type.passive": "被动",
+    "compendium.type.exclusive": "专属",
+    "compendium.only_w09_tag": "专属被动",
+    "profile.title": "个人档案",
+    "profile.change_title": "更换称号",
+    "profile.achievement_progress": "本次进度可能未保存",
+    "settings.hidden_privacy": "隐私与用户协议",
+    "settings.replay_tips": "重看新手提示",
+    "settings.logout": "退出登录",
+    "settings.reset_save": "重置存档",
+    "settings.reset_confirm": "最后确认：清除本机存档？",
+    "settings.got_it": "知道了",
+    "loading.stage.title": "取消载入",
+    "loading.stage.entering": "正在进入",
+    "loading.stage.tips.move": "按住屏幕拖动移动",
+    "loading.stage.tips.auto_attack": "武器会自动攻击",
+    "hud.pause": "暂停",
+    "hud.minute_unit": "分钟",
+    "hud.new_unlock": "新解锁",
+    "hud.used_revival": "使用复活",
+    "hud.upgrade": "升级",
+    "upgrade.title": "升级",
+    "upgrade.level_format": "等级 {level}",
+    "upgrade.continuous_format": "连续升级 ×{queueCount}",
+    "upgrade.reroll": "重选",
+    "upgrade.skip": "跳过",
+    "upgrade.banish": "放逐",
+    "upgrade.reroll_remaining_format": "重选（剩 {count}）",
+    "upgrade.skip_remaining_format": "跳过（剩 {count}）",
+    "upgrade.reroll_insufficient": "重选次数不足",
+    "upgrade.must_choose_card": "请选择一张牌",
+    "upgrade.fallback_undeletable": "兜底牌不可放逐",
+    "upgrade.toast.reroll_insufficient": "重选次数不足",
+    "upgrade.toast.banish_insufficient": "放逐次数不足",
+    "upgrade.toast.choose_card": "请选择一张牌",
+    "upgrade.type.weapon": "武器",
+    "upgrade.type.passive": "被动",
+    "chest.settlement_title": "宝箱",
+    "chest.kind.normal": "普通宝箱",
+    "chest.kind.evolution": "进化宝箱",
+    "chest.group.evolutions": "进化",
+    "chest.group.upgrades": "升级奖励",
+    "chest.group.gold_conversions": "金币折算",
+    "chest.upgrade_level_change": "Lv.{before} → Lv.{after}",
+    "chest.upgrade_new": "获得 · Lv.1",
+    "chest.auto_upgrade_note": "自动升级",
+    "chest.confirm_button": "确认",
+    "chest.toast.confirm_rewards": "请确认宝箱奖励",
+    "pause.title": "暂停",
+    "pause.subtitle": "本局已暂停",
+    "pause.continue": "继续游戏",
+    "pause.help": "玩法说明",
+    "pause.settings": "设置",
+    "pause.restart": "重新开始本局",
+    "pause.exit": "退出本局",
+    "settlement.title.clear": "通关",
+    "settlement.title.fail": "失败",
+    "settlement.subtitle.clear": "到达时限",
+    "settlement.subtitle.fail": "本局结束",
+    "settlement.new_unlocks_format": "新解锁 {count}",
+    "settlement.earned_this_run": "本局获得",
+    "settlement.chip.title": "称号",
+    "settlement.chip.appearance": "外观",
+    "settlement.chip.resource": "资源",
+    "settlement.chip.unlock": "解锁",
+    "settlement.next_goal": "下一个目标",
+    "settlement.next_goal.upgrade_format": "距离永久强化「{name}」：还差 {shortfall} 金币",
+    "settlement.next_goal.achievement_format": "距离解锁「{name}」：{current}/{target}",
+    "settlement.no_new_unlock_saved": "本局无新解锁，进度已保存",
+    "settlement.no_new_unlock_all_done": "本局无新解锁；全部目标已达成",
+    "settlement.save_pending_toast": "本次进度可能未保存",
+    "early_unlock.title": "提前解锁",
+    "early_unlock.tab.weapons": "共享武器",
+    "early_unlock.tab.heroes": "英雄",
+    "early_unlock.action.watch_ad": "看广告解锁",
+    "early_unlock.status.unlocked": "未解锁",
+    "early_unlock.status.normally_unlocked": "已正常解锁",
+    "early_unlock.status.early_unlocked": "已提前解锁",
+    "early_unlock.status.owned": "已拥有",
+    "early_unlock.status.qualified": "已取得资格",
+    "early_unlock.status.temporarily_unavailable": "暂不可用",
+    "early_unlock.status.unavailable": "不可用",
+    "early_unlock.source.watch_ad": "观看激励视频提前解锁",
+    "mad.title.watch": "确认观看",
+    "mad.title.reward_granted": "奖励已发放",
+    "mad.title.save_failed": "重试保存",
+    "mad.action.give_up_reward": "放弃奖励",
+    "mad.ad01.watch_revive": "看广告复活",
+    "mad.ad01.give_up_run": "放弃本局",
+    "mad.ad01.title": "续玩一局",
+    "mad.ad04.daily_limit_reached": "今日已领完",
+    "mad.ad04.watch_claim": "看广告领取",
+    "mad.watched": "已看完",
+    "md01.confirm_exit_game": "退出游戏",
+    "md01.confirm_exit_run": "退出本局",
+    "md01.confirm_replay_tips": "重看新手提示",
+    "md07.error.config_error": "配置错误",
+    "md07.error.reward_failed": "奖励保存失败",
+    "md07.save_reset": "金币已清、成就还在",
+    "md07.save_restored": "已从备份恢复",
+    "md08.equip": "装备",
+    "md03.hire": "雇用",
+    "md09.retry_save": "重试保存",
+    "md09.give_up_reward": "放弃奖励",
+    "banner.offline_playable": "离线可玩 · 广告可选 · 无付费复活",
+    "banner.status_updated": "状态已更新",
+    "banner.updated_retry": "状态已更新，请重试"
+  },
+  "generated_fallback_event_announcements": {
+    "note": "generated_fallback: minimal neutral functional toast strings keyed by stages.json event announcement_key; not verbatim flavor copy from docs, replace freely. Do not treat as authoritative flavor.",
+    "event.elite_incoming": "精英出现",
+    "event.enhanced_elite_incoming": "强化精英出现",
+    "event.evolution_chest_spawned": "进化宝箱已出现",
+    "event.boss_incoming": "首领出现",
+    "event.stage_clear": "守到天明"
+  },
+  "copy_conflicts_and_caveats": [
+    "Settlement buttons: docs/12 §5.1 explicitly lists 再来一局 / 返回营地 / 查看守夜录, while docs/13 §3.2 and §5.17 use neutral labels 再来一局 / 返回主界面 / 查看成就. docs/13 §0 says final short labels/buttons/titles prefer docs/12 display text, so ui_doc12_authoritative.settlement.buttons records 12's labels and ui_doc13_neutral_keys_fallback records the 13 neutral labels; reconcile before final UI copy lock.",
+    "Pause continue: docs/12 §5.1 says 继续守夜 for the pause menu; docs/13 §5.16 uses 继续游戏 (and §2.6 lists 继续/继续游戏 as copy keys deferring to 12). Use pause.continue_button=继续守夜 for player-facing pause menu; pause.continue in ui_doc13 is the neutral fallback.",
+    "Main-entry labels: docs/12 §5.1 gives 营地 for growth entry and 守夜录 for achievement entry; docs/13 bottom-nav keys use 成长 / 成就 / 英雄 / 图鉴 as neutral functional labels. No docs/12 display-text override exists for 英雄 / 图鉴 bottom tabs; those remain neutral fallback.",
+    "docs/12 §5.1 has no 2-character clear headline equivalent to 灯灭了; only sample sentence. Do not invent one as authoritative; settlement.title.clear=通关 is docs/13's neutral display key pending copy polish.",
+    "W10/WE10 display names depend on the hero's skin family; never display A/B names cross-family. All other IDs have exactly one display name (M/S pairs intentionally share).",
+    "SKIN01 守夜灯 is a tentative example theme, not official game name; theme flavor copy is replaceable.",
+    "All doc13 neutral keys above are extracted/labeled from docs/13 quoted copy keys; docs/13 states backticked Chinese is a copy key/rule text, not guaranteed final display text.",
+    "generated_fallback_event_announcements are neutral functional toasts created for runtime use, not quotes from docs/06; flag provenance accordingly."
+  ]
+}

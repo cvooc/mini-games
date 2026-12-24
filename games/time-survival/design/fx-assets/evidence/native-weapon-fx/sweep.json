@@ -1,0 +1,1984 @@
+[
+  {
+    "id": "W01",
+    "started": true,
+    "weapons": [
+      "W01"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 1,
+    "seenProj": [],
+    "seenZone": [
+      "arc"
+    ],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 8,
+      "zones": 1
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 8,
+        "zones": 1,
+        "projectiles": 0,
+        "kinds": [
+          "arc"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "arc"
+      ]
+    },
+    "screenshot": "live-W01.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 1,
+        "sprites": 1,
+        "trails": 8,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "arc"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W02",
+    "started": true,
+    "weapons": [
+      "W02"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 2,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "straight"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 2,
+      "trails": 4,
+      "zones": 0
+    },
+    "best": {
+      "tick": 44,
+      "time": 0.733348,
+      "fx": {
+        "sprites": 2,
+        "trails": 4,
+        "zones": 0,
+        "projectiles": 2,
+        "kinds": [
+          "straight"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "straight"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-W02.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 2,
+        "zones": 0,
+        "sprites": 2,
+        "trails": 4,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "straight"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.733348,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W03",
+    "started": true,
+    "weapons": [
+      "W03"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 2,
+    "seenProj": [],
+    "seenZone": [
+      "orbit"
+    ],
+    "maxFx": {
+      "sprites": 2,
+      "trails": 8,
+      "zones": 2
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 2,
+        "trails": 8,
+        "zones": 2,
+        "projectiles": 0,
+        "kinds": [
+          "orbit"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "orbit"
+      ]
+    },
+    "screenshot": "live-W03.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 2,
+        "sprites": 2,
+        "trails": 8,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "orbit"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W04",
+    "started": true,
+    "weapons": [
+      "W04"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 1,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "boomerang"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 3,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 3,
+        "zones": 0,
+        "projectiles": 1,
+        "kinds": [
+          "boomerang"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "boomerang"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-W04.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 1,
+        "zones": 0,
+        "sprites": 1,
+        "trails": 3,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "boomerang"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W05",
+    "started": true,
+    "weapons": [
+      "W05"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 2,
+    "seenProj": [],
+    "seenZone": [
+      "zone"
+    ],
+    "maxFx": {
+      "sprites": 2,
+      "trails": 12,
+      "zones": 2
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 2,
+        "trails": 12,
+        "zones": 2,
+        "projectiles": 0,
+        "kinds": [
+          "zone"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "zone"
+      ]
+    },
+    "screenshot": "live-W05.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 2,
+        "sprites": 2,
+        "trails": 12,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "zone"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W06",
+    "started": true,
+    "weapons": [
+      "W06"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 2,
+    "seenProj": [],
+    "seenZone": [
+      "orbit-bomb"
+    ],
+    "maxFx": {
+      "sprites": 2,
+      "trails": 12,
+      "zones": 2
+    },
+    "best": {
+      "tick": 203,
+      "time": 3.383401,
+      "fx": {
+        "sprites": 2,
+        "trails": 12,
+        "zones": 2,
+        "projectiles": 0,
+        "kinds": [
+          "orbit-bomb"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "orbit-bomb"
+      ]
+    },
+    "screenshot": "live-W06.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 2,
+        "sprites": 2,
+        "trails": 12,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "orbit-bomb"
+        ],
+        "missingQueries": []
+      },
+      "time": 3.383401,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W07",
+    "started": true,
+    "weapons": [
+      "W07"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 1,
+    "seenProj": [],
+    "seenZone": [
+      "aura"
+    ],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 16,
+      "zones": 1
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 16,
+        "zones": 1,
+        "projectiles": 0,
+        "kinds": [
+          "aura"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "aura"
+      ]
+    },
+    "screenshot": "live-W07.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 1,
+        "sprites": 1,
+        "trails": 16,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "aura"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W08",
+    "started": true,
+    "weapons": [
+      "W08"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 1,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "bomb"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 3,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 3,
+        "zones": 0,
+        "projectiles": 1,
+        "kinds": [
+          "bomb"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "bomb"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-W08.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 1,
+        "zones": 0,
+        "sprites": 1,
+        "trails": 3,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "bomb"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W09",
+    "started": true,
+    "weapons": [
+      "W09"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 1,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "ricochet"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 3,
+      "trails": 3,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 3,
+        "trails": 3,
+        "zones": 0,
+        "projectiles": 1,
+        "kinds": [
+          "ricochet"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "ricochet"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-W09.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 1,
+        "zones": 0,
+        "sprites": 3,
+        "trails": 3,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "ricochet"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W10",
+    "started": true,
+    "weapons": [
+      "W10"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 1,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "burst-bullet"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 2,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 2,
+        "zones": 0,
+        "projectiles": 1,
+        "kinds": [
+          "burst"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "burst-bullet"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-W10.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 1,
+        "zones": 0,
+        "sprites": 1,
+        "trails": 2,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "burst"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W11",
+    "started": true,
+    "weapons": [
+      "W11"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 5,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "fan-pellet"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 5,
+      "trails": 15,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 5,
+        "trails": 15,
+        "zones": 0,
+        "projectiles": 5,
+        "kinds": [
+          "fan"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "fan-pellet"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-W11.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 5,
+        "zones": 0,
+        "sprites": 5,
+        "trails": 15,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "fan"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W12",
+    "started": true,
+    "weapons": [
+      "W12"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 1,
+    "seenProj": [],
+    "seenZone": [
+      "ray",
+      "ray-charge"
+    ],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 16,
+      "zones": 1
+    },
+    "best": {
+      "tick": 54,
+      "time": 0.900018,
+      "fx": {
+        "sprites": 1,
+        "trails": 16,
+        "zones": 1,
+        "projectiles": 0,
+        "kinds": [
+          "ray"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "ray-charge"
+      ]
+    },
+    "screenshot": "live-W12.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 1,
+        "sprites": 1,
+        "trails": 16,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "ray"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.900018,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W13",
+    "started": true,
+    "weapons": [
+      "W13"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 1,
+    "seenProj": [],
+    "seenZone": [
+      "warning"
+    ],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 17,
+      "zones": 1
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 17,
+        "zones": 1,
+        "projectiles": 0,
+        "kinds": [
+          "bounce-bomb"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "warning"
+      ]
+    },
+    "screenshot": "live-W13.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 1,
+        "sprites": 1,
+        "trails": 17,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "bounce-bomb"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W14",
+    "started": true,
+    "weapons": [
+      "W14"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 1,
+    "seenProj": [],
+    "seenZone": [
+      "beam"
+    ],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 6,
+      "zones": 1
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 6,
+        "zones": 1,
+        "projectiles": 0,
+        "kinds": [
+          "beam"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "beam"
+      ]
+    },
+    "screenshot": "live-W14.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 1,
+        "sprites": 1,
+        "trails": 6,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "beam"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W15",
+    "started": true,
+    "weapons": [
+      "W15"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 1,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "hook"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 5,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 5,
+        "zones": 0,
+        "projectiles": 1,
+        "kinds": [
+          "hook"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "hook"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-W15.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 1,
+        "zones": 0,
+        "sprites": 1,
+        "trails": 5,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "hook"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W16",
+    "started": true,
+    "weapons": [
+      "W16"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 1,
+    "maxPlayerZone": 2,
+    "seenProj": [
+      "turret-bullet"
+    ],
+    "seenZone": [
+      "turret"
+    ],
+    "maxFx": {
+      "sprites": 3,
+      "trails": 10,
+      "zones": 2
+    },
+    "best": {
+      "tick": 313,
+      "time": 5.216771,
+      "fx": {
+        "sprites": 3,
+        "trails": 10,
+        "zones": 2,
+        "projectiles": 1,
+        "kinds": [
+          "turret"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "turret-bullet"
+      ],
+      "zoneKinds": [
+        "turret"
+      ]
+    },
+    "screenshot": "live-W16.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 1,
+        "zones": 2,
+        "sprites": 3,
+        "trails": 10,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "turret"
+        ],
+        "missingQueries": []
+      },
+      "time": 5.216771,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "W17",
+    "started": true,
+    "weapons": [
+      "W17"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 3,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "missile"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 3,
+      "trails": 12,
+      "zones": 0
+    },
+    "best": {
+      "tick": 31,
+      "time": 0.516677,
+      "fx": {
+        "sprites": 3,
+        "trails": 12,
+        "zones": 0,
+        "projectiles": 3,
+        "kinds": [
+          "missile"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "missile"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-W17.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 3,
+        "zones": 0,
+        "sprites": 3,
+        "trails": 12,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "missile"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.516677,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE01",
+    "started": true,
+    "weapons": [
+      "WE01"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 1,
+    "seenProj": [],
+    "seenZone": [
+      "arc"
+    ],
+    "maxFx": {
+      "sprites": 2,
+      "trails": 11,
+      "zones": 1
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 2,
+        "trails": 11,
+        "zones": 1,
+        "projectiles": 0,
+        "kinds": [
+          "arc"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "arc"
+      ]
+    },
+    "screenshot": "live-WE01.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 1,
+        "sprites": 2,
+        "trails": 11,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "arc"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE02",
+    "started": true,
+    "weapons": [
+      "WE02"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 10,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "straight-evo"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 10,
+      "trails": 40,
+      "zones": 0
+    },
+    "best": {
+      "tick": 38,
+      "time": 0.633346,
+      "fx": {
+        "sprites": 10,
+        "trails": 40,
+        "zones": 0,
+        "projectiles": 10,
+        "kinds": [
+          "straight"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "straight-evo"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-WE02.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 10,
+        "zones": 0,
+        "sprites": 10,
+        "trails": 40,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "straight"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.633346,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE03",
+    "started": true,
+    "weapons": [
+      "WE03"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 8,
+    "seenProj": [],
+    "seenZone": [
+      "orbit"
+    ],
+    "maxFx": {
+      "sprites": 8,
+      "trails": 48,
+      "zones": 8
+    },
+    "best": {
+      "tick": 167,
+      "time": 2.783389,
+      "fx": {
+        "sprites": 8,
+        "trails": 48,
+        "zones": 8,
+        "projectiles": 0,
+        "kinds": [
+          "orbit"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "orbit"
+      ]
+    },
+    "screenshot": "live-WE03.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 8,
+        "sprites": 8,
+        "trails": 48,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "orbit"
+        ],
+        "missingQueries": []
+      },
+      "time": 2.783389,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE04",
+    "started": true,
+    "weapons": [
+      "WE04"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 2,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "boomerang"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 2,
+      "trails": 6,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 2,
+        "trails": 6,
+        "zones": 0,
+        "projectiles": 2,
+        "kinds": [
+          "boomerang"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "boomerang"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-WE04.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 2,
+        "zones": 0,
+        "sprites": 2,
+        "trails": 6,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "boomerang"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE05",
+    "started": true,
+    "weapons": [
+      "WE05"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 6,
+    "seenProj": [],
+    "seenZone": [
+      "zone"
+    ],
+    "maxFx": {
+      "sprites": 6,
+      "trails": 66,
+      "zones": 6
+    },
+    "best": {
+      "tick": 191,
+      "time": 3.183397,
+      "fx": {
+        "sprites": 6,
+        "trails": 66,
+        "zones": 6,
+        "projectiles": 0,
+        "kinds": [
+          "zone"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "zone"
+      ]
+    },
+    "screenshot": "live-WE05.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 6,
+        "sprites": 6,
+        "trails": 66,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "zone"
+        ],
+        "missingQueries": []
+      },
+      "time": 3.183397,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE06",
+    "started": true,
+    "weapons": [
+      "WE06"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 3,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "seeker-orb"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 3,
+      "trails": 6,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 3,
+        "trails": 6,
+        "zones": 0,
+        "projectiles": 3,
+        "kinds": [
+          "orbit-bomb"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "seeker-orb"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-WE06.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 3,
+        "zones": 0,
+        "sprites": 3,
+        "trails": 6,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "orbit-bomb"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE07",
+    "started": true,
+    "weapons": [
+      "WE07"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 1,
+    "seenProj": [],
+    "seenZone": [
+      "aura"
+    ],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 22,
+      "zones": 1
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 22,
+        "zones": 1,
+        "projectiles": 0,
+        "kinds": [
+          "aura"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "aura"
+      ]
+    },
+    "screenshot": "live-WE07.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 1,
+        "sprites": 1,
+        "trails": 22,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "aura"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE08",
+    "started": true,
+    "weapons": [
+      "WE08"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 4,
+    "seenProj": [],
+    "seenZone": [
+      "fire"
+    ],
+    "maxFx": {
+      "sprites": 4,
+      "trails": 52,
+      "zones": 4
+    },
+    "best": {
+      "tick": 130,
+      "time": 2.16671,
+      "fx": {
+        "sprites": 4,
+        "trails": 52,
+        "zones": 4,
+        "projectiles": 0,
+        "kinds": [
+          "bomb"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "fire"
+      ]
+    },
+    "screenshot": "live-WE08.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 4,
+        "sprites": 4,
+        "trails": 52,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "bomb"
+        ],
+        "missingQueries": []
+      },
+      "time": 2.16671,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE09",
+    "started": true,
+    "weapons": [
+      "WE09"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 18,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "ricochet"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 72,
+      "trails": 54,
+      "zones": 0
+    },
+    "best": {
+      "tick": 154,
+      "time": 2.566718,
+      "fx": {
+        "sprites": 72,
+        "trails": 54,
+        "zones": 0,
+        "projectiles": 18,
+        "kinds": [
+          "ricochet"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "ricochet"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-WE09.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 18,
+        "zones": 0,
+        "sprites": 72,
+        "trails": 54,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "ricochet"
+        ],
+        "missingQueries": []
+      },
+      "time": 2.566718,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE10",
+    "started": true,
+    "weapons": [
+      "WE10"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 3,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "burst-bullet"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 3,
+      "trails": 9,
+      "zones": 0
+    },
+    "best": {
+      "tick": 21,
+      "time": 0.350007,
+      "fx": {
+        "sprites": 3,
+        "trails": 9,
+        "zones": 0,
+        "projectiles": 3,
+        "kinds": [
+          "burst"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "burst-bullet"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-WE10.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 3,
+        "zones": 0,
+        "sprites": 3,
+        "trails": 9,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "burst"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.350007,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE11",
+    "started": true,
+    "weapons": [
+      "WE11"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 12,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "fan-pellet"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 12,
+      "trails": 48,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 12,
+        "trails": 48,
+        "zones": 0,
+        "projectiles": 12,
+        "kinds": [
+          "fan"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "fan-pellet"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-WE11.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 12,
+        "zones": 0,
+        "sprites": 12,
+        "trails": 48,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "fan"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE12",
+    "started": true,
+    "weapons": [
+      "WE12"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 3,
+    "seenProj": [],
+    "seenZone": [
+      "ray",
+      "ray-charge"
+    ],
+    "maxFx": {
+      "sprites": 3,
+      "trails": 24,
+      "zones": 3
+    },
+    "best": {
+      "tick": 46,
+      "time": 0.766682,
+      "fx": {
+        "sprites": 3,
+        "trails": 24,
+        "zones": 3,
+        "projectiles": 0,
+        "kinds": [
+          "ray"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "ray"
+      ]
+    },
+    "screenshot": "live-WE12.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 3,
+        "sprites": 3,
+        "trails": 24,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "ray"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.766682,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE13",
+    "started": true,
+    "weapons": [
+      "WE13"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 1,
+    "seenProj": [],
+    "seenZone": [
+      "warning"
+    ],
+    "maxFx": {
+      "sprites": 1,
+      "trails": 18,
+      "zones": 1
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 1,
+        "trails": 18,
+        "zones": 1,
+        "projectiles": 0,
+        "kinds": [
+          "bounce-bomb"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "warning"
+      ]
+    },
+    "screenshot": "live-WE13.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 1,
+        "sprites": 1,
+        "trails": 18,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "bounce-bomb"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE14",
+    "started": true,
+    "weapons": [
+      "WE14"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 0,
+    "maxPlayerZone": 2,
+    "seenProj": [],
+    "seenZone": [
+      "beam"
+    ],
+    "maxFx": {
+      "sprites": 2,
+      "trails": 12,
+      "zones": 2
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 2,
+        "trails": 12,
+        "zones": 2,
+        "projectiles": 0,
+        "kinds": [
+          "beam"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [],
+      "zoneKinds": [
+        "beam"
+      ]
+    },
+    "screenshot": "live-WE14.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 0,
+        "zones": 2,
+        "sprites": 2,
+        "trails": 12,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "beam"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE15",
+    "started": true,
+    "weapons": [
+      "WE15"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 3,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "hook"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 3,
+      "trails": 15,
+      "zones": 0
+    },
+    "best": {
+      "tick": 10,
+      "time": 0.16667,
+      "fx": {
+        "sprites": 3,
+        "trails": 15,
+        "zones": 0,
+        "projectiles": 3,
+        "kinds": [
+          "hook"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "hook"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-WE15.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 3,
+        "zones": 0,
+        "sprites": 3,
+        "trails": 15,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "hook"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.16667,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE16",
+    "started": true,
+    "weapons": [
+      "WE16"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 4,
+    "maxPlayerZone": 4,
+    "seenProj": [
+      "turret-bullet"
+    ],
+    "seenZone": [
+      "turret"
+    ],
+    "maxFx": {
+      "sprites": 8,
+      "trails": 32,
+      "zones": 4
+    },
+    "best": {
+      "tick": 296,
+      "time": 4.933432,
+      "fx": {
+        "sprites": 8,
+        "trails": 32,
+        "zones": 4,
+        "projectiles": 4,
+        "kinds": [
+          "turret"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "turret-bullet"
+      ],
+      "zoneKinds": [
+        "turret"
+      ]
+    },
+    "screenshot": "live-WE16.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 4,
+        "zones": 4,
+        "sprites": 8,
+        "trails": 32,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "turret"
+        ],
+        "missingQueries": []
+      },
+      "time": 4.933432,
+      "screen": "Battle",
+      "error": null
+    }
+  },
+  {
+    "id": "WE17",
+    "started": true,
+    "weapons": [
+      "WE17"
+    ],
+    "spawned": 8,
+    "ticks": 600,
+    "maxPlayerProj": 5,
+    "maxPlayerZone": 0,
+    "seenProj": [
+      "missile"
+    ],
+    "seenZone": [],
+    "maxFx": {
+      "sprites": 5,
+      "trails": 25,
+      "zones": 0
+    },
+    "best": {
+      "tick": 31,
+      "time": 0.516677,
+      "fx": {
+        "sprites": 5,
+        "trails": 25,
+        "zones": 0,
+        "projectiles": 5,
+        "kinds": [
+          "missile"
+        ],
+        "missingFrames": 0,
+        "missingQueries": [],
+        "skipped": 0
+      },
+      "projKinds": [
+        "missile"
+      ],
+      "zoneKinds": []
+    },
+    "screenshot": "live-WE17.png",
+    "afterScreenshot": {
+      "fx": {
+        "projectiles": 5,
+        "zones": 0,
+        "sprites": 5,
+        "trails": 25,
+        "missingFrames": 0,
+        "skipped": 0,
+        "kinds": [
+          "missile"
+        ],
+        "missingQueries": []
+      },
+      "time": 0.516677,
+      "screen": "Battle",
+      "error": null
+    }
+  }
+]

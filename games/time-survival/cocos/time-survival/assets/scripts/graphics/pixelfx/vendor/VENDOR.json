@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/patch-gg/pixelfx",
+  "commit": "5294518ce7c72e48b6100a744596e0acf57f2826",
+  "upstreamPackageVersion": "0.3.1",
+  "license": "MIT",
+  "upstreamRoot": "pixelfx",
+  "moduleScope": {
+    "path": "pixelfx/package.json",
+    "type": "module",
+    "purpose": "Cocos Creator 3.8.8 ESM detection for upstream .js modules"
+  },
+  "fileCount": 40,
+  "javascriptFiles": 38,
+  "totalBytes": 337704,
+  "files": [
+    {
+      "path": "pixelfx/core/act.js",
+      "bytes": 24509,
+      "sha256": "f00572da0deb8c5539cf51f007b17ca660dffb756246c02214cad5cb24e2ef19"
+    },
+    {
+      "path": "pixelfx/core/actor.js",
+      "bytes": 4506,
+      "sha256": "6605100920cf218b07469d48d87a64d59c8e6f2d6abd96dc0a7ce372ddc673d0"
+    },
+    {
+      "path": "pixelfx/core/chain.js",
+      "bytes": 2183,
+      "sha256": "9aeaaa2b123f2f209432adb71473011aa970fea8cebb161e0808620eceaf910f"
+    },
+    {
+      "path": "pixelfx/core/color.js",
+      "bytes": 5370,
+      "sha256": "7b66ada79a732bda905ecbce4612231e50f33f3b6bd961c22c03efde19beee5e"
+    },
+    {
+      "path": "pixelfx/core/font.js",
+      "bytes": 5494,
+      "sha256": "63d5e30ae7d1fdaae6c77667e9c5e6f33b6d93b2648c42d2d44f43adb95968ac"
+    },
+    {
+      "path": "pixelfx/core/fx.js",
+      "bytes": 5238,
+      "sha256": "87ef1a49bfb09403860abf410f1fdbcf80d96bb0aedae6d73ccadf1a113ad0d7"
+    },
+    {
+      "path": "pixelfx/core/index.js",
+      "bytes": 924,
+      "sha256": "7f091ce296a10273cfe06d34219c0f809c062f9c3e7a218414e2efad320ef1ee"
+    },
+    {
+      "path": "pixelfx/core/math.js",
+      "bytes": 6254,
+      "sha256": "d8a788209cbd3bd21fd5d6839d4d96a95a80e9743d4ecc9812f548901c5f275a"
+    },
+    {
+      "path": "pixelfx/core/painter.js",
+      "bytes": 17077,
+      "sha256": "dd96a6e51f8e211306a9e484d99ff1c5125067549a46592bf5b355c96e4f5961"
+    },
+    {
+      "path": "pixelfx/core/particles.js",
+      "bytes": 3334,
+      "sha256": "2de981a69439e3543a9741dbb20c116a2be346872f6ed326fb2e09e648a6fa69"
+    },
+    {
+      "path": "pixelfx/core/poses.js",
+      "bytes": 2260,
+      "sha256": "a817b1c0d11e21f7dd759ec942f46a753b0429309a4a225f511931a282b4c269"
+    },
+    {
+      "path": "pixelfx/core/rig.js",
+      "bytes": 28968,
+      "sha256": "9ca03b6620ea4100ca19f5e12e2338c4f61f0b9e62ad37dacc3dabc58838b0d9"
+    },
+    {
+      "path": "pixelfx/core/scene.js",
+      "bytes": 1724,
+      "sha256": "33379b9efeb696824acc2e14a39301fb8db538808741da9640dc77b80a196866"
+    },
+    {
+      "path": "pixelfx/core/shapes.js",
+      "bytes": 2280,
+      "sha256": "440e8244b752b626daeec565806a5031ac25049142e9292c4f25aa38dad50019"
+    },
+    {
+      "path": "pixelfx/core/sim.js",
+      "bytes": 19972,
+      "sha256": "1446a6462ec5fdad9818a5f620e2befdf38c4eebaaa1475fe96ee077ed5f285f"
+    },
+    {
+      "path": "pixelfx/fx/explosions/_lib.js",
+      "bytes": 23678,
+      "sha256": "c02ac27ef6168e12ffdd0a5db7b35aa25943d396de48f037365dc59edd98fb3d"
+    },
+    {
+      "path": "pixelfx/fx/explosions/implosion.js",
+      "bytes": 5956,
+      "sha256": "9ef213c4258547c6c1fea9c8a6a72eeee792c7c1e2af73f65aac3ae06d09b693"
+    },
+    {
+      "path": "pixelfx/fx/explosions/plasma-explosion.js",
+      "bytes": 6374,
+      "sha256": "008c7b85e0b141f7c194d139db7f8cb7fa652a24dec6619ac2e271a6ec0c952c"
+    },
+    {
+      "path": "pixelfx/fx/explosions/small-explosion.js",
+      "bytes": 8883,
+      "sha256": "c180df55752bfe549811590577babcc20461352f16ede7f1331030ad0e1433f6"
+    },
+    {
+      "path": "pixelfx/fx/fire/_lib.js",
+      "bytes": 17576,
+      "sha256": "66feb3c5fdd5437ae02face106d6d7e73e377dfd17360532c9fedb7280181c09"
+    },
+    {
+      "path": "pixelfx/fx/fire/flame-pillar.js",
+      "bytes": 11780,
+      "sha256": "bf834e3b801073d0878c27f3445bb0dc2f48cb4337cda50de5032372116ff6bd"
+    },
+    {
+      "path": "pixelfx/fx/fire/spirit-flame.js",
+      "bytes": 5328,
+      "sha256": "888630e5852268b103c161e4b83e687b93b30cf4602e878445f144f4428cf2ec"
+    },
+    {
+      "path": "pixelfx/fx/impacts/_lib.js",
+      "bytes": 10507,
+      "sha256": "43950b54c0c6de11254084366bef58940b673e7558359f7714207b6b6ec50872"
+    },
+    {
+      "path": "pixelfx/fx/impacts/blunt-hit.js",
+      "bytes": 6598,
+      "sha256": "c1e0ea8abf424cecd9c68ca4ad5b9a09b8e4b1d8d62c935e50fc42986924c94d"
+    },
+    {
+      "path": "pixelfx/fx/impacts/bullet-impact.js",
+      "bytes": 5188,
+      "sha256": "9ee396e7afd9c7fddc7130b484d95e03d91b430d631eb70c86745ea62b8295cd"
+    },
+    {
+      "path": "pixelfx/fx/impacts/crit-hit.js",
+      "bytes": 5798,
+      "sha256": "addc9a0d6491be809c9bc1206ce8f48916593a3d3b9144c1b05c4bf3f2da4dc7"
+    },
+    {
+      "path": "pixelfx/fx/impacts/ground-slam.js",
+      "bytes": 9670,
+      "sha256": "0425502ca5d812672520ac7f1d283d8b6219164be1fd1d2c2078d09c2b356da9"
+    },
+    {
+      "path": "pixelfx/fx/impacts/hit-spark.js",
+      "bytes": 4352,
+      "sha256": "b4abff89a55d5e73136c42649fdafb2852fe27228a1d0db0998e2ecd45a8e3df"
+    },
+    {
+      "path": "pixelfx/fx/impacts/ricochet.js",
+      "bytes": 5515,
+      "sha256": "f82c8d2076a4edae1bc2c042a1788915c1d839db898402831332381eaf0904a2"
+    },
+    {
+      "path": "pixelfx/fx/lightning/_lib.js",
+      "bytes": 10627,
+      "sha256": "cedf88a1d8b8970feb310c3bba9af631fa2237fe3fcc118899a99a6cce710e42"
+    },
+    {
+      "path": "pixelfx/fx/lightning/zap-hit.js",
+      "bytes": 6641,
+      "sha256": "00688e811cb3339e097e8f33e16da28acc02220bd4e6f9eef533976af2a0b673"
+    },
+    {
+      "path": "pixelfx/fx/pickups/_lib.js",
+      "bytes": 21334,
+      "sha256": "e3e8700dd4c82e78c41edbf78e6b91a3bd8058273a598226762985d63cc3b5cd"
+    },
+    {
+      "path": "pixelfx/fx/pickups/collect-burst.js",
+      "bytes": 4344,
+      "sha256": "3d0f58fa6bb91bae5ebad8b32ffd7dce3af5e05bf6b36317eb6e074d50499263"
+    },
+    {
+      "path": "pixelfx/fx/spawn/poof.js",
+      "bytes": 7104,
+      "sha256": "b4b0508a4d96d8ae43f732965b666431cad334c8df42b003767da677a5c95d44"
+    },
+    {
+      "path": "pixelfx/fx/water/_lib.js",
+      "bytes": 9932,
+      "sha256": "89177df0867cad3b10b816ac039fe192aa8f8d73d77a93263e67dde866946005"
+    },
+    {
+      "path": "pixelfx/fx/water/drip.js",
+      "bytes": 6169,
+      "sha256": "8be6e835e8386b4482d41371b7cf4a2b85a0a8f73e1d9138ab82305e60ed8abf"
+    },
+    {
+      "path": "pixelfx/fx/water/rain-splash.js",
+      "bytes": 8471,
+      "sha256": "138f1f88b5fd949275ab3bbeafe0e79ce224120eb423a864c178c226a9890e35"
+    },
+    {
+      "path": "pixelfx/fx/water/ripples.js",
+      "bytes": 4040,
+      "sha256": "3bbe89a9e4713c66289ae40f28b40f456819a150d0a3fb128f0858468a02c943"
+    },
+    {
+      "path": "pixelfx/LICENSE",
+      "bytes": 1115,
+      "sha256": "553c30b19cb6dc6f717885e3f1c96ce905085399f82645a2ab14a7671a3eb48f"
+    },
+    {
+      "path": "pixelfx/NOTICE.md",
+      "bytes": 631,
+      "sha256": "2f55a853d19896ca41af3d35a47324ec51c1a07a23d90266b0691f2564d89716"
+    }
+  ],
+  "compatibilityPatches": [
+    {
+      "file": "pixelfx/core/act.js",
+      "reason": "Cocos Creator 3.8.8 Rollup/Babel miscompiles spread of a string into [].concat(string) (one whole-row element instead of characters). Semantically identical ASCII traversal via Array.from.",
+      "occurrences": 1,
+      "change": "HERO2 rows: [...row] -> Array.from(row)",
+      "upstreamSha256": "a889dc43a2a29b68ab81a8454037300548406cac06eb0fb11351dd0f5472d061",
+      "patchedSha256": "f00572da0deb8c5539cf51f007b17ca660dffb756246c02214cad5cb24e2ef19",
+      "upstreamBytes": 24502,
+      "patchedBytes": 24509
+    },
+    {
+      "file": "pixelfx/core/actor.js",
+      "reason": "Cocos Creator 3.8.8 Rollup/Babel miscompiles spread of a string into [].concat(string) (one whole-row element instead of characters). Semantically identical ASCII traversal via Array.from.",
+      "occurrences": 2,
+      "change": "maskOf and pixelsOf: [...r] -> Array.from(r)",
+      "upstreamSha256": "be6db54805c24143d11ad7e56f5360515757e59fa1dca13891c68c39f920cf5b",
+      "patchedSha256": "6605100920cf218b07469d48d87a64d59c8e6f2d6abd96dc0a7ce372ddc673d0",
+      "upstreamBytes": 4492,
+      "patchedBytes": 4506
+    },
+    {
+      "file": "pixelfx/core/font.js",
+      "reason": "Cocos Creator 3.8.8 Rollup/Babel miscompiles spread of a string into [].concat(string) (one whole-row element instead of characters). Semantically identical ASCII traversal via Array.from.",
+      "occurrences": 1,
+      "change": "glyph rows: [...r] -> Array.from(r)",
+      "upstreamSha256": "5fdba0ac43f4886f3a80e39db35bf01c806953daf101c5bccee2592750fc9adc",
+      "patchedSha256": "63d5e30ae7d1fdaae6c77667e9c5e6f33b6d93b2648c42d2d44f43adb95968ac",
+      "upstreamBytes": 5487,
+      "patchedBytes": 5494
+    },
+    {
+      "file": "pixelfx/core/painter.js",
+      "reason": "Cocos Creator 3.8.8 Rollup/Babel miscompiles spread of a string into [].concat(string) (one whole-row element instead of characters). Semantically identical ASCII traversal via Array.from.",
+      "occurrences": 1,
+      "change": "sprite rows cache: [...r] -> Array.from(r)",
+      "upstreamSha256": "7e6c6cf87f351abbf4519d2996c33dfcdfc44c8b6cdd158fde982408464c1e86",
+      "patchedSha256": "dd96a6e51f8e211306a9e484d99ff1c5125067549a46592bf5b355c96e4f5961",
+      "upstreamBytes": 17070,
+      "patchedBytes": 17077
+    }
+  ],
+  "upstreamTotalBytes": 337669
+}

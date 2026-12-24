@@ -1,7 +1,13 @@
 {
   "extends": "./temp/tsconfig.cocos.json",
   "compilerOptions": {
-    "strict": false,
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "strict": true,
     "skipLibCheck": true
   }
 }

@@ -1,0 +1,599 @@
+{
+  "schema_version": 1,
+  "status": "derived_implementable_approximation_from_authoritative_layout_specs",
+  "sources": [
+    "games/time-survival/docs/05-地图设计.md §1–§4 (layout, collision rules, object counts & placement principles)",
+    "games/time-survival/docs/12-题材与命名参考.md §3.2, §3.4, §6.1–§6.3 (theme palettes, landmarks, lighting, audio direction)",
+    "games/time-survival/docs/02-属性与数值设计.md §5.4, §8 (object values referenced; 128 px spatial buckets, 1.25× viewport spawn rect)",
+    "games/time-survival/docs/06-关卡设计.md §1.3 (spawn/recycle rules cross-reference)"
+  ],
+  "layout_caveat": "docs/05 provides world dimensions, street/alley centers & widths, counts, relative landmark positions and structural constraints — not an exact per-obstacle coordinate table; its ASCII diagrams are explicitly not to scale. Obstacle, lamp, MO02/MO03/MO04 and spawn-edge coordinates in this file are a deterministic implementable layout derived to satisfy the stated constraints. Treat them as tunable layout data, not new authoritative rules; any tuning must keep the docs' counts, widths, min gaps, spawn clearance (300 px) and structural topology. Values marked approx/derived are not balance numbers from docs/02.",
+  "coordinate_system": {
+    "origin": "top_left",
+    "x_axis": "right",
+    "y_axis": "down",
+    "units": "px",
+    "logical_viewport_px": {
+      "width": 720,
+      "height": 1280
+    }
+  },
+  "camera": {
+    "mode": "follow_hero_centered",
+    "logical_viewport_px": {
+      "width": 720,
+      "height": 1280
+    },
+    "rotation_deg": 0,
+    "zoom": 1,
+    "projection": "2d_orthographic",
+    "lead": {
+      "enabled": true,
+      "description": "tiny look-ahead along hero movement direction; returns to center when stationary",
+      "lead_px": null,
+      "note": "specified qualitatively in docs/05 §1.3, no numeric value given"
+    },
+    "clamp": "camera center clamped so the 720×1280 viewport never leaves the world rect; no black edges exposed",
+    "cinematic_or_boss_camera_changes": false,
+    "offscreen_indicators": {
+      "show_warning_icon_and_direction_arrow": true,
+      "show_offscreen_health_bars": false
+    },
+    "visible_rect_rule": "intersection of [cam_x-360, cam_x+360] × [cam_y-640, cam_y+640] with [0,world.width]×[0,world.height]"
+  },
+  "collision_model": {
+    "hero_body": {
+      "shape": "circle",
+      "radius_px": 14,
+      "applies_to": "terrain_only"
+    },
+    "resolution": "resolve movement per axis (X then Y) to slide along walls; 8-way input normalized so diagonal does not accelerate; near obstacles use circle-vs-shape test with hero radius 14",
+    "world_boundary": "closed rectangle; corners visually rounded/chamfered; no falling out, no one-way doors; hero can slide out of corners along walls",
+    "walkable_test": "hero center must stay within union(walkable_regions) and outside all solid obstacles by hero radius; if knockback/teleport lands outside walkable area, move immediately to nearest walkable point (do not reset timer, waves or attributes)",
+    "obstacle_shapes": "axis-aligned rounded rectangles, ellipses and circles; avoid concave L nooks, V tips and sub-90° pinches; minimum gap between obstacles in navigable areas should be ≥96 px (1.5 hero widths) wherever docs/05 requires it",
+    "spawn_and_teleport_landing": "must be inside walkable ground, outside obstacles, ≥300 px from hero for regular spawns; never on MO03 trigger platforms (regular spawns)"
+  },
+  "enemy_spawn_fairness_ref": {
+    "source": "docs/05 §1.1, §1.3; docs/06 §1.3; docs/02 §8",
+    "allowed_rect_viewport_multiplier": 1.25,
+    "allowed_rect_px": [
+      900,
+      1600
+    ],
+    "zone": "inside 1.25× viewport rect around viewport center, outside current viewport, on this map's spawn edges/legal walkable points",
+    "min_player_distance_px": 300,
+    "warning_s": 0.5,
+    "max_simultaneous_regular_warning_mouths": 2
+  },
+  "shared_theme_tokens": {
+    "palette": {
+      "night_ink": {
+        "hex": "#0B1316",
+        "usage": "deepest shadow / screen outer edge; never pure black"
+      },
+      "cold_stone_teal": {
+        "hex": "#1E2A2E",
+        "usage": "night ground base, wet flagstones, far alleys"
+      },
+      "grey_brick_teal": {
+        "hex": "#2E3B3E",
+        "usage": "grey brick walls, cold dark beams/columns"
+      },
+      "copper_green": {
+        "hex": "#2F5A52",
+        "usage": "copper patina / M03 beams"
+      },
+      "dark_brown_wood": {
+        "hex": "#3A2B24",
+        "usage": "wooden tower, corridors, old gate"
+      },
+      "dark_gold_copper": {
+        "hex": "#B8924A",
+        "usage": "bell frames, copper clasps, antique copper highlights"
+      },
+      "lamp_gold": {
+        "hex": "#FFC66B",
+        "usage": "lamp light, player/friendly light cores"
+      },
+      "cinnabar": {
+        "hex": "#B6422E",
+        "usage": "seals, talisman patterns, friendly accents"
+      },
+      "wax_white": {
+        "hex": "#E8E2D2",
+        "usage": "wax tears, old paper, cold-white highlights"
+      },
+      "ghost_fire_teal": {
+        "hex": "#9FF3D1",
+        "usage": "ONLY MO02 ghost fire and sparse cold-light accents"
+      },
+      "grey_purple": {
+        "hex": "#6A5A73",
+        "usage": "yin energy / E07-E08 dark tones / enemy danger zones"
+      },
+      "enemy_danger_cool_green": {
+        "hex": "#6F9A88",
+        "usage": "enemy danger zones, toxic mist; with swirl/spiky trim"
+      },
+      "cold_moon_white": {
+        "hex": "#C7D6D2",
+        "usage": "moonlight, mist edges, cold highlights"
+      }
+    },
+    "color_grammar": [
+      "Cold base, warm accents: large areas are low-saturation night ink / stone teal / brick teal; warm gold only on lamps, player, friendlies and lamp-lit props; no large warm base.",
+      "Friendly vs enemy temperature: player/friendly = lamp gold + cinnabar; enemy danger = cool green / grey purple / wax white. Never use warm gold or cinnabar as the base of enemy danger zones.",
+      "Color never alone: enemy danger zones carry cool-green swirls/spiky edges, player fire-ground is warm gold crackle, incense formation uses rounded smoke rings; must differ in grayscale.",
+      "Ghost fire is the only cold-light exception: MO02 is teal-white, round, soft, no spikes/warning frame; distinguished from enemy danger by shape and silhouette.",
+      "Unified effect vocabulary: hit flash white; vulnerable = cinnabar pattern; stun = talisman ring; slow = dark trail."
+    ],
+    "lighting_and_layering": {
+      "visual_layer_order": [
+        "ground",
+        "decor",
+        "obstacles_and_objects",
+        "pickups",
+        "hero",
+        "projectiles",
+        "warnings",
+        "hud"
+      ],
+      "occlusion_rule": "When hero walks behind pillars/walls/entrances, occluder renders as 40% alpha silhouette; wall tops near hero become semi-transparent so hero outline/foot collision shadow and pickups stay visible; pure decorations never glow/outline/flicker; interactive/breakable/pickup objects share one highlight hue, enemy warnings use contrasting hue + shape (dashed circle vs round glow).",
+      "low_end_degrade": "reduce dynamic lights to simple flat color / low-complexity decal and drop ambient particles; never remove breakable outlines, warnings, enemy projectiles; cache static tiles deterministically (never save composed maps as images)"
+    },
+    "pixel_scale_note": "Static sprites are 16×16; nearest-neighbor main battlefield scales: tiles/hero/normal medium ×4 (64 px), elite ×6 (96 px), boss ×8 (128 px), UI slots ×1.5–2.5; display scale does not define collision/hit range (docs/12 §3.1, docs/20)."
+  },
+  "maps": [
+    {
+      "id": "M01",
+      "stage_id": "S01",
+      "display_name_key": "M01",
+      "theme_name": "无灯巷",
+      "layout_status": "derived_implementable_approximation",
+      "summary": "无灯巷：无限主题地面；少量稀疏可见的实心主题景物按镜头邻域流式生成，离开回收；主题只换皮不改规则。",
+      "world": {
+        "width": 3600,
+        "height": 2400,
+        "infinite": true,
+        "reference_only": true,
+        "note": "Unbounded world; width/height are legacy reference dimensions only."
+      },
+      "spawn": {
+        "x": 1800,
+        "y": 1260,
+        "facing": "north",
+        "anchor": "中央广场·灯市口灯台（中央基座）南侧空地",
+        "note": "docs/05 places birth at central plaza/base; derived coordinate keeps hero radius 14 clear of central pedestal (bottom y=1190)."
+      },
+      "walkable_geometry": {
+        "type": "infinite_open_ground",
+        "regions": [
+          {
+            "id": "GROUND_LOCAL_REFERENCE",
+            "x": 0,
+            "y": 0,
+            "width": 3600,
+            "height": 2400,
+            "note": "Local reference patch only; gameplay is not clamped to this rectangle."
+          }
+        ],
+        "note": "All ground is walkable except visible solid circle obstacles and fixed non-solid theme trigger objects."
+      },
+      "collision": {
+        "model": "infinite_open_ground",
+        "solid_obstacles": [],
+        "note": "No world border or hidden walls. Only streamed visible circle decor and configured MO03 bodies block movement."
+      },
+      "spawn_edges": [],
+      "spawn_edge_notes": "Infinite world: spawns search deterministic legal off-screen ground around the player; no fixed map edges.",
+      "objects": {
+        "MO01": {
+          "count": 0
+        },
+        "MO02": {
+          "count": 0
+        },
+        "MO03": {
+          "count": 0
+        },
+        "MO04": {
+          "count": 0
+        }
+      },
+      "landmarks": [],
+      "theme_tokens": {
+        "palette": {
+          "ground_wet_blue_slate": {
+            "hex": "#1E2A2E",
+            "role": "walkable street ground, reflects a little lamp light"
+          },
+          "grey_brick_wall": {
+            "hex": "#2E3B3E",
+            "role": "brick walls, dark joints, darker wall tops"
+          },
+          "residual_eave_lamp": {
+            "hex": "#FFC66B",
+            "role": "ONLY high-contrast warm color in this map; residual street lamps and eave lamps"
+          },
+          "sky_far_mist": {
+            "hex": "#C7D6D2",
+            "role": "cold blue moon haze, thin layer only"
+          },
+          "paper_shop_paper": {
+            "hex": "#E8E2D2",
+            "role": "wax-white paper, low luminance, never brighter than lamps"
+          },
+          "darkest_shadow": {
+            "hex": "#0B1316",
+            "role": "night ink; never pure black"
+          }
+        },
+        "mood": "雨后的旧城巷。湿青石板映着檐下的灯，灰砖墙、褪色门联与纸扎铺的纸人剪影留在暗处。",
+        "lighting": [
+          "灯市口灯台 is the largest warm light anchor (round, low halo, elongated warm reflections on wet flagstones).",
+          "Along 四街三巷 residual street lamps and eave lamps form a broken warm line; dark gaps allowed but ground must stay readable, never crushed to pure black.",
+          "Lamp glow core / lit brick wall at lamp foot / translucent paper lantern must render as three distinct layers; destroyed lamps keep a dark base silhouette.",
+          "Paper shop, old well and drum-tower broken gate each leak a little light from cracks, not competing with lamp-market main light.",
+          "Sky light is cold blue thin mist only; no second warm main light, no neon red, no fluorescent cyan, no pure black + noise."
+        ],
+        "audio_direction_12": {
+          "bed": "thin rain on grey tiles, intermittent eave drips, distant night-watch drum; low end thin not rumbling",
+          "near": "old wooden sign creaks, paper curtain rustle, rare lamp-wick pops; leave gaps",
+          "reverb": "short wet alley reflections, no long bell tail",
+          "avoid": "permanent big bronze bell/heavy gong or long bell tower field (reserved for M03); rain must not mask incoming warnings"
+        },
+        "ambient_particles": [
+          "fine rain",
+          "wet reflections",
+          "very thin mist at far edges (particles optional/off on low-end)"
+        ]
+      },
+      "streaming_decor": {
+        "enabled": true,
+        "cell_px": 400,
+        "density_pct": 40,
+        "jitter_pct": 22,
+        "radius_px": 22,
+        "spawn_clear_px": 240,
+        "stream_margin_px": 900,
+        "remove_margin_px": 1100,
+        "shape": "circle",
+        "type_id": "obstacle",
+        "solid": true,
+        "destructible": false,
+        "lootable": false,
+        "note": "Deterministic camera-neighbourhood solid theme scenery, non-destructible and non-lootable. Expected visible density ≈2.3 per 720×1280 screen; streamed MO01/MO02/MO03/MO04 is forbidden."
+      }
+    },
+    {
+      "id": "M02",
+      "stage_id": "S02",
+      "display_name_key": "M02",
+      "theme_name": "乱葬岗",
+      "summary": "乱葬岗：无限主题地面；少量稀疏可见的实心主题景物按镜头邻域流式生成，离开回收；主题只换皮不改规则。",
+      "world": {
+        "width": 4000,
+        "height": 2600,
+        "infinite": true,
+        "reference_only": true,
+        "note": "Unbounded world; width/height are legacy reference dimensions only."
+      },
+      "spawn": {
+        "x": 2000,
+        "y": 1300,
+        "facing": "north",
+        "anchor": "中央参照物（老槐树）南侧中央坡地空地",
+        "note": "No obstacle or MO02 within 300 px of spawn; derived spawn clears central tree (edge at y=990) by 310 px."
+      },
+      "walkable_geometry": {
+        "type": "infinite_open_ground",
+        "regions": [
+          {
+            "id": "GROUND_LOCAL_REFERENCE",
+            "x": 0,
+            "y": 0,
+            "width": 4000,
+            "height": 2600,
+            "note": "Local reference patch only; gameplay is not clamped to this rectangle."
+          }
+        ],
+        "note": "All ground is walkable except visible solid circle obstacles and fixed non-solid theme trigger objects."
+      },
+      "collision": {
+        "model": "infinite_open_ground",
+        "solid_obstacles": [],
+        "note": "No world border or hidden walls. Only streamed visible circle decor and configured MO03 bodies block movement."
+      },
+      "spawn_edges": [],
+      "objects": {
+        "MO01": {
+          "count": 0
+        },
+        "MO03": {
+          "count": 0
+        },
+        "MO04": {
+          "count": 0
+        },
+        "MO02": {
+          "count": 0
+        }
+      },
+      "landmarks": [],
+      "theme_tokens": {
+        "palette": {
+          "grass": {
+            "hex": "#26332B",
+            "role": "low-saturation grey-green grass ground"
+          },
+          "soil": {
+            "hex": "#4B4032",
+            "role": "earth brown, slope slightly brighter than flat path"
+          },
+          "ghost_fire": {
+            "hex": "#9FF3D1",
+            "role": "teal-white round soft ghost-fire light; never warning color or spikes"
+          },
+          "cold_moon_mist": {
+            "hex": "#C7D6D2",
+            "role": "cold white for mist edges and tombstone top light"
+          },
+          "dark": {
+            "hex": "#0B1316",
+            "role": "night ink behind mounds"
+          },
+          "dusk_residual_glow": {
+            "hex": null,
+            "role": "low-saturation dark orange, ONLY a thin line at farthest skyline; no fixed hex value in docs/12",
+            "approx": true
+          }
+        },
+        "mood": "黄昏将尽、薄雾笼罩的乱坟岗。歪斜墓碑、破败纸幡散在土坡上，冷月与贴地鬼火给青白点光，老槐树是唯一的大剪影。",
+        "lighting": [
+          "Main light is a cold moon from above over the central slope; mounds and locust cast long diagonal shadows.",
+          "Ghost fire is ground-hugging teal-white points with soft halos; may light a small ring of grass but must not look like a damage-zone warning ring.",
+          "Dark orange dusk only a thin horizon line; never a second sun; mist cold-moon lit, transparent near, grey far.",
+          "Tombstones and dead trees get cold-white rim light; enemy silhouettes must stay readable in mist.",
+          "Avoid red moon, blood tones, piles of bones, gore close-ups, western haunted-house style."
+        ],
+        "audio_direction_12": {
+          "bed": "wind through locust leaves, distant dry branch knocks; wide open reverb, not short wet alley",
+          "near": "paper banners flapping, dry grass rustle, low ghost-fire hum (distinct from enemy danger sounds)",
+          "far": "open wind from eight directions, occasional night bird",
+          "avoid": "temple bells/heavy hall resonance, festive gongs, zombie roars; do not reuse S01 rain bed"
+        },
+        "ambient_particles": [
+          "thin mist bands",
+          "drifting ash/paper dust",
+          "ghost-fire motes near SW islands (optional on low-end)"
+        ]
+      },
+      "streaming_decor": {
+        "enabled": true,
+        "cell_px": 400,
+        "density_pct": 40,
+        "jitter_pct": 22,
+        "radius_px": 22,
+        "spawn_clear_px": 240,
+        "stream_margin_px": 900,
+        "remove_margin_px": 1100,
+        "shape": "circle",
+        "type_id": "obstacle",
+        "solid": true,
+        "destructible": false,
+        "lootable": false,
+        "note": "Deterministic camera-neighbourhood solid theme scenery, non-destructible and non-lootable. Expected visible density ≈2.3 per 720×1280 screen; streamed MO01/MO02/MO03/MO04 is forbidden."
+      },
+      "spawn_edge_notes": "Infinite world: spawns search deterministic legal off-screen ground around the player; no fixed map edges."
+    },
+    {
+      "id": "M03",
+      "stage_id": "S03",
+      "display_name_key": "M03",
+      "theme_name": "沉钟楼",
+      "summary": "沉钟楼：无限主题地面；少量稀疏可见的实心主题景物按镜头邻域流式生成，离开回收；主题只换皮不改规则。",
+      "world": {
+        "width": 3600,
+        "height": 3600,
+        "infinite": true,
+        "reference_only": true,
+        "note": "Unbounded world; width/height are legacy reference dimensions only."
+      },
+      "spawn": {
+        "x": 1800,
+        "y": 3380,
+        "facing": "north",
+        "anchor": "南侧主入口内侧外环通路（南主梯口）",
+        "note": "docs/05 §4.2/§4.7: enters from south main entrance, outside central hall south side."
+      },
+      "walkable_geometry": {
+        "type": "infinite_open_ground",
+        "regions": [
+          {
+            "id": "GROUND_LOCAL_REFERENCE",
+            "x": 0,
+            "y": 0,
+            "width": 3600,
+            "height": 3600,
+            "note": "Local reference patch only; gameplay is not clamped to this rectangle."
+          }
+        ],
+        "note": "All ground is walkable except visible solid circle obstacles and fixed non-solid theme trigger objects."
+      },
+      "collision": {
+        "model": "infinite_open_ground",
+        "solid_obstacles": [],
+        "note": "No world border or hidden walls. Only streamed visible circle decor and configured MO03 bodies block movement."
+      },
+      "spawn_edges": [],
+      "objects": {
+        "MO01": {
+          "count": 0
+        },
+        "MO02": {
+          "count": 0
+        },
+        "MO03": {
+          "count": 3,
+          "collision": "body is a circular convex obstacle; trigger platform is walkable and flush with ground",
+          "destructible": false,
+          "hp": null,
+          "positions": [
+            {
+              "instance_id": "MO03_W",
+              "sector": "west",
+              "body_center": {
+                "x": 130,
+                "y": 1800
+              },
+              "body_radius_px": 55,
+              "trigger_platform": {
+                "x": 240,
+                "y": 1740,
+                "width": 120,
+                "height": 120,
+                "center": {
+                  "x": 300,
+                  "y": 1800
+                },
+                "walkable": true
+              }
+            },
+            {
+              "instance_id": "MO03_N",
+              "sector": "north",
+              "body_center": {
+                "x": 1800,
+                "y": 130
+              },
+              "body_radius_px": 55,
+              "trigger_platform": {
+                "x": 1740,
+                "y": 240,
+                "width": 120,
+                "height": 120,
+                "center": {
+                  "x": 1800,
+                  "y": 300
+                },
+                "walkable": true
+              }
+            },
+            {
+              "instance_id": "MO03_E",
+              "sector": "east",
+              "body_center": {
+                "x": 3470,
+                "y": 1800
+              },
+              "body_radius_px": 55,
+              "trigger_platform": {
+                "x": 3240,
+                "y": 1740,
+                "width": 120,
+                "height": 120,
+                "center": {
+                  "x": 3300,
+                  "y": 1800
+                },
+                "walkable": true
+              }
+            }
+          ],
+          "rules": "stand on platform 0.5 s to trigger; each instance independent 45 s cooldown; effect radius 500 px: enemies stunned 1.5 s and take 30 damage; elite stun ×0.5 (0.75 s); boss takes 30 damage without stun; not counted in alive/quota; effect does not occlude warnings; south side has no MO03 and remains safe entrance",
+          "effect_radius_px": 500
+        },
+        "MO04": {
+          "count": 1,
+          "collision": "none (hidden interactable object)",
+          "destructible": false,
+          "hp": null,
+          "instance": {
+            "instance_id": "MO04_SW",
+            "position": {
+              "x": 320,
+              "y": 3430
+            },
+            "interaction_radius_px": 70,
+            "interaction_radius_is_approx": true,
+            "once_per_run": true,
+            "triggers_achievement": "A30",
+            "combat_reward": null,
+            "visibility": "hidden behind static broken stairs in SW corner shallow alcove; floor marks guide; reveals only after walking behind stairs"
+          },
+          "notes": "Does not affect waves, quota or timer; no fake wall, no special weapon; double-open shallow alcove so not a dead end."
+        }
+      },
+      "landmarks": [],
+      "theme_tokens": {
+        "palette": {
+          "copper_green_beams": {
+            "hex": "#2F5A52",
+            "role": "main color; column caps and patina patterns slightly brighter"
+          },
+          "dark_brown_wood_corridor": {
+            "hex": "#3A2B24",
+            "role": "wooden beams, railings, floors, darker but directional"
+          },
+          "dark_gold_copper_light": {
+            "hex": "#B8924A",
+            "role": "bell frames, copper clasps, old bell narrow highlights; never fill"
+          },
+          "cold_moon_white": {
+            "hex": "#C7D6D2",
+            "role": "cold moonlight falling from north great bell window onto central hall"
+          },
+          "well_shadow": {
+            "hex": "#0B1316",
+            "role": "deep bell-well dark; never draw as fall-through entrance"
+          },
+          "south_gate_warm_lamp": {
+            "hex": "#FFC66B",
+            "role": "ONLY warm gate lamp at south entrance anchor"
+          },
+          "old_lamp_wick": {
+            "hex": "#FFC66B",
+            "role": "very weak warm glimmer behind SW broken stairs; must not compete with main light",
+            "dimmed": true
+          }
+        },
+        "mood": "夜色中的古老钟楼。铜绿梁柱、暗红木回廊绕着悬钟深井，中央钟室上方有冷月从北侧大钟窗斜落。",
+        "lighting": [
+          "Main light: cold moonlight shaft from north great bell window onto central hall center, the most stable directional anchor; a little floating dust may appear inside the beam.",
+          "Three bell platforms each emit dark-gold copper glow from bell ear/mouth/table; W/N/E of similar brightness, none is the unique light source.",
+          "Outer ring corridors are cold cyan with copper-green beams only catching thin rim light; bell well stays dark but railings must remain visible; bell well is visual cutout only.",
+          "South main staircase gate has a warm lamp marking player entrance; SW broken-stairs old lamp is only a tiny glimmer visible after walking behind stairs.",
+          "Avoid stained-glass/church windows, modern clock faces, neon colors; moonbeam or bell effects must never mask enemy warning silhouettes."
+        ],
+        "audio_direction_12": {
+          "bed": "hollow wind through tower, occasional wooden corridor creaks, very high dripping water; long empty reverb",
+          "near": "old copper rack low hum, slight knocks between corridor columns, fine wood debris at broken stairs",
+          "landmark": "heavy low bronze bell reserved for the three bell platforms; do not layer permanent large bell in ambience to avoid confusion with enemy bell tones",
+          "south_gate": "slightly warmer, closer sound near south gate; faint old wick tick behind SW stairs",
+          "avoid": "festive/wedding music, pipe organ, continuous rumbling low drums; no long reverb swallowing warning and projectile edges"
+        },
+        "ambient_particles": [
+          "fine dust motes in moonlight shaft",
+          "occasional dripping ripples near wells (visual only; wells are not walkable or hazards)"
+        ]
+      },
+      "streaming_decor": {
+        "enabled": true,
+        "cell_px": 400,
+        "density_pct": 40,
+        "jitter_pct": 22,
+        "radius_px": 22,
+        "spawn_clear_px": 240,
+        "stream_margin_px": 900,
+        "remove_margin_px": 1100,
+        "shape": "circle",
+        "type_id": "obstacle",
+        "solid": true,
+        "destructible": false,
+        "lootable": false,
+        "note": "Deterministic camera-neighbourhood solid theme scenery, non-destructible and non-lootable. Expected visible density ≈2.3 per 720×1280 screen; streamed MO01/MO02/MO03/MO04 is forbidden."
+      },
+      "spawn_edge_notes": "Infinite world: spawns search deterministic legal off-screen ground around the player; no fixed map edges."
+    }
+  ]
+}

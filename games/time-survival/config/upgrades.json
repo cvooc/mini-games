@@ -1,0 +1,1324 @@
+{
+  "schema_version": 1,
+  "content_source": {
+    "authority": "docs/02-属性与数值设计.md (v0.9.0) §1.3, §7.2; docs/07-成长系统.md §4.2, §4.5; docs/08; docs/11; docs/12 §7.7 names via keys"
+  },
+  "id_namespace": "upgrade",
+  "counts": {
+    "total": 12,
+    "max_levels_total": 45
+  },
+  "totals": {
+    "all_upgrades_max_cost_gold": 6170,
+    "all_hero_hire_costs_gold": 1500,
+    "all_collection_total_gold": 7670,
+    "note": "02 §7.2: upgrades 6170 + five hero hire fees 1500 = 7670; hire fees are not stored here, see config/heroes.json"
+  },
+  "economy_rules": {
+    "currency": "gold",
+    "purchase_order": "sequential level 1..max_level per upgrade",
+    "cost_rule": "第 n 级花费 = 基础价格 × n",
+    "refund": {
+      "allowed": true,
+      "ratio": 1,
+      "instant": true,
+      "fee": 0,
+      "scope": "all purchased levels of the chosen upgrade",
+      "resets_level_to": 0,
+      "resets_enabled_to": false,
+      "clears_U12_tier_enabled_flags": true,
+      "only_between_runs": true,
+      "refund_is_not_income": true
+    },
+    "toggle": {
+      "per_upgrade_enabled_flag": true,
+      "default_enabled_on_purchase": true,
+      "disable_does_not_refund_or_clear_levels": true,
+      "reenable_is_free": true,
+      "disabled_upgrade_effect_is_zero": true,
+      "U12_per_tier_enabled": true,
+      "U12_tier_enabled_flags_only_for_purchased_tiers": true,
+      "tier_disable_does_not_clear_level": true,
+      "whole_disable_clears_levels": false,
+      "only_between_runs": true
+    },
+    "snapshot_rule": "Permanent upgrades snapshot on stage entry; in-run level-up effects apply immediately but permanent purchases/refunds/toggles are between runs only (docs/07 §4.2).",
+    "attribute_pipeline": "Each enabled purchased tier contributes additive modifiers into unified ATTR_* pipeline; same-type percent add, cross-attribute multiply, caps and rounding per docs/02 §1.3.",
+    "effective_gain_all_non_curse_max": {
+      "ATTR_MAX_HP": 50,
+      "ATTR_RECOVERY": 1,
+      "ATTR_ARMOR": 3,
+      "ATTR_MOVE_SPEED_PERCENT": 12,
+      "ATTR_MIGHT_PERCENT": 25,
+      "ATTR_AREA_PERCENT": 20,
+      "ATTR_PROJECTILE_SPEED_PERCENT": 15,
+      "ATTR_COOLDOWN_REDUCTION_PERCENT": 12,
+      "ATTR_LUCK_PERCENT": 15,
+      "ATTR_PICKUP_RADIUS_PERCENT": 30,
+      "ATTR_XP_GAIN_PERCENT": 15,
+      "ATTR_GREED_PERCENT": 15,
+      "ATTR_REVIVAL": 1,
+      "note": "from docs/02 §7.2 effective boundary summary; with U12 off curse stays 100%"
+    },
+    "U12_optional": {
+      "sole_curse_source": true,
+      "enabled_by_default_per_level_if_purchased": true,
+      "disabling_returns_curse_to_100pct": true,
+      "does_not_affect_achievement_progress_drops_or_unlocks": true,
+      "ui_must_show_difficulty_and_reward_warning": true
+    },
+    "U12_curve": [
+      {
+        "level": 1,
+        "cost": 40,
+        "curse_percent": 110,
+        "delta_above_100_percent": 10,
+        "enemy_hp_multiplier": 1.1,
+        "enemy_spawn_multiplier": 1.1,
+        "enemy_move_speed_multiplier": 1.05,
+        "player_xp_multiplier": 1.1,
+        "player_gold_multiplier": 1.1
+      },
+      {
+        "level": 2,
+        "cost": 80,
+        "curse_percent": 120,
+        "delta_above_100_percent": 20,
+        "enemy_hp_multiplier": 1.2,
+        "enemy_spawn_multiplier": 1.2,
+        "enemy_move_speed_multiplier": 1.1,
+        "player_xp_multiplier": 1.2,
+        "player_gold_multiplier": 1.2
+      },
+      {
+        "level": 3,
+        "cost": 120,
+        "curse_percent": 130,
+        "delta_above_100_percent": 30,
+        "enemy_hp_multiplier": 1.3,
+        "enemy_spawn_multiplier": 1.3,
+        "enemy_move_speed_multiplier": 1.15,
+        "player_xp_multiplier": 1.3,
+        "player_gold_multiplier": 1.3
+      },
+      {
+        "level": 4,
+        "cost": 160,
+        "curse_percent": 140,
+        "delta_above_100_percent": 40,
+        "enemy_hp_multiplier": 1.4,
+        "enemy_spawn_multiplier": 1.4,
+        "enemy_move_speed_multiplier": 1.2,
+        "player_xp_multiplier": 1.4,
+        "player_gold_multiplier": 1.4
+      },
+      {
+        "level": 5,
+        "cost": 200,
+        "curse_percent": 150,
+        "delta_above_100_percent": 50,
+        "enemy_hp_multiplier": 1.5,
+        "enemy_spawn_multiplier": 1.5,
+        "enemy_move_speed_multiplier": 1.25,
+        "player_xp_multiplier": 1.5,
+        "player_gold_multiplier": 1.5
+      }
+    ],
+    "hero_costs_source": "config/heroes.json hire_cost (C01..C06 = 0,150,300,500,200,350)"
+  },
+  "upgrades": [
+    {
+      "id": "U01",
+      "name_key": "upgrade.U01.name",
+      "description_key": "upgrade.U01.description",
+      "description_zh_neutral": "每级生命上限 +10",
+      "max_level": 5,
+      "costs": [
+        30,
+        60,
+        90,
+        120,
+        150
+      ],
+      "total_cost": 450,
+      "base_price": 30,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_MAX_HP",
+          "operation": "add_flat",
+          "value_per_level": 10,
+          "unit": "hp"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_MAX_HP",
+          "operation": "add_flat",
+          "value": 50,
+          "unit": "hp"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 30,
+          "cumulative_cost": 30,
+          "effects": [
+            {
+              "attribute": "ATTR_MAX_HP",
+              "operation": "add_flat",
+              "value": 10,
+              "unit": "hp",
+              "stacking": "same_type_flat_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 60,
+          "cumulative_cost": 90,
+          "effects": [
+            {
+              "attribute": "ATTR_MAX_HP",
+              "operation": "add_flat",
+              "value": 20,
+              "unit": "hp",
+              "stacking": "same_type_flat_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 90,
+          "cumulative_cost": 180,
+          "effects": [
+            {
+              "attribute": "ATTR_MAX_HP",
+              "operation": "add_flat",
+              "value": 30,
+              "unit": "hp",
+              "stacking": "same_type_flat_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "cost": 120,
+          "cumulative_cost": 300,
+          "effects": [
+            {
+              "attribute": "ATTR_MAX_HP",
+              "operation": "add_flat",
+              "value": 40,
+              "unit": "hp",
+              "stacking": "same_type_flat_additive"
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "cost": 150,
+          "cumulative_cost": 450,
+          "effects": [
+            {
+              "attribute": "ATTR_MAX_HP",
+              "operation": "add_flat",
+              "value": 50,
+              "unit": "hp",
+              "stacking": "same_type_flat_additive"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U02",
+      "name_key": "upgrade.U02.name",
+      "description_key": "upgrade.U02.description",
+      "description_zh_neutral": "每级生命回复 +0.2/秒",
+      "max_level": 5,
+      "costs": [
+        40,
+        80,
+        120,
+        160,
+        200
+      ],
+      "total_cost": 600,
+      "base_price": 40,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_RECOVERY",
+          "operation": "add_flat",
+          "value_per_level": 0.2,
+          "unit": "hp_per_second"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_RECOVERY",
+          "operation": "add_flat",
+          "value": 1,
+          "unit": "hp_per_second",
+          "effective_value_at_max": 1
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 40,
+          "cumulative_cost": 40,
+          "effects": [
+            {
+              "attribute": "ATTR_RECOVERY",
+              "operation": "add_flat",
+              "value": 0.2,
+              "unit": "hp_per_second",
+              "stacking": "same_type_flat_additive",
+              "effective_value_at_level": 0.2,
+              "initial_recovery": 0,
+              "note": "per 0.1 s heal min(max_hp, hp + ATTR_RECOVERY × 0.1)"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 80,
+          "cumulative_cost": 120,
+          "effects": [
+            {
+              "attribute": "ATTR_RECOVERY",
+              "operation": "add_flat",
+              "value": 0.4,
+              "unit": "hp_per_second",
+              "stacking": "same_type_flat_additive",
+              "effective_value_at_level": 0.4,
+              "initial_recovery": 0,
+              "note": "per 0.1 s heal min(max_hp, hp + ATTR_RECOVERY × 0.1)"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 120,
+          "cumulative_cost": 240,
+          "effects": [
+            {
+              "attribute": "ATTR_RECOVERY",
+              "operation": "add_flat",
+              "value": 0.6,
+              "unit": "hp_per_second",
+              "stacking": "same_type_flat_additive",
+              "effective_value_at_level": 0.6,
+              "initial_recovery": 0,
+              "note": "per 0.1 s heal min(max_hp, hp + ATTR_RECOVERY × 0.1)"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "cost": 160,
+          "cumulative_cost": 400,
+          "effects": [
+            {
+              "attribute": "ATTR_RECOVERY",
+              "operation": "add_flat",
+              "value": 0.8,
+              "unit": "hp_per_second",
+              "stacking": "same_type_flat_additive",
+              "effective_value_at_level": 0.8,
+              "initial_recovery": 0,
+              "note": "per 0.1 s heal min(max_hp, hp + ATTR_RECOVERY × 0.1)"
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "cost": 200,
+          "cumulative_cost": 600,
+          "effects": [
+            {
+              "attribute": "ATTR_RECOVERY",
+              "operation": "add_flat",
+              "value": 1,
+              "unit": "hp_per_second",
+              "stacking": "same_type_flat_additive",
+              "effective_value_at_level": 1,
+              "initial_recovery": 0,
+              "note": "per 0.1 s heal min(max_hp, hp + ATTR_RECOVERY × 0.1)"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U03",
+      "name_key": "upgrade.U03.name",
+      "description_key": "upgrade.U03.description",
+      "description_zh_neutral": "每级护甲 +1",
+      "max_level": 3,
+      "costs": [
+        80,
+        160,
+        240
+      ],
+      "total_cost": 480,
+      "base_price": 80,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_ARMOR",
+          "operation": "add_flat",
+          "value_per_level": 1,
+          "unit": "armor"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_ARMOR",
+          "operation": "add_flat",
+          "value": 3,
+          "unit": "armor"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 80,
+          "cumulative_cost": 80,
+          "effects": [
+            {
+              "attribute": "ATTR_ARMOR",
+              "operation": "add_flat",
+              "value": 1,
+              "unit": "armor",
+              "stacking": "same_type_flat_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 160,
+          "cumulative_cost": 240,
+          "effects": [
+            {
+              "attribute": "ATTR_ARMOR",
+              "operation": "add_flat",
+              "value": 2,
+              "unit": "armor",
+              "stacking": "same_type_flat_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 240,
+          "cumulative_cost": 480,
+          "effects": [
+            {
+              "attribute": "ATTR_ARMOR",
+              "operation": "add_flat",
+              "value": 3,
+              "unit": "armor",
+              "stacking": "same_type_flat_additive"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U04",
+      "name_key": "upgrade.U04.name",
+      "description_key": "upgrade.U04.description",
+      "description_zh_neutral": "每级移动速度 +3%",
+      "max_level": 4,
+      "costs": [
+        50,
+        100,
+        150,
+        200
+      ],
+      "total_cost": 500,
+      "base_price": 50,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_MOVE_SPEED",
+          "operation": "add_percent",
+          "value_per_level": 0.03,
+          "unit": "fraction_of_base_move_speed"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_MOVE_SPEED",
+          "operation": "add_percent",
+          "value": 0.12,
+          "unit": "fraction_of_base_move_speed"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 50,
+          "cumulative_cost": 50,
+          "effects": [
+            {
+              "attribute": "ATTR_MOVE_SPEED",
+              "operation": "add_percent",
+              "value": 0.03,
+              "unit": "fraction_of_base_move_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 100,
+          "cumulative_cost": 150,
+          "effects": [
+            {
+              "attribute": "ATTR_MOVE_SPEED",
+              "operation": "add_percent",
+              "value": 0.06,
+              "unit": "fraction_of_base_move_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 150,
+          "cumulative_cost": 300,
+          "effects": [
+            {
+              "attribute": "ATTR_MOVE_SPEED",
+              "operation": "add_percent",
+              "value": 0.09,
+              "unit": "fraction_of_base_move_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "cost": 200,
+          "cumulative_cost": 500,
+          "effects": [
+            {
+              "attribute": "ATTR_MOVE_SPEED",
+              "operation": "add_percent",
+              "value": 0.12,
+              "unit": "fraction_of_base_move_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U05",
+      "name_key": "upgrade.U05.name",
+      "description_key": "upgrade.U05.description",
+      "description_zh_neutral": "每级威力 +5%",
+      "max_level": 5,
+      "costs": [
+        60,
+        120,
+        180,
+        240,
+        300
+      ],
+      "total_cost": 900,
+      "base_price": 60,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_MIGHT",
+          "operation": "add_percent",
+          "value_per_level": 0.05,
+          "unit": "fraction_of_base_might"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_MIGHT",
+          "operation": "add_percent",
+          "value": 0.25,
+          "unit": "fraction_of_base_might"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 60,
+          "cumulative_cost": 60,
+          "effects": [
+            {
+              "attribute": "ATTR_MIGHT",
+              "operation": "add_percent",
+              "value": 0.05,
+              "unit": "fraction_of_base_might",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 120,
+          "cumulative_cost": 180,
+          "effects": [
+            {
+              "attribute": "ATTR_MIGHT",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_might",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 180,
+          "cumulative_cost": 360,
+          "effects": [
+            {
+              "attribute": "ATTR_MIGHT",
+              "operation": "add_percent",
+              "value": 0.15,
+              "unit": "fraction_of_base_might",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "cost": 240,
+          "cumulative_cost": 600,
+          "effects": [
+            {
+              "attribute": "ATTR_MIGHT",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_might",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "cost": 300,
+          "cumulative_cost": 900,
+          "effects": [
+            {
+              "attribute": "ATTR_MIGHT",
+              "operation": "add_percent",
+              "value": 0.25,
+              "unit": "fraction_of_base_might",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U06",
+      "name_key": "upgrade.U06.name",
+      "description_key": "upgrade.U06.description",
+      "description_zh_neutral": "每级范围 +5%",
+      "max_level": 4,
+      "costs": [
+        60,
+        120,
+        180,
+        240
+      ],
+      "total_cost": 600,
+      "base_price": 60,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_AREA",
+          "operation": "add_percent",
+          "value_per_level": 0.05,
+          "unit": "fraction_of_base_area"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_AREA",
+          "operation": "add_percent",
+          "value": 0.2,
+          "unit": "fraction_of_base_area"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 60,
+          "cumulative_cost": 60,
+          "effects": [
+            {
+              "attribute": "ATTR_AREA",
+              "operation": "add_percent",
+              "value": 0.05,
+              "unit": "fraction_of_base_area",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 120,
+          "cumulative_cost": 180,
+          "effects": [
+            {
+              "attribute": "ATTR_AREA",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_area",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 180,
+          "cumulative_cost": 360,
+          "effects": [
+            {
+              "attribute": "ATTR_AREA",
+              "operation": "add_percent",
+              "value": 0.15,
+              "unit": "fraction_of_base_area",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "cost": 240,
+          "cumulative_cost": 600,
+          "effects": [
+            {
+              "attribute": "ATTR_AREA",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_area",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U07",
+      "name_key": "upgrade.U07.name",
+      "description_key": "upgrade.U07.description",
+      "description_zh_neutral": "每级弹道速度 +5%",
+      "max_level": 3,
+      "costs": [
+        40,
+        80,
+        120
+      ],
+      "total_cost": 240,
+      "base_price": 40,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_PROJECTILE_SPEED",
+          "operation": "add_percent",
+          "value_per_level": 0.05,
+          "unit": "fraction_of_base_projectile_speed"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_PROJECTILE_SPEED",
+          "operation": "add_percent",
+          "value": 0.15,
+          "unit": "fraction_of_base_projectile_speed"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 40,
+          "cumulative_cost": 40,
+          "effects": [
+            {
+              "attribute": "ATTR_PROJECTILE_SPEED",
+              "operation": "add_percent",
+              "value": 0.05,
+              "unit": "fraction_of_base_projectile_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 80,
+          "cumulative_cost": 120,
+          "effects": [
+            {
+              "attribute": "ATTR_PROJECTILE_SPEED",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_projectile_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 120,
+          "cumulative_cost": 240,
+          "effects": [
+            {
+              "attribute": "ATTR_PROJECTILE_SPEED",
+              "operation": "add_percent",
+              "value": 0.15,
+              "unit": "fraction_of_base_projectile_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U08",
+      "name_key": "upgrade.U08.name",
+      "description_key": "upgrade.U08.description",
+      "description_zh_neutral": "每级冷却缩减 3%（与同类冷却缩减相加，ATTR_COOLDOWN 最低 40%）",
+      "max_level": 4,
+      "costs": [
+        70,
+        140,
+        210,
+        280
+      ],
+      "total_cost": 700,
+      "base_price": 70,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_COOLDOWN",
+          "operation": "add_cooldown_reduction",
+          "value_per_level": 0.03,
+          "unit": "fraction_reduction_additive"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_COOLDOWN",
+          "operation": "add_cooldown_reduction",
+          "value": 0.12,
+          "unit": "fraction_reduction_additive"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 70,
+          "cumulative_cost": 70,
+          "effects": [
+            {
+              "attribute": "ATTR_COOLDOWN",
+              "operation": "add_cooldown_reduction",
+              "value": 0.03,
+              "unit": "fraction_reduction_additive",
+              "stacking": "cooldown_reduction_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 140,
+          "cumulative_cost": 210,
+          "effects": [
+            {
+              "attribute": "ATTR_COOLDOWN",
+              "operation": "add_cooldown_reduction",
+              "value": 0.06,
+              "unit": "fraction_reduction_additive",
+              "stacking": "cooldown_reduction_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 210,
+          "cumulative_cost": 420,
+          "effects": [
+            {
+              "attribute": "ATTR_COOLDOWN",
+              "operation": "add_cooldown_reduction",
+              "value": 0.09,
+              "unit": "fraction_reduction_additive",
+              "stacking": "cooldown_reduction_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "cost": 280,
+          "cumulative_cost": 700,
+          "effects": [
+            {
+              "attribute": "ATTR_COOLDOWN",
+              "operation": "add_cooldown_reduction",
+              "value": 0.12,
+              "unit": "fraction_reduction_additive",
+              "stacking": "cooldown_reduction_additive"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U09",
+      "name_key": "upgrade.U09.name",
+      "description_key": "upgrade.U09.description",
+      "description_zh_neutral": "每级幸运 +5%、拾取范围 +10%",
+      "max_level": 3,
+      "costs": [
+        50,
+        100,
+        150
+      ],
+      "total_cost": 300,
+      "base_price": 50,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_LUCK",
+          "operation": "add_percent",
+          "value_per_level": 0.05,
+          "unit": "fraction_of_base_luck"
+        },
+        {
+          "attribute": "ATTR_PICKUP_RADIUS",
+          "operation": "add_percent",
+          "value_per_level": 0.1,
+          "unit": "fraction_of_base_pickup_radius",
+          "note": "+10% of base 160 px = +16 px per level, +48 px at L3; docs state percentage, not explicit px",
+          "base_value_px": 160
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_LUCK",
+          "operation": "add_percent",
+          "value": 0.15,
+          "unit": "fraction_of_base_luck"
+        },
+        {
+          "attribute": "ATTR_PICKUP_RADIUS",
+          "operation": "add_percent",
+          "value": 0.3,
+          "unit": "fraction_of_base_pickup_radius"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 50,
+          "cumulative_cost": 50,
+          "effects": [
+            {
+              "attribute": "ATTR_LUCK",
+              "operation": "add_percent",
+              "value": 0.05,
+              "unit": "fraction_of_base_luck",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_PICKUP_RADIUS",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_pickup_radius",
+              "stacking": "same_type_percent_additive",
+              "base_value_px": 160,
+              "effective_flat_bonus_at_level": 16,
+              "interpretation": "base 160 px × (1 + value) while under cap 240 px"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 100,
+          "cumulative_cost": 150,
+          "effects": [
+            {
+              "attribute": "ATTR_LUCK",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_luck",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_PICKUP_RADIUS",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_pickup_radius",
+              "stacking": "same_type_percent_additive",
+              "base_value_px": 160,
+              "effective_flat_bonus_at_level": 32,
+              "interpretation": "base 160 px × (1 + value) while under cap 240 px"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 150,
+          "cumulative_cost": 300,
+          "effects": [
+            {
+              "attribute": "ATTR_LUCK",
+              "operation": "add_percent",
+              "value": 0.15,
+              "unit": "fraction_of_base_luck",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_PICKUP_RADIUS",
+              "operation": "add_percent",
+              "value": 0.3,
+              "unit": "fraction_of_base_pickup_radius",
+              "stacking": "same_type_percent_additive",
+              "base_value_px": 160,
+              "effective_flat_bonus_at_level": 48,
+              "interpretation": "base 160 px × (1 + value) capped at 240 px"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U10",
+      "name_key": "upgrade.U10.name",
+      "description_key": "upgrade.U10.description",
+      "description_zh_neutral": "每级经验加成 +5%、金币加成 +5%",
+      "max_level": 3,
+      "costs": [
+        50,
+        100,
+        150
+      ],
+      "total_cost": 300,
+      "base_price": 50,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_XP_GAIN",
+          "operation": "add_percent",
+          "value_per_level": 0.05,
+          "unit": "fraction_of_base_xp_gain"
+        },
+        {
+          "attribute": "ATTR_GREED",
+          "operation": "add_percent",
+          "value_per_level": 0.05,
+          "unit": "fraction_of_base_greed"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_XP_GAIN",
+          "operation": "add_percent",
+          "value": 0.15,
+          "unit": "fraction_of_base_xp_gain"
+        },
+        {
+          "attribute": "ATTR_GREED",
+          "operation": "add_percent",
+          "value": 0.15,
+          "unit": "fraction_of_base_greed"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 50,
+          "cumulative_cost": 50,
+          "effects": [
+            {
+              "attribute": "ATTR_XP_GAIN",
+              "operation": "add_percent",
+              "value": 0.05,
+              "unit": "fraction_of_base_xp_gain",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_GREED",
+              "operation": "add_percent",
+              "value": 0.05,
+              "unit": "fraction_of_base_greed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 100,
+          "cumulative_cost": 150,
+          "effects": [
+            {
+              "attribute": "ATTR_XP_GAIN",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_xp_gain",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_GREED",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_greed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 150,
+          "cumulative_cost": 300,
+          "effects": [
+            {
+              "attribute": "ATTR_XP_GAIN",
+              "operation": "add_percent",
+              "value": 0.15,
+              "unit": "fraction_of_base_xp_gain",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_GREED",
+              "operation": "add_percent",
+              "value": 0.15,
+              "unit": "fraction_of_base_greed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U11",
+      "name_key": "upgrade.U11.name",
+      "description_key": "upgrade.U11.description",
+      "description_zh_neutral": "复活次数 +1",
+      "max_level": 1,
+      "costs": [
+        500
+      ],
+      "total_cost": 500,
+      "base_price": 500,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_REVIVAL",
+          "operation": "add_flat",
+          "value_per_level": 1,
+          "unit": "revivals"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_REVIVAL",
+          "operation": "add_flat",
+          "value": 1,
+          "unit": "revivals"
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 500,
+          "cumulative_cost": 500,
+          "effects": [
+            {
+              "attribute": "ATTR_REVIVAL",
+              "operation": "add_flat",
+              "value": 1,
+              "unit": "revivals",
+              "stacking": "same_type_flat_additive"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": false,
+      "snapshot": "between_runs"
+    },
+    {
+      "id": "U12",
+      "name_key": "upgrade.U12.name",
+      "description_key": "upgrade.U12.description",
+      "description_zh_neutral": "每级诅咒 +10%（唯一诅咒来源；可逐级单独关闭；关闭 U12 后诅咒回到 100%）",
+      "max_level": 5,
+      "costs": [
+        40,
+        80,
+        120,
+        160,
+        200
+      ],
+      "total_cost": 600,
+      "base_price": 40,
+      "cost_formula": "cost(level n) = base_price × n (n = 1..max_level)",
+      "effect_per_level": [
+        {
+          "attribute": "ATTR_CURSE",
+          "operation": "add_percent",
+          "value_per_level": 0.1,
+          "unit": "fraction_of_base_curse"
+        }
+      ],
+      "max_level_effect": [
+        {
+          "attribute": "ATTR_CURSE",
+          "operation": "add_percent",
+          "value": 0.5,
+          "unit": "fraction_of_base_curse",
+          "curse_percent_at_max": 150
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "cost": 40,
+          "cumulative_cost": 40,
+          "effects": [
+            {
+              "attribute": "ATTR_CURSE",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_curse",
+              "stacking": "same_type_percent_additive",
+              "curse_percent_at_level": 110,
+              "per_tier_toggleable": true,
+              "note": "ATTR_CURSE base 100%; each +10% = enemy HP +10%, spawn quota +10%, enemy move speed +5%, player XP and gold +10%; cap 150%"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "cost": 80,
+          "cumulative_cost": 120,
+          "effects": [
+            {
+              "attribute": "ATTR_CURSE",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_curse",
+              "stacking": "same_type_percent_additive",
+              "curse_percent_at_level": 120,
+              "per_tier_toggleable": true,
+              "note": "ATTR_CURSE base 100%; each +10% = enemy HP +10%, spawn quota +10%, enemy move speed +5%, player XP and gold +10%; cap 150%"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "cost": 120,
+          "cumulative_cost": 240,
+          "effects": [
+            {
+              "attribute": "ATTR_CURSE",
+              "operation": "add_percent",
+              "value": 0.3,
+              "unit": "fraction_of_base_curse",
+              "stacking": "same_type_percent_additive",
+              "curse_percent_at_level": 130,
+              "per_tier_toggleable": true,
+              "note": "ATTR_CURSE base 100%; each +10% = enemy HP +10%, spawn quota +10%, enemy move speed +5%, player XP and gold +10%; cap 150%"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "cost": 160,
+          "cumulative_cost": 400,
+          "effects": [
+            {
+              "attribute": "ATTR_CURSE",
+              "operation": "add_percent",
+              "value": 0.4,
+              "unit": "fraction_of_base_curse",
+              "stacking": "same_type_percent_additive",
+              "curse_percent_at_level": 140,
+              "per_tier_toggleable": true,
+              "note": "ATTR_CURSE base 100%; each +10% = enemy HP +10%, spawn quota +10%, enemy move speed +5%, player XP and gold +10%; cap 150%"
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "cost": 200,
+          "cumulative_cost": 600,
+          "effects": [
+            {
+              "attribute": "ATTR_CURSE",
+              "operation": "add_percent",
+              "value": 0.5,
+              "unit": "fraction_of_base_curse",
+              "stacking": "same_type_percent_additive",
+              "curse_percent_at_level": 150,
+              "per_tier_toggleable": true,
+              "note": "ATTR_CURSE base 100%; each +10% = enemy HP +10%, spawn quota +10%, enemy move speed +5%, player XP and gold +10%; cap 150%"
+            }
+          ]
+        }
+      ],
+      "refundable": true,
+      "toggleable": true,
+      "per_tier_toggle": true,
+      "snapshot": "between_runs"
+    }
+  ],
+  "names_display_table_ref": "docs/12 §7.7 U01–U12 display names and flavor; only keys stored"
+}

@@ -1,0 +1,1326 @@
+{
+  "schema_version": 1,
+  "content_source": {
+    "authority": "docs/02-属性与数值设计.md (v0.9.0) §3.5, §7.1, §7.1.1; docs/03-武器设计.md §1.4, §1.6; docs/11; docs/12 names resolved via keys"
+  },
+  "id_namespace": "passive",
+  "counts": {
+    "general": 8,
+    "exclusive": 4,
+    "total": 12
+  },
+  "global_rules": {
+    "levels": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "max_level": 4,
+    "passive_slots": 4,
+    "general_passives_affect_global_attributes": {
+      "applies_to_all_weapons_where_attribute_applies": true,
+      "does_not_restrict_to_paired_weapon": true
+    },
+    "exclusive_cards_are_local_only": true,
+    "si_occupy_normal_passive_slots": true,
+    "evolution_gate_level": 4,
+    "no_coin_cost_for_levels": true,
+    "max_paired_evolution": "P01–P08 each can enable both paired lines if each base weapon L6; passives are not consumed on evolution"
+  },
+  "passives": [
+    {
+      "id": "P01",
+      "name_key": "passive.P01.name",
+      "kind": "general",
+      "passive_category": "P",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "global_player_attributes",
+        "source_of_truth": "config/heroes.json passive_pool",
+        "current_release_heroes": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C06"
+        ],
+        "not_in_current_release_heroes": [
+          "C05"
+        ],
+        "account_unlock": "P01,P02 default owned; P03–P08 unlocked by corresponding achievements per docs/08; runtime filter uses account unlock state and hero passive_pool"
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W01",
+          "W10"
+        ],
+        "evolution_target_ids": [
+          "WE01",
+          "WE10"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6
+        },
+        "note": "P01 also pairs with W10; shared general passive, level 4 required for either paired weapon L6 evolution",
+        "eligibility": "eligible base weapon L6 plus this passive L4 evolves into the listed corresponding WE; one P passive can serve both paired weapon lines"
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "attribute": "ATTR_MIGHT",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_might",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "attribute": "ATTR_MIGHT",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_might",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "attribute": "ATTR_MIGHT",
+              "operation": "add_percent",
+              "value": 0.3,
+              "unit": "fraction_of_base_might",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "attribute": "ATTR_MIGHT",
+              "operation": "add_percent",
+              "value": 0.4,
+              "unit": "fraction_of_base_might",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "name_key": "passive.P02.name",
+      "kind": "general",
+      "passive_category": "P",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "global_player_attributes",
+        "source_of_truth": "config/heroes.json passive_pool",
+        "current_release_heroes": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C06"
+        ],
+        "not_in_current_release_heroes": [
+          "C05"
+        ],
+        "account_unlock": "P01,P02 default owned; P03–P08 unlocked by corresponding achievements per docs/08; runtime filter uses account unlock state and hero passive_pool"
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W02",
+          "W11"
+        ],
+        "evolution_target_ids": [
+          "WE02",
+          "WE11"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6
+        },
+        "note": "P02 pairs with W02 and W11",
+        "eligibility": "eligible base weapon L6 plus this passive L4 evolves into the listed corresponding WE; one P passive can serve both paired weapon lines"
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "attribute": "ATTR_PROJECTILE_SPEED",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_projectile_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "attribute": "ATTR_PROJECTILE_SPEED",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_projectile_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "attribute": "ATTR_PROJECTILE_SPEED",
+              "operation": "add_percent",
+              "value": 0.3,
+              "unit": "fraction_of_base_projectile_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "attribute": "ATTR_PROJECTILE_SPEED",
+              "operation": "add_percent",
+              "value": 0.4,
+              "unit": "fraction_of_base_projectile_speed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "name_key": "passive.P03.name",
+      "kind": "general",
+      "passive_category": "P",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "global_player_attributes",
+        "source_of_truth": "config/heroes.json passive_pool",
+        "current_release_heroes": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C06"
+        ],
+        "not_in_current_release_heroes": [
+          "C05"
+        ],
+        "account_unlock": "P01,P02 default owned; P03–P08 unlocked by corresponding achievements per docs/08; runtime filter uses account unlock state and hero passive_pool"
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W03",
+          "W12"
+        ],
+        "evolution_target_ids": [
+          "WE03",
+          "WE12"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6
+        },
+        "note": "P03 pairs with W03 and W12",
+        "eligibility": "eligible base weapon L6 plus this passive L4 evolves into the listed corresponding WE; one P passive can serve both paired weapon lines"
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "attribute": "ATTR_AREA",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_area",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "attribute": "ATTR_AREA",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_area",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "attribute": "ATTR_AREA",
+              "operation": "add_percent",
+              "value": 0.3,
+              "unit": "fraction_of_base_area",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "attribute": "ATTR_AREA",
+              "operation": "add_percent",
+              "value": 0.4,
+              "unit": "fraction_of_base_area",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P04",
+      "name_key": "passive.P04.name",
+      "kind": "general",
+      "passive_category": "P",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "global_player_attributes",
+        "source_of_truth": "config/heroes.json passive_pool",
+        "current_release_heroes": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C06"
+        ],
+        "not_in_current_release_heroes": [
+          "C05"
+        ],
+        "account_unlock": "P01,P02 default owned; P03–P08 unlocked by corresponding achievements per docs/08; runtime filter uses account unlock state and hero passive_pool"
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W04",
+          "W13"
+        ],
+        "evolution_target_ids": [
+          "WE04",
+          "WE13"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6
+        },
+        "note": "P04 is economic (luck), not direct damage; pairs with W04 and W13",
+        "eligibility": "eligible base weapon L6 plus this passive L4 evolves into the listed corresponding WE; one P passive can serve both paired weapon lines"
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "attribute": "ATTR_LUCK",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_luck",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "attribute": "ATTR_LUCK",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_luck",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "attribute": "ATTR_LUCK",
+              "operation": "add_percent",
+              "value": 0.3,
+              "unit": "fraction_of_base_luck",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "attribute": "ATTR_LUCK",
+              "operation": "add_percent",
+              "value": 0.4,
+              "unit": "fraction_of_base_luck",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P05",
+      "name_key": "passive.P05.name",
+      "kind": "general",
+      "passive_category": "P",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "global_player_attributes",
+        "source_of_truth": "config/heroes.json passive_pool",
+        "current_release_heroes": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C06"
+        ],
+        "not_in_current_release_heroes": [
+          "C05"
+        ],
+        "account_unlock": "P01,P02 default owned; P03–P08 unlocked by corresponding achievements per docs/08; runtime filter uses account unlock state and hero passive_pool"
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W05",
+          "W14"
+        ],
+        "evolution_target_ids": [
+          "WE05",
+          "WE14"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6
+        },
+        "note": "P05 pairs with W05 and W14",
+        "eligibility": "eligible base weapon L6 plus this passive L4 evolves into the listed corresponding WE; one P passive can serve both paired weapon lines"
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "attribute": "ATTR_DURATION",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_duration",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "attribute": "ATTR_DURATION",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_duration",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "attribute": "ATTR_DURATION",
+              "operation": "add_percent",
+              "value": 0.3,
+              "unit": "fraction_of_base_duration",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "attribute": "ATTR_DURATION",
+              "operation": "add_percent",
+              "value": 0.4,
+              "unit": "fraction_of_base_duration",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P06",
+      "name_key": "passive.P06.name",
+      "kind": "general",
+      "passive_category": "P",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "global_player_attributes",
+        "source_of_truth": "config/heroes.json passive_pool",
+        "current_release_heroes": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C06"
+        ],
+        "not_in_current_release_heroes": [
+          "C05"
+        ],
+        "account_unlock": "P01,P02 default owned; P03–P08 unlocked by corresponding achievements per docs/08; runtime filter uses account unlock state and hero passive_pool"
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W06",
+          "W15"
+        ],
+        "evolution_target_ids": [
+          "WE06",
+          "WE15"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6
+        },
+        "note": "P06 pairs with W06 and W15",
+        "eligibility": "eligible base weapon L6 plus this passive L4 evolves into the listed corresponding WE; one P passive can serve both paired weapon lines"
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "attribute": "ATTR_DURATION",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_duration",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_AMOUNT",
+              "operation": "add_flat",
+              "value": 1,
+              "unit": "count_units",
+              "stacking": "same_type_additive",
+              "note": "P06 amount bonus is cumulative: L1 +1, L2 +1, L3 +2, L4 +2"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "attribute": "ATTR_DURATION",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_duration",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_AMOUNT",
+              "operation": "add_flat",
+              "value": 1,
+              "unit": "count_units",
+              "stacking": "same_type_additive",
+              "note": "P06 amount bonus is cumulative: L1 +1, L2 +1, L3 +2, L4 +2"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "attribute": "ATTR_DURATION",
+              "operation": "add_percent",
+              "value": 0.3,
+              "unit": "fraction_of_base_duration",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_AMOUNT",
+              "operation": "add_flat",
+              "value": 2,
+              "unit": "count_units",
+              "stacking": "same_type_additive",
+              "note": "P06 amount bonus is cumulative: L1 +1, L2 +1, L3 +2, L4 +2"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "attribute": "ATTR_DURATION",
+              "operation": "add_percent",
+              "value": 0.4,
+              "unit": "fraction_of_base_duration",
+              "stacking": "same_type_percent_additive"
+            },
+            {
+              "attribute": "ATTR_AMOUNT",
+              "operation": "add_flat",
+              "value": 2,
+              "unit": "count_units",
+              "stacking": "same_type_additive",
+              "note": "P06 amount bonus is cumulative: L1 +1, L2 +1, L3 +2, L4 +2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P07",
+      "name_key": "passive.P07.name",
+      "kind": "general",
+      "passive_category": "P",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "global_player_attributes",
+        "source_of_truth": "config/heroes.json passive_pool",
+        "current_release_heroes": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C06"
+        ],
+        "not_in_current_release_heroes": [
+          "C05"
+        ],
+        "account_unlock": "P01,P02 default owned; P03–P08 unlocked by corresponding achievements per docs/08; runtime filter uses account unlock state and hero passive_pool"
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W07",
+          "W16"
+        ],
+        "evolution_target_ids": [
+          "WE07",
+          "WE16"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6
+        },
+        "note": "P07 pairs with W07 and W16",
+        "eligibility": "eligible base weapon L6 plus this passive L4 evolves into the listed corresponding WE; one P passive can serve both paired weapon lines"
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "attribute": "ATTR_COOLDOWN",
+              "operation": "add_cooldown_reduction",
+              "value": 0.06,
+              "unit": "fraction_reduction_additive",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "attribute": "ATTR_COOLDOWN",
+              "operation": "add_cooldown_reduction",
+              "value": 0.12,
+              "unit": "fraction_reduction_additive",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "attribute": "ATTR_COOLDOWN",
+              "operation": "add_cooldown_reduction",
+              "value": 0.18,
+              "unit": "fraction_reduction_additive",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "attribute": "ATTR_COOLDOWN",
+              "operation": "add_cooldown_reduction",
+              "value": 0.24,
+              "unit": "fraction_reduction_additive",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "name_key": "passive.P08.name",
+      "kind": "general",
+      "passive_category": "P",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "global_player_attributes",
+        "source_of_truth": "config/heroes.json passive_pool",
+        "current_release_heroes": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C06"
+        ],
+        "not_in_current_release_heroes": [
+          "C05"
+        ],
+        "account_unlock": "P01,P02 default owned; P03–P08 unlocked by corresponding achievements per docs/08; runtime filter uses account unlock state and hero passive_pool"
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W08",
+          "W17"
+        ],
+        "evolution_target_ids": [
+          "WE08",
+          "WE17"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6
+        },
+        "note": "P08 is economic (greed), not direct damage; pairs with W08 and W17",
+        "eligibility": "eligible base weapon L6 plus this passive L4 evolves into the listed corresponding WE; one P passive can serve both paired weapon lines"
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "attribute": "ATTR_GREED",
+              "operation": "add_percent",
+              "value": 0.1,
+              "unit": "fraction_of_base_greed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "attribute": "ATTR_GREED",
+              "operation": "add_percent",
+              "value": 0.2,
+              "unit": "fraction_of_base_greed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "attribute": "ATTR_GREED",
+              "operation": "add_percent",
+              "value": 0.3,
+              "unit": "fraction_of_base_greed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "attribute": "ATTR_GREED",
+              "operation": "add_percent",
+              "value": 0.4,
+              "unit": "fraction_of_base_greed",
+              "stacking": "same_type_percent_additive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SI01",
+      "name_key": "passive.SI01.name",
+      "kind": "exclusive",
+      "passive_category": "SI",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "local_only_W09_weapon_line",
+        "source_of_truth": "config/heroes.json exclusive_cards",
+        "current_release_heroes": [
+          "C05"
+        ],
+        "occupied_slot_type": "normal_passive_slot (one of 4)",
+        "account_unlock": "never written to account unlock table",
+        "persists_after_evolution": true
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W09"
+        ],
+        "evolution_target_ids": [
+          "WE09"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6,
+          "any_one_of": [
+            "SI01",
+            "SI02",
+            "SI03",
+            "SI04"
+          ],
+          "consumes_passive": false
+        },
+        "note": "Any one SI at L4 with W09 L6 satisfies W09→WE09; all four SI remain and continue affecting WE09."
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card from C05 exclusive_cards; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "damage_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.1,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 1",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "damage_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.2,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 2",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "damage_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.3,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 3",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "damage_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.4,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 4",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SI02",
+      "name_key": "passive.SI02.name",
+      "kind": "exclusive",
+      "passive_category": "SI",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "local_only_W09_weapon_line",
+        "source_of_truth": "config/heroes.json exclusive_cards",
+        "current_release_heroes": [
+          "C05"
+        ],
+        "occupied_slot_type": "normal_passive_slot (one of 4)",
+        "account_unlock": "never written to account unlock table",
+        "persists_after_evolution": true
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W09"
+        ],
+        "evolution_target_ids": [
+          "WE09"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6,
+          "any_one_of": [
+            "SI01",
+            "SI02",
+            "SI03",
+            "SI04"
+          ],
+          "consumes_passive": false
+        },
+        "note": "Any one SI at L4 with W09 L6 satisfies W09→WE09; all four SI remain and continue affecting WE09."
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card from C05 exclusive_cards; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "area_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.1,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 1",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "area_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.2,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 2",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "area_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.3,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 3",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "area_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.4,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 4",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SI03",
+      "name_key": "passive.SI03.name",
+      "kind": "exclusive",
+      "passive_category": "SI",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "local_only_W09_weapon_line",
+        "source_of_truth": "config/heroes.json exclusive_cards",
+        "current_release_heroes": [
+          "C05"
+        ],
+        "occupied_slot_type": "normal_passive_slot (one of 4)",
+        "account_unlock": "never written to account unlock table",
+        "persists_after_evolution": true
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W09"
+        ],
+        "evolution_target_ids": [
+          "WE09"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6,
+          "any_one_of": [
+            "SI01",
+            "SI02",
+            "SI03",
+            "SI04"
+          ],
+          "consumes_passive": false
+        },
+        "note": "Any one SI at L4 with W09 L6 satisfies W09→WE09; all four SI remain and continue affecting WE09."
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card from C05 exclusive_cards; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "projectile_speed_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.1,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 1",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "projectile_speed_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.2,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 2",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "projectile_speed_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.3,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 3",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "projectile_speed_multiplier",
+              "operation": "local_multiplier_additive_term",
+              "value": 1.4,
+              "per_level_term": 0.1,
+              "formula": "1 + 0.10 × 4",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SI04",
+      "name_key": "passive.SI04.name",
+      "kind": "exclusive",
+      "passive_category": "SI",
+      "level_cap": 4,
+      "applicability": {
+        "scope": "local_only_W09_weapon_line",
+        "source_of_truth": "config/heroes.json exclusive_cards",
+        "current_release_heroes": [
+          "C05"
+        ],
+        "occupied_slot_type": "normal_passive_slot (one of 4)",
+        "account_unlock": "never written to account unlock table",
+        "persists_after_evolution": true
+      },
+      "pairing": {
+        "paired_weapon_ids": [
+          "W09"
+        ],
+        "evolution_target_ids": [
+          "WE09"
+        ],
+        "evolution_threshold": {
+          "passive_level": 4,
+          "paired_weapon_level": 6,
+          "any_one_of": [
+            "SI01",
+            "SI02",
+            "SI03",
+            "SI04"
+          ],
+          "consumes_passive": false
+        },
+        "note": "Any one SI at L4 with W09 L6 satisfies W09→WE09; all four SI remain and continue affecting WE09."
+      },
+      "costs": {
+        "coin_cost": 0,
+        "acquisition": "in-run upgrade draft upgrade card from C05 exclusive_cards; no coin purchase"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "cooldown_multiplier",
+              "operation": "local_multiplier_subtractive_term",
+              "value": 0.94,
+              "per_level_term": 0.06,
+              "formula": "1 − 0.06 × 1",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "cooldown_multiplier",
+              "operation": "local_multiplier_subtractive_term",
+              "value": 0.88,
+              "per_level_term": 0.06,
+              "formula": "1 − 0.06 × 2",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "cooldown_multiplier",
+              "operation": "local_multiplier_subtractive_term",
+              "value": 0.82,
+              "per_level_term": 0.06,
+              "formula": "1 − 0.06 × 3",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "scope_tags": [
+                "W09_LINE"
+              ],
+              "scope_weapon_ids": [
+                "W09",
+                "WE09"
+              ],
+              "channel": "cooldown_multiplier",
+              "operation": "local_multiplier_subtractive_term",
+              "value": 0.76,
+              "per_level_term": 0.06,
+              "formula": "1 − 0.06 × 4",
+              "unit": "local_multiplier",
+              "writes_global_attribute": false,
+              "stacks_by": "multiplies with corresponding ATTR_* and C05 local bonus; SI04 multiplies ATTR_COOLDOWN not adds to global cooldown reduction"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "names_display_table_ref": "docs/12 §7.3 (P01–P08 names) and §7.14 (SI01–SI04 names) — only name_key is stored here; display names belong to presentation/text layer"
+}

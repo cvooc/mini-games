@@ -1,0 +1,4059 @@
+{
+  "schema_version": 1,
+  "content_source": {
+    "authority": "docs/02-属性与数值设计.md (v0.9.0) §2–§3; docs/03-武器设计.md (v0.6) §1–§5; docs/07; docs/08; docs/11; docs/12 names via keys only",
+    "generated_by": "content-combat task-1 normalized transcription; no values invented beyond derived per-level multiplication and explicitly marked ambiguities"
+  },
+  "id_namespace": "weapon",
+  "counts": {
+    "base_weapons": 17,
+    "evolved_weapons": 17,
+    "total": 34
+  },
+  "global_rules": {
+    "base_weapon_levels": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "evolved_weapon_levels": [
+      1
+    ],
+    "weapon_slots": 5,
+    "evolved_form_replaces_base_in_same_slot": true,
+    "evolved_forms_ignore_weapon_level_damage_and_cooldown_coefficients": true,
+    "base_damage_coefficient_by_level": [
+      1,
+      1.12,
+      1.24,
+      1.36,
+      1.48,
+      1.6
+    ],
+    "cooldown_coefficient_by_level": [
+      1,
+      1,
+      0.92,
+      0.92,
+      0.8464,
+      0.8464
+    ],
+    "cooldown_minimum_seconds": 0.25,
+    "damage_pipeline": {
+      "formula": "final_damage = floor(max(1, base_damage × weapon_level_damage_coef × ATTR_MIGHT × vulnerability_coefficient × hero_local_damage_coef × exclusive_local_damage_coef)) then subtract target armor with minimum 1 per docs/02 §2.1/§1.3",
+      "authoritative_formula_ref": "progression.json#/combat_formulas",
+      "note": "Target armor is applied after multipliers, minimum 1; player incoming damage = max(1, floor(enemy_final_damage - ATTR_ARMOR))"
+    },
+    "evolution_timing": {
+      "trigger": "opening CHEST02 at 4:00 event or boss evolution chest",
+      "applies_to_all_eligible_weapons_simultaneously": true,
+      "instant_clear_old_projectiles_and_ready_new_form": true,
+      "refunds_or_removes_passive": false,
+      "resets_passive_level": false,
+      "extra_slots": 0
+    },
+    "attribute_id_map": {
+      "might": "ATTR_MIGHT",
+      "area": "ATTR_AREA",
+      "projectile_speed": "ATTR_PROJECTILE_SPEED",
+      "duration": "ATTR_DURATION",
+      "amount": "ATTR_AMOUNT",
+      "cooldown": "ATTR_COOLDOWN"
+    },
+    "tag_semantics": {
+      "GUN": "W10–W17 and WE10–WE17; C06 trait local cooldown multiplier 0.90 applies to GUN-tagged weapons",
+      "W09_LINE": "W09 and WE09 (both tagged): C05 trait 1.15 local damage applies and SI01–SI04 local multipliers apply; no other weapon line.",
+      "DIRECTIONAL": "Base W01, W02, W04, W08 use movement direction as firing axis (still = last direction; never moved = nearest enemy; no per-cast lock). Evolved WE02 and WE04 inherit directional fan/boomerang release per params.direction_policy and docs/03 §5.2; other evolved forms use their own listed target rules.",
+      "EVOLVED": "WE01–WE17 final one-level forms"
+    },
+    "damage_type_policy": "Release has only generic weapon damage; no elemental damage types, crit, dodge or hit-chance. damage_type is always 'weapon'.",
+    "derived_field_contract": "levels[].base_damage already equals D1 × damage_coefficient (or fixed evolved damage); base_damage_d1/base_cooldown_seconds are audit anchors. Runtime uses one representation only: use base_damage with no extra level multiplier, or D1 × coefficient once.",
+    "affected_attributes_semantics": "affected_attributes lists the table attribute columns canonicalized to ATTR_* IDs; amount_scaling separately records 受数量影响. ATTR_MIGHT applies to all weapon damage by docs/02 §2.1 and is present on every row. W09 table lists 数量 in other-attributes and amount_scaling=true."
+  },
+  "evolution_pairs": [
+    {
+      "base_weapon_id": "W01",
+      "evolved_weapon_id": "WE01",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P01"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W02",
+      "evolved_weapon_id": "WE02",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P02"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W03",
+      "evolved_weapon_id": "WE03",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P03"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W04",
+      "evolved_weapon_id": "WE04",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P04"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W05",
+      "evolved_weapon_id": "WE05",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P05"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W06",
+      "evolved_weapon_id": "WE06",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P06"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W07",
+      "evolved_weapon_id": "WE07",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P07"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W08",
+      "evolved_weapon_id": "WE08",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P08"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W09",
+      "evolved_weapon_id": "WE09",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "SI01",
+        "SI02",
+        "SI03",
+        "SI04"
+      ],
+      "any_one_passive": true,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "W09 L6 + any one of SI01–SI04 at L4; exactly one WE09; SI stays after evolution"
+    },
+    {
+      "base_weapon_id": "W10",
+      "evolved_weapon_id": "WE10",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P01"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W11",
+      "evolved_weapon_id": "WE11",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P02"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W12",
+      "evolved_weapon_id": "WE12",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P03"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W13",
+      "evolved_weapon_id": "WE13",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P04"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W14",
+      "evolved_weapon_id": "WE14",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P05"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W15",
+      "evolved_weapon_id": "WE15",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P06"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W16",
+      "evolved_weapon_id": "WE16",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P07"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    },
+    {
+      "base_weapon_id": "W17",
+      "evolved_weapon_id": "WE17",
+      "required_base_weapon_level": 6,
+      "required_passive_level": 4,
+      "required_passive_ids": [
+        "P08"
+      ],
+      "any_one_passive": false,
+      "consumes_passive": false,
+      "evolution_trigger_sources": [
+        "CHEST02_evolution_chest",
+        "boss_evolution_chest"
+      ],
+      "note": "Base weapon L6 + paired passive L4; evolution replaces form in same weapon slot"
+    }
+  ],
+  "weapons": [
+    {
+      "id": "W01",
+      "name_key": "weapon.W01.name",
+      "form": "base",
+      "weapon_line": "W01",
+      "level_cap": 6,
+      "evolution_id": "WE01",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P01",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "DIRECTIONAL",
+        "MELEE",
+        "FAN",
+        "AREA",
+        "POSITIONAL_AIM"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_swing",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 12,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 13.44,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 14.88,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.104,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 16.32,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.104,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 17.76,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.01568,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 19.2,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.01568,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": false,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {
+        "2": {
+          "fan_angle_deg": 110
+        },
+        "4": {
+          "range_px": 170
+        },
+        "6": {
+          "backward_extra_attack": {
+            "count": 1,
+            "damage_ratio": 0.6,
+            "direction": "opposite_of_primary_fan_center",
+            "arc_rule": "W01 fan sweep behind; exact arc uses current W01 fan rule (docs do not state a separate angle)"
+          }
+        }
+      },
+      "params": {
+        "swing_count": 1,
+        "range_px": 140,
+        "arc_angle_deg": 90,
+        "judgement_window_s": 0.25,
+        "direction_policy": "MOVEMENT_DIRECTION_LAST_FALLBACK_NEAREST_IF_NEVER_MOVED",
+        "hit_rule": "all_enemies_in_fan_once_per_swing",
+        "pierce": "unlimited_in_fan",
+        "duration_scaled_by_attr_duration": false,
+        "area_scales": [
+          "range_px",
+          "arc_angle_deg"
+        ],
+        "target_lock": false,
+        "damage_is_persistent": false
+      },
+      "notes": [
+        "0.25s is a one-shot fan judgement window, not a lingering damage zone; it is not scaled by ATTR_DURATION."
+      ],
+      "base_damage_d1": 12,
+      "base_cooldown_seconds": 1.2,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W02",
+      "name_key": "weapon.W02.name",
+      "form": "base",
+      "weapon_line": "W02",
+      "level_cap": 6,
+      "evolution_id": "WE02",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P02",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "DIRECTIONAL",
+        "PROJECTILE",
+        "LINE",
+        "PENETRATING",
+        "POSITIONAL_AIM"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_projectile",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 6,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 0.55,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 6.72,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 0.55,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 7.44,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 0.506,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 8.16,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 0.506,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 8.88,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 0.46552,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 9.6,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 0.46552,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {
+        "2": {
+          "projectile_count_delta": 1
+        },
+        "4": {
+          "pierce_extra_delta": 1
+        },
+        "6": {
+          "projectile_count_delta": 1,
+          "fan_angles_deg": [
+            -15,
+            0,
+            15
+          ],
+          "fan_rule": "three-way volley around movement direction"
+        }
+      },
+      "params": {
+        "projectile_count": 1,
+        "range_px_approx": 520,
+        "range_rule": "speed_px_s * flight_lifetime_s (about 520 px at base)",
+        "speed_px_s": 650,
+        "flight_lifetime_s": 0.8,
+        "pierce_extra": 1,
+        "fan_angles_deg": [
+          0
+        ],
+        "direction_policy": "MOVEMENT_DIRECTION_LAST_FALLBACK_NEAREST_IF_NEVER_MOVED",
+        "target_lock": false,
+        "homing": false
+      },
+      "notes": [],
+      "base_damage_d1": 6,
+      "base_cooldown_seconds": 0.55,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W03",
+      "name_key": "weapon.W03.name",
+      "form": "base",
+      "weapon_line": "W03",
+      "level_cap": 6,
+      "evolution_id": "WE03",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P03",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "ORBIT",
+        "CONTACT_AOE",
+        "PERSISTENT",
+        "REHIT_INTERVAL"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 8,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 3,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 8.96,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 3,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 9.92,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.76,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 10.88,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.76,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 11.84,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.5392,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 12.8,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.5392,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_DURATION",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {
+        "2": {
+          "orbit_units_delta": 1
+        },
+        "4": {
+          "orbit_radius_multiplier": 1.2
+        },
+        "6": {
+          "orbit_units_delta": 1,
+          "orbit_speed_multiplier": 1.15
+        }
+      },
+      "params": {
+        "orbit_units": 2,
+        "orbit_radius_px": 90,
+        "orbit_speed_px_s": 180,
+        "duration_s": 3,
+        "pierce": "unlimited",
+        "same_target_rehit_interval_s": 0.5,
+        "orbit_center": "player",
+        "target_lock": false,
+        "area_scales": [
+          "orbit_radius_px",
+          "orbit_unit_hit_size"
+        ],
+        "area_does_not_change": [
+          "same_target_rehit_interval_s"
+        ],
+        "projectile_speed_scales": "orbit_angular_speed"
+      },
+      "notes": [],
+      "base_damage_d1": 8,
+      "base_cooldown_seconds": 3,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W04",
+      "name_key": "weapon.W04.name",
+      "form": "base",
+      "weapon_line": "W04",
+      "level_cap": 6,
+      "evolution_id": "WE04",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P04",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "DIRECTIONAL",
+        "PROJECTILE",
+        "BOOMERANG",
+        "PENETRATING",
+        "POSITIONAL_AIM"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_projectile_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 14,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 15.68,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 17.36,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.84,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 19.04,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.84,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 20.72,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.6928,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 22.4,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.6928,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_DURATION",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {
+        "2": {
+          "pierce_extra_delta": 1
+        },
+        "4": {
+          "return_damage_multiplier": 1.3
+        },
+        "6": {
+          "opposite_direction_projectile_delta": 1
+        }
+      },
+      "params": {
+        "projectile_count": 1,
+        "outbound_range_px_approx": 416,
+        "speed_px_s": 520,
+        "duration_s": 1.6,
+        "pierce_extra": 3,
+        "direction_policy": "MOVEMENT_DIRECTION_LAST_FALLBACK_NEAREST_IF_NEVER_MOVED",
+        "target_lock": false,
+        "travels_out_then_returns": true,
+        "outbound_and_return_can_both_hit": true,
+        "return_damage_multiplier": 1,
+        "opposite_direction_projectiles_added_at_l6": 0
+      },
+      "notes": [
+        "Outbound range is listed approximately; round-trip duration is 1.60 s and is scaled by ATTR_DURATION."
+      ],
+      "base_damage_d1": 14,
+      "base_cooldown_seconds": 2,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W05",
+      "name_key": "weapon.W05.name",
+      "form": "base",
+      "weapon_line": "W05",
+      "level_cap": 6,
+      "evolution_id": "WE05",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P05",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "RANDOM_DROP",
+        "PERSISTENT_ZONE",
+        "PERIODIC_DAMAGE",
+        "NO_PROJECTILE"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_tick",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 6,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 3.5,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 6.72,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 3.5,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 7.44,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 3.22,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 8.16,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 3.22,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 8.88,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.9624,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 9.6,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.9624,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_DURATION",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {
+        "2": {
+          "zone_count_delta": 1
+        },
+        "4": {
+          "radius_multiplier": 1.15
+        },
+        "6": {
+          "duration_multiplier": 1.3
+        }
+      },
+      "params": {
+        "zone_count": 2,
+        "radius_px": 60,
+        "duration_s": 2.5,
+        "tick_interval_s": 0.5,
+        "hits": "all_enemies_in_zone_each_tick",
+        "target_selection": {
+          "mode": "random_drop",
+          "priority": "feet_of_enemies_within_600px_of_player_not_already_inside_same_type_zone",
+          "exclude_targets": "enemies_inside_same_type_persistent_zone",
+          "fallback": "random_legal_position_120_to_300px_from_player",
+          "legality": "walkable_ground_not_overlapping_obstacles",
+          "direction_policy": "none"
+        },
+        "target_lock": false
+      },
+      "notes": [],
+      "base_damage_d1": 6,
+      "base_cooldown_seconds": 3.5,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W06",
+      "name_key": "weapon.W06.name",
+      "form": "base",
+      "weapon_line": "W06",
+      "level_cap": 6,
+      "evolution_id": "WE06",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P06",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "ORBIT",
+        "CONTACT_AOE",
+        "PERSISTENT",
+        "REHIT_INTERVAL",
+        "EXPIRY_EXPLOSION"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 8,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 3.2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 8.96,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 3.2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 9.92,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.944,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 10.88,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.944,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 11.84,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.70848,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 12.8,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.70848,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_DURATION",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {
+        "2": {
+          "orbit_units_delta": 1
+        },
+        "4": {
+          "orbit_radius_multiplier": 1.15
+        },
+        "6": {
+          "on_expiry_explosion": {
+            "enabled": true,
+            "radius_px": 80,
+            "damage_ratio": 0.5,
+            "trigger": "when_orbit_unit_disappears",
+            "center": "unit_position"
+          }
+        }
+      },
+      "params": {
+        "orbit_units": 1,
+        "orbit_radius_px": 160,
+        "orbit_speed_px_s": 260,
+        "duration_s": 4,
+        "pierce": "unlimited",
+        "same_target_rehit_interval_s": 0.5,
+        "orbit_center": "player",
+        "target_lock": false,
+        "area_scales": [
+          "orbit_radius_px",
+          "orbit_unit_hit_size"
+        ],
+        "area_does_not_change": [
+          "same_target_rehit_interval_s"
+        ],
+        "projectile_speed_scales": "orbit_angular_speed",
+        "on_expiry_explosion": null
+      },
+      "notes": [],
+      "base_damage_d1": 8,
+      "base_cooldown_seconds": 3.2,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W07",
+      "name_key": "weapon.W07.name",
+      "form": "base",
+      "weapon_line": "W07",
+      "level_cap": 6,
+      "evolution_id": "WE07",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P07",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "AURA",
+        "FOLLOWS_PLAYER",
+        "PERIODIC_DAMAGE",
+        "AREA_SLOW",
+        "DAMAGE_AMP_AT_L6"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_tick",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 5,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 0.8,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 5.6,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 0.8,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 6.2,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 0.736,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 6.8,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 0.736,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 7.4,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 0.67712,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 8,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 0.67712,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": false,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {
+        "2": {
+          "radius_multiplier": 1.15
+        },
+        "4": {
+          "slow_ratio": 0.3
+        },
+        "6": {
+          "aura_damage_taken_amp": {
+            "value": 0.1,
+            "scope": "enemies_inside_aura",
+            "stack_key": "W07_L6_AURA",
+            "stacking": "distinct_source_additive_into_vulnerability_total"
+          }
+        }
+      },
+      "params": {
+        "aura_count": 1,
+        "radius_px": 85,
+        "tick_interval_s": 0.8,
+        "hits": "all_enemies_in_aura_each_tick",
+        "follows_player": true,
+        "target_lock": false,
+        "slow": {
+          "enabled": true,
+          "ratio": 0.2,
+          "duration_s": 0.5,
+          "status_id": "STATUS_SLOW",
+          "stacking": "highest_only",
+          "refresh": true
+        },
+        "duration_scaled_by_attr_duration": false,
+        "quantity_affects": false,
+        "cooldown_role": "tick_interval",
+        "aura_damage_taken_amp": null
+      },
+      "notes": [
+        "ATTR_DURATION does not change the aura. Cooldown is the per-tick interval."
+      ],
+      "base_damage_d1": 5,
+      "base_cooldown_seconds": 0.8,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W08",
+      "name_key": "weapon.W08.name",
+      "form": "base",
+      "weapon_line": "W08",
+      "level_cap": 6,
+      "evolution_id": "WE08",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P08",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "DIRECTIONAL",
+        "PROJECTILE",
+        "DELAYED_EXPLOSIVE",
+        "AOE",
+        "POSITIONAL_AIM",
+        "FIRE_GROUND_AT_L6"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_explosion",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 15,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.4,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 16.8,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.4,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 18.6,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.208,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 20.4,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.208,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 22.2,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.03136,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 24,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.03136,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_AREA",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {
+        "2": {
+          "explosion_radius_multiplier": 1.15
+        },
+        "4": {
+          "projectile_count_delta": 1
+        },
+        "6": {
+          "on_explosion_fire_ground": {
+            "enabled": true,
+            "duration_s": 1.5,
+            "tick_interval_s": 0.5,
+            "damage_ratio": 0.3,
+            "radius_source": "same_as_explosion_radius; docs do not state a separate radius",
+            "is_persistent_status": false
+          }
+        }
+      },
+      "params": {
+        "projectile_count": 1,
+        "explosion_radius_px": 70,
+        "speed_px_s": 380,
+        "max_flight_s": 1,
+        "direction_policy": "MOVEMENT_DIRECTION_LAST_FALLBACK_NEAREST_IF_NEVER_MOVED",
+        "target_lock": false,
+        "detonation_trigger": "hit_enemy_or_flight_timeout",
+        "explosion_hit_rule": "all_enemies_in_radius_once_no_double_dip_on_multi_hit",
+        "on_explosion_fire_ground": null
+      },
+      "notes": [
+        "Fire ground is repeated area damage, not a burning status; L6 creates it after explosion. Radius inheritance is an implementation assumption from omission on the same sweep; flagged ambiguous."
+      ],
+      "base_damage_d1": 15,
+      "base_cooldown_seconds": 2.4,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W09",
+      "name_key": "weapon.W09.name",
+      "form": "base",
+      "weapon_line": "W09",
+      "level_cap": 6,
+      "evolution_id": "WE09",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "exclusive_passive_any_of": [
+          "SI01",
+          "SI02",
+          "SI03",
+          "SI04"
+        ],
+        "exclusive_passive_level": 4,
+        "any_of": true,
+        "requires_specific_single_passive": false,
+        "consumes_passive": false,
+        "passive_level": 4,
+        "passive_id": null
+      },
+      "tags": [
+        "HOMING",
+        "RICOCHET",
+        "RETURN_TO_PLAYER",
+        "NO_DIRECTIONAL_AIM",
+        "W09_LINE"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 10,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.3,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 11.2,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.3,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 12.4,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.196,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 13.6,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.196,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 14.8,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.10032,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 16,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.10032,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {
+        "2": {
+          "bounces_delta": 1
+        },
+        "4": {
+          "form_alternation": {
+            "enabled": true,
+            "initial_form": "large",
+            "switches_form_after_each_bounce": true,
+            "large": {
+              "hit_radius_px": 42,
+              "speed_multiplier": 0.85
+            },
+            "small": {
+              "hit_radius_px": 19.6,
+              "speed_multiplier": 1.35
+            },
+            "damage_unchanged": true
+          }
+        },
+        "5": {
+          "bounce_speed_bonus": {
+            "per_bounce": 0.15,
+            "max_bonus": 0.6,
+            "scoped_to_current_cast": true
+          }
+        },
+        "6": {
+          "fan_volley": {
+            "projectile_count": 3,
+            "angles_deg": [
+              -20,
+              0,
+              20
+            ]
+          }
+        }
+      },
+      "params": {
+        "projectile_count": 1,
+        "seek_range_px": 420,
+        "bounce_range_px": 220,
+        "speed_px_s": 440,
+        "max_duration_s": 2.5,
+        "hit_radius_px": 28,
+        "bounces": 2,
+        "target_selection": {
+          "initial": "nearest_enemy_within_seek_range",
+          "bounce": "nearest_enemy_within_bounce_range_of_last_hit_point_not_yet_hit_this_cast",
+          "no_target": "return_to_player"
+        },
+        "return_to_player": {
+          "on": [
+            "bounces_exhausted",
+            "no_target",
+            "max_duration"
+          ],
+          "deals_damage": false
+        },
+        "same_target_hit_limit": {
+          "max_projectiles": 2,
+          "window_s": 0.5,
+          "same_frame_order": "spawn_order_first_two_settle"
+        },
+        "form_alternation": null,
+        "bounce_speed_bonus": null,
+        "fan_angles_deg": [
+          0
+        ],
+        "area_scaled": true,
+        "area_scope_note": "docs/02 lists ATTR_AREA as applicable to W09 and SI02 boosts W09-line range; exact fields among hit radius/seek/bounce ranges are not enumerated",
+        "direction_policy": "none",
+        "target_lock": "first_nearest_then_bounce"
+      },
+      "notes": [
+        "W09 uses exclusive cards SI01–SI04 instead of P01–P08; any one SI at L4 with W09 L6 satisfies evolution; SI is neither consumed nor removed. W09's own line applies SI local multipliers; SI scale fields are not globally stacked into ATTR_*."
+      ],
+      "base_damage_d1": 10,
+      "base_cooldown_seconds": 1.3,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W10",
+      "name_key": "weapon.W10.name",
+      "form": "base",
+      "weapon_line": "W10",
+      "level_cap": 6,
+      "evolution_id": "WE10",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P01",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "HOMING",
+        "BURST",
+        "TRACKING",
+        "RETARGET_ON_DEATH"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_shot",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 3,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 0.9,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 3.36,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 0.9,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 3.72,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 0.828,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 4.08,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 0.828,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 4.44,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 0.76176,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 4.8,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 0.76176,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {
+        "2": {
+          "shots_per_burst_delta": 1
+        },
+        "4": {
+          "pierce_extra_delta": 1
+        },
+        "6": {
+          "additional_burst_after_first": {
+            "enabled": true,
+            "shots": 3,
+            "selection_rule": "automatically_select_another_target",
+            "requires_legal_target": true
+          }
+        }
+      },
+      "params": {
+        "shots_per_burst": 3,
+        "range_px": 360,
+        "speed_px_s": 700,
+        "flight_lifetime_s": 0.55,
+        "pierce_extra": 0,
+        "target_selection": {
+          "initial": "nearest_enemy_at_burst_start",
+          "per_shot": "homing_tracks_current_nearest_enemy",
+          "on_target_death_during_burst": "remaining_shots_immediately_retarget_nearest_legal_enemy",
+          "no_target": "do_not_fire"
+        },
+        "quantity_rule": "adds shots per burst; does not change firing interval",
+        "additional_burst_after_first": null,
+        "direction_policy": "none"
+      },
+      "notes": [],
+      "base_damage_d1": 3,
+      "base_cooldown_seconds": 0.9,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W11",
+      "name_key": "weapon.W11.name",
+      "form": "base",
+      "weapon_line": "W11",
+      "level_cap": 6,
+      "evolution_id": "WE11",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P02",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "LOCK_ON",
+        "FAN_VOLLEY",
+        "PROJECTILE",
+        "KNOCKBACK"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_projectile",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 5,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.25,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 5.6,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.25,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 6.2,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.15,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 6.8,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.15,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 7.4,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.058,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 8,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.058,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {
+        "2": {
+          "volley_projectiles_delta": 2
+        },
+        "4": {
+          "fan_angle_deg_delta": 20,
+          "knockback_px_delta": 20
+        },
+        "6": {
+          "center_line_projectiles_added": 3
+        }
+      },
+      "params": {
+        "volley_projectiles": 5,
+        "range_px": 240,
+        "fan_angle_deg": 50,
+        "speed_px_s": 620,
+        "flight_lifetime_s": 0.45,
+        "pierce_extra": 0,
+        "knockback_px": 40,
+        "target_selection": {
+          "initial": "lock_nearest_enemy",
+          "fan_center": "direction_from_player_to_target",
+          "on_target_invalid": "reselect_nearest_legal_enemy"
+        },
+        "knockback_rule": {
+          "status_id": "STATUS_KNOCKBACK",
+          "direction": "along_projectile_travel_direction",
+          "elite_multiplier": 0.5,
+          "boss_immune": true,
+          "application": "on_projectile_hit"
+        },
+        "direction_policy": "locked_target_direction_not_movement",
+        "area_scaled": false
+      },
+      "notes": [
+        "W11 is NOT directional by movement; fan center is locked target direction. Base knockback 40 px from docs/03 §3.6; L4 becomes 60 px."
+      ],
+      "base_damage_d1": 5,
+      "base_cooldown_seconds": 1.25,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W12",
+      "name_key": "weapon.W12.name",
+      "form": "base",
+      "weapon_line": "W12",
+      "level_cap": 6,
+      "evolution_id": "WE12",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P03",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "LOCK_ON",
+        "CHARGE",
+        "LINE_RAY",
+        "PIERCING_LINE",
+        "REFRACT_AT_L6"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_ray_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 30,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 33.6,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 37.2,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.024,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 40.8,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.024,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 44.4,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.86208,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 48,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.86208,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {
+        "2": {
+          "charge_time_s": 0.7
+        },
+        "4": {
+          "width_px": 36
+        },
+        "6": {
+          "refraction": {
+            "enabled": true,
+            "trigger": "main_ray_hits_first_target",
+            "side_rays": 2,
+            "sides": [
+              "left",
+              "right"
+            ],
+            "angle_deg": 45,
+            "length_px": 180,
+            "damage_ratio": 0.4,
+            "pierce": "hits_enemies_along_ray",
+            "burst_from": "first_target_hit_point",
+            "per_target_once": true
+          }
+        }
+      },
+      "params": {
+        "ray_count": 1,
+        "length_px": 520,
+        "width_px": 24,
+        "charge_time_s": 0.8,
+        "target_selection": {
+          "charge_start": "lock_nearest_enemy",
+          "during_charge": "follow_target_direction",
+          "target_invalid": "reselect_nearest_legal_enemy",
+          "no_target": "cancel_charge_and_retry_after_0.2s",
+          "release": "snapshot_direction"
+        },
+        "hit_rule": "all_enemies_on_line_once",
+        "pierce": "line_all_not_counted_as_pierce",
+        "area_scales": [
+          "width_px"
+        ],
+        "area_does_not_change": [
+          "length_px",
+          "charge_time_s"
+        ],
+        "projectile_speed_scaling": false,
+        "refraction": null,
+        "quantity_rule_note": "docs/02 table marks count as affected; exact arrangement for extra rays from ATTR_AMOUNT is not specified beyond W12 L6 side rays and W14 cap pattern"
+      },
+      "notes": [
+        "ATTR_AREA widens ray only; length and charge time unaffected. Charge locks/follows nearest; no target cancels and retries after 0.2 s."
+      ],
+      "base_damage_d1": 30,
+      "base_cooldown_seconds": 2.2,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W13",
+      "name_key": "weapon.W13.name",
+      "form": "base",
+      "weapon_line": "W13",
+      "level_cap": 6,
+      "evolution_id": "WE13",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P04",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "LOCK_ON_POSITION",
+        "BOUNCING_EXPLOSIVE",
+        "AOE",
+        "DECAYING_BOUNCE"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_explosion",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 22,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.6,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 24.64,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.6,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 27.28,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.392,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 29.92,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.392,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 32.56,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.20064,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 35.2,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.20064,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {
+        "2": {
+          "bounces_delta": 1
+        },
+        "4": {
+          "explosion_radius_multiplier": 1.15
+        },
+        "6": {
+          "bounces_delta": 1,
+          "bounce_decay_multiplier": 0.85
+        }
+      },
+      "params": {
+        "shell_count": 1,
+        "initial_target": "nearest_enemy_position_at_cast",
+        "follows_target_during_flight": false,
+        "landing_rule": "last_recorded_target_position_if_target_dies_early",
+        "flight_time_per_hop_s": 0.6,
+        "speed_px_s": 360,
+        "explosion_radius_px": 80,
+        "bounce_search_radius_px": 220,
+        "bounces": 2,
+        "bounce_selection": "nearest_enemy_within_220px_of_previous_explosion_point_not_yet_hit_by_this_shell",
+        "bounce_decay": {
+          "damage_ratio": 0.8,
+          "radius_ratio": 0.8,
+          "applies_each_bounce": true,
+          "compounds": true
+        },
+        "end_condition": "bounces_exhausted_or_no_legal_target",
+        "explosion_hit_rule": "all_enemies_in_radius_once_per_explosion; same_enemy_direct_explosion_at_most_once_per_shell",
+        "direction_policy": "none"
+      },
+      "notes": [
+        "Each bounce selects the nearest unhit enemy within 220 px of the previous blast point; explosion radius and damage both multiply by 0.80 per bounce (L6: 0.85)."
+      ],
+      "base_damage_d1": 22,
+      "base_cooldown_seconds": 2.6,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W14",
+      "name_key": "weapon.W14.name",
+      "form": "base",
+      "weapon_line": "W14",
+      "level_cap": 6,
+      "evolution_id": "WE14",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P05",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "LOCK_ON",
+        "PERSISTENT_BEAM",
+        "LINE_RAY",
+        "PERIODIC_DAMAGE",
+        "FOLLOW_TARGET"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_beam_tick",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 3,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.8,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 3.36,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.8,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 3.72,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.576,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 4.08,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.576,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 4.44,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.36992,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 4.8,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.36992,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_DURATION",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {
+        "2": {
+          "duration_s_delta": 0.3
+        },
+        "4": {
+          "width_px": 26
+        },
+        "6": {
+          "secondary_beam": {
+            "enabled": true,
+            "beams_added": 1,
+            "damage_ratio": 0.5,
+            "targeting": "locks_another_legal_target",
+            "counts_toward_concurrent_cap": true,
+            "does_not_consume_quantity_quota": true
+          }
+        }
+      },
+      "params": {
+        "base_beam_count": 1,
+        "max_concurrent_beams": 4,
+        "length_px": 360,
+        "width_px": 18,
+        "duration_s": 1.5,
+        "tick_interval_s": 0.1,
+        "per_target_per_tick_limit": 1,
+        "target_selection": {
+          "initial": "lock_nearest_legal_enemy",
+          "follow": "track_target_direction",
+          "target_invalid": "reselect_nearest_legal_enemy",
+          "no_target": "beam_ends_early"
+        },
+        "area_scales": [
+          "length_px",
+          "width_px"
+        ],
+        "projectile_speed_scaling": false,
+        "quantity_rule": "ATTR_AMOUNT only fills up to max 4 concurrent beams including secondary; does not change tick interval",
+        "secondary_beam": null
+      },
+      "notes": [
+        "W14 does not take projectile speed. Cooldown is cast cooldown; beam lasts duration 1.50 s and ticks every 0.10 s. Each target max 1 tick per 0.10 s per beam. ATTR_AMOUNT adds beams only up to cap 4."
+      ],
+      "base_damage_d1": 3,
+      "base_cooldown_seconds": 2.8,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W15",
+      "name_key": "weapon.W15.name",
+      "form": "base",
+      "weapon_line": "W15",
+      "level_cap": 6,
+      "evolution_id": "WE15",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P06",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "LOCK_ON",
+        "HOOK",
+        "PULL",
+        "COLLISION_DAMAGE",
+        "STUN_AT_L6"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_hook_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 8,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 8.96,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 9.92,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.84,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 10.88,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 1.84,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 11.84,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.6928,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 12.8,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 1.6928,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {
+        "2": {
+          "pull_distance_px_delta": 30
+        },
+        "4": {
+          "collision_damage_ratio": 0.75
+        },
+        "6": {
+          "stun_on_pull_end": {
+            "enabled": true,
+            "duration_s": 0.5,
+            "status_id": "STATUS_STUN",
+            "applies_at": "end_of_pull",
+            "elite_duration_multiplier": 0.5,
+            "boss_immune": true
+          }
+        }
+      },
+      "params": {
+        "hook_count": 1,
+        "range_px": 320,
+        "speed_px_s": 600,
+        "pull_distance_px": 120,
+        "pull_duration_s": 0.35,
+        "target_limit_per_hook": 1,
+        "target_selection": {
+          "initial": "lock_nearest_legal_enemy",
+          "on_target_invalid": "reselect_nearest_legal_enemy"
+        },
+        "hit_order": [
+          "deal_direct_damage",
+          "apply_pull"
+        ],
+        "pull_effect": {
+          "is_status": false,
+          "affects_normal_enemies_multiplier": 1,
+          "affects_elite_multiplier": 0.5,
+          "affects_boss_displacement": false,
+          "boss_still_takes_hit_damage": true,
+          "terrain_rule": "stop_at_edge_of_impassable_terrain"
+        },
+        "collision_damage": {
+          "enabled": true,
+          "ratio": 0.5,
+          "trigger": "pulled_enemy_overlaps_another_enemy",
+          "reference_damage": "final_damage_of_this_hook_hit",
+          "max_triggers_per_enemy_pair_per_pull": 1,
+          "collision_triggers_pull": false
+        },
+        "stun_on_pull_end": null,
+        "direction_policy": "none"
+      },
+      "notes": [
+        "Pull is not a status. Normal enemies pulled full 120 px, elites ×0.5, Boss no displacement but takes hit damage. Collision damage 50% (L4 75%) of final hook hit; each enemy pair max once per pull."
+      ],
+      "base_damage_d1": 8,
+      "base_cooldown_seconds": 2,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W16",
+      "name_key": "weapon.W16.name",
+      "form": "base",
+      "weapon_line": "W16",
+      "level_cap": 6,
+      "evolution_id": "WE16",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P07",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "DEPLOYABLE_TURRET",
+        "FIXED_POSITION",
+        "INDEPENDENT_TARGETING",
+        "PROJECTILE"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_turret_shot",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 5,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 5,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 5.6,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 5,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 6.2,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 4.6,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 6.8,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 4.6,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 7.4,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 4.232,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 8,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 4.232,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_DURATION",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {
+        "2": {
+          "turret_lifetime_s_delta": 1.5
+        },
+        "4": {
+          "turret_fire_interval_s": 0.5
+        },
+        "6": {
+          "empowered_shot_every_n": 4,
+          "empowered_shot_damage_multiplier": 1.5,
+          "empowered_shot_pierce_extra": 2,
+          "affects": "next_shot_after_every_4_shots"
+        }
+      },
+      "params": {
+        "deploy_count": 1,
+        "max_concurrent_turrets": 4,
+        "cap_behavior": "refresh_remaining_duration_of_earliest_turret_no_new_turret",
+        "deploy_position": "player_position_at_cast_fixed_in_world",
+        "turret": {
+          "targeting_range_px": 280,
+          "bullet_speed_px_s": 650,
+          "lifetime_s": 8,
+          "fire_interval_s": 0.6,
+          "pierce_extra": 0,
+          "target_selection": {
+            "lock": "independent_from_turret_position_nearest_legal_enemy_within_range",
+            "on_target_invalid": "reselect_nearest_legal_enemy",
+            "no_target": "hold_fire"
+          },
+          "expiry_explosion": null,
+          "empowered_rule": null
+        },
+        "attribute_scaling_notes": {
+          "cooldown": "only deploy cooldown; not turret fire interval",
+          "area": "turret targeting range",
+          "duration": "turret lifetime",
+          "projectile_speed": "turret bullet speed"
+        },
+        "direction_policy": "none"
+      },
+      "notes": [
+        "Turret is deployed at player's current position and stays fixed; independent targeting every 0.60 s; at max 4 turrets refresh earliest remaining duration. Cooldown only deployment."
+      ],
+      "base_damage_d1": 5,
+      "base_cooldown_seconds": 5,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "W17",
+      "name_key": "weapon.W17.name",
+      "form": "base",
+      "weapon_line": "W17",
+      "level_cap": 6,
+      "evolution_id": "WE17",
+      "evolution_requirement": {
+        "weapon_level": 6,
+        "passive_id": "P08",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "SCATTER_THEN_HOMING",
+        "MISSILE",
+        "AOE",
+        "VOLLEY",
+        "TARGET_EXCLUSIVITY"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_explosion",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 10,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.6,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 2,
+          "base_damage": 11.2,
+          "damage_coefficient": 1.12,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.6,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 3,
+          "base_damage": 12.4,
+          "damage_coefficient": 1.24,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.392,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 4,
+          "base_damage": 13.6,
+          "damage_coefficient": 1.36,
+          "cooldown_coefficient": 0.92,
+          "cooldown_seconds": 2.392,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 5,
+          "base_damage": 14.8,
+          "damage_coefficient": 1.48,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.20064,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        },
+        {
+          "level": 6,
+          "base_damage": 16,
+          "damage_coefficient": 1.6,
+          "cooldown_coefficient": 0.8464,
+          "cooldown_seconds": 2.20064,
+          "base_damage_formula": "D1 × damage_coefficient",
+          "cooldown_formula": "base_cooldown_seconds × cooldown_coefficient",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {
+        "2": {
+          "missile_count_delta": 1
+        },
+        "4": {
+          "explosion_radius_multiplier": 1.15
+        },
+        "6": {
+          "heavy_last_missile": {
+            "enabled": true,
+            "count_per_volley": 1,
+            "damage_multiplier": 1.5,
+            "explosion_radius_multiplier": 1.3,
+            "position": "last_missile_each_volley"
+          }
+        }
+      },
+      "params": {
+        "missile_count": 3,
+        "seek_range_px": 480,
+        "explosion_radius_px": 60,
+        "speed_px_s": 380,
+        "scatter_delay_s": 0.4,
+        "max_flight_time_s": 2,
+        "scatter": {
+          "enabled": true,
+          "pivot": "player",
+          "pattern": "equally_angled_outward",
+          "delay_excluded_from_max_flight_time": true
+        },
+        "targeting": {
+          "during_scatter": "no_lock_straight_outward",
+          "after_delay": "each_missile_locks_nearest_legal_enemy_within_seek_range_not_already_locked_by_another_missile_this_volley",
+          "no_target": "continue_original_direction",
+          "tracking": "homing_to_locked_target"
+        },
+        "detonation_trigger": "hit_enemy_or_max_flight_time",
+        "hit_rule": "all_enemies_in_explosion_radius_once",
+        "heavy_last_missile": null,
+        "direction_policy": "scatter_then_guided"
+      },
+      "notes": [
+        "Scatter delay 0.40 s is separate from max flight 2.00 s. After delay each missile locks nearest enemy within 480 px; each enemy at most one missile lock per volley; no legal target keeps original direction."
+      ],
+      "base_damage_d1": 10,
+      "base_cooldown_seconds": 2.6,
+      "no_level_scaling_for_evolved": false
+    },
+    {
+      "id": "WE01",
+      "name_key": "weapon.WE01.name",
+      "form": "evolved",
+      "weapon_line": "W01",
+      "level_cap": 1,
+      "evolved_from": "W01",
+      "evolution_requirement": {
+        "base_weapon_id": "W01",
+        "weapon_level": 6,
+        "passive_id": "P01",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "MELEE",
+        "RING",
+        "AREA",
+        "FULL_CIRCLE",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_swing",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 24,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.1,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": false,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {},
+      "params": {
+        "sweep_count": 1,
+        "radius_px": 180,
+        "arc_angle_deg": 360,
+        "judgement_window_s": 0.3,
+        "direction_policy": "none",
+        "hit_rule": "all_enemies_in_radius_once_per_swing_all_directions",
+        "pierce": "all_directions_no_pierce_count",
+        "duration_scaled_by_attr_duration": false,
+        "area_scales": [
+          "radius_px"
+        ],
+        "target_lock": false
+      },
+      "notes": [
+        "Evolved form ignores weapon level damage/cooldown coefficients; only player attributes, vulnerability and enemy armor apply."
+      ],
+      "base_damage_d1": 24,
+      "base_cooldown_seconds": 1.1,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE02",
+      "name_key": "weapon.WE02.name",
+      "form": "evolved",
+      "weapon_line": "W02",
+      "level_cap": 1,
+      "evolved_from": "W02",
+      "evolution_requirement": {
+        "base_weapon_id": "W02",
+        "weapon_level": 6,
+        "passive_id": "P02",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "DIRECTIONAL",
+        "PROJECTILE",
+        "FAN",
+        "PENETRATING",
+        "RICOCHET",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_projectile",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 9,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 0.45,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_AMOUNT",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {},
+      "params": {
+        "projectile_count": 5,
+        "range_flight_s": 0.9,
+        "range_rule": "speed_px_s * 0.90 s",
+        "speed_px_s": 700,
+        "flight_lifetime_s": 0.9,
+        "pierce_extra": 2,
+        "direction_policy": "MOVEMENT_DIRECTION_LAST_FALLBACK_NEAREST_IF_NEVER_MOVED",
+        "target_lock": false,
+        "fan_angle_deg": null,
+        "fan_angle_note": "docs/02 lists 5 fan projectiles and docs/03 says they spread from movement direction; numeric fan angle is not stated",
+        "post_pierce_ricochet": {
+          "enabled": true,
+          "max_per_projectile": 1,
+          "search_radius_px": 120,
+          "target_rule": "nearest_enemy_within_radius",
+          "damage_ratio": 0.6,
+          "triggers": "after_piercing",
+          "homing": false
+        },
+        "area_scaled": false
+      },
+      "notes": [
+        "Each projectile may ricochet once after pierce toward the nearest enemy within 120 px for 60% damage."
+      ],
+      "base_damage_d1": 9,
+      "base_cooldown_seconds": 0.45,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE03",
+      "name_key": "weapon.WE03.name",
+      "form": "evolved",
+      "weapon_line": "W03",
+      "level_cap": 1,
+      "evolved_from": "W03",
+      "evolution_requirement": {
+        "base_weapon_id": "W03",
+        "weapon_level": 6,
+        "passive_id": "P03",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "ORBIT",
+        "CONTACT_AOE",
+        "PERSISTENT",
+        "REHIT_INTERVAL",
+        "ON_HIT_STUN",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 14,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.6,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_DURATION",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "orbit_units": 4,
+        "orbit_radius_px": 110,
+        "orbit_speed_px_s": 200,
+        "duration_s": 4,
+        "pierce": "unlimited",
+        "same_target_rehit_interval_s": 0.5,
+        "orbit_center": "player",
+        "target_lock": false,
+        "on_hit_stun": {
+          "status_id": "STATUS_STUN",
+          "duration_s": 0.25,
+          "same_enemy_cooldown_s": 1,
+          "per_hit_rule": "at most one stun per enemy per 1.0 s"
+        },
+        "area_scales": [
+          "orbit_radius_px",
+          "orbit_unit_hit_size"
+        ],
+        "area_does_not_change": [
+          "same_target_rehit_interval_s"
+        ]
+      },
+      "notes": [],
+      "base_damage_d1": 14,
+      "base_cooldown_seconds": 2.6,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE04",
+      "name_key": "weapon.WE04.name",
+      "form": "evolved",
+      "weapon_line": "W04",
+      "level_cap": 1,
+      "evolved_from": "W04",
+      "evolution_requirement": {
+        "base_weapon_id": "W04",
+        "weapon_level": 6,
+        "passive_id": "P04",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "DIRECTIONAL",
+        "PROJECTILE",
+        "BOOMERANG",
+        "PENETRATING",
+        "APPLIES_VULNERABLE",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_projectile_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 22,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.6,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_DURATION",
+        "ATTR_AMOUNT",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {},
+      "params": {
+        "projectile_count": 2,
+        "outbound_range_px_approx": 500,
+        "speed_px_s": 560,
+        "duration_s": 1.8,
+        "pierce_extra": 5,
+        "direction_policy": "MOVEMENT_DIRECTION_LAST_FALLBACK_NEAREST_IF_NEVER_MOVED",
+        "target_lock": false,
+        "travels_out_then_returns": true,
+        "outbound_and_return_can_both_hit": true,
+        "return_damage_multiplier": 1.5,
+        "on_hit_vulnerable": {
+          "status_id": "STATUS_VULNERABLE",
+          "duration_s": 2,
+          "damage_taken_multiplier": 1.15,
+          "stacks": false,
+          "refreshes_duration": true,
+          "boss_can_be_affected": true
+        },
+        "area_scaled": false
+      },
+      "notes": [],
+      "base_damage_d1": 22,
+      "base_cooldown_seconds": 1.6,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE05",
+      "name_key": "weapon.WE05.name",
+      "form": "evolved",
+      "weapon_line": "W05",
+      "level_cap": 1,
+      "evolved_from": "W05",
+      "evolution_requirement": {
+        "base_weapon_id": "W05",
+        "weapon_level": 6,
+        "passive_id": "P05",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "RANDOM_DROP",
+        "PERSISTENT_ZONE",
+        "PERIODIC_DAMAGE",
+        "AREA_SLOW",
+        "NO_PROJECTILE",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_tick",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 9,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 3,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_DURATION",
+        "ATTR_AMOUNT",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {},
+      "params": {
+        "zone_count": 3,
+        "radius_px": 80,
+        "duration_s": 4,
+        "tick_interval_s": 0.5,
+        "hits": "all_enemies_in_zone_each_tick",
+        "slow": {
+          "enabled": true,
+          "ratio": 0.2,
+          "status_id": "STATUS_SLOW",
+          "stacking": "highest_only",
+          "applied_while_inside_zone": true
+        },
+        "target_selection": {
+          "mode": "random_drop",
+          "priority": "feet_of_enemies_within_600px_of_player_not_already_inside_same_type_zone",
+          "exclude_targets": "enemies_inside_same_type_persistent_zone",
+          "fallback": "random_legal_position_120_to_300px_from_player",
+          "legality": "walkable_ground_not_overlapping_obstacles",
+          "direction_policy": "none"
+        },
+        "target_lock": false
+      },
+      "notes": [],
+      "base_damage_d1": 9,
+      "base_cooldown_seconds": 3,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE06",
+      "name_key": "weapon.WE06.name",
+      "form": "evolved",
+      "weapon_line": "W06",
+      "level_cap": 1,
+      "evolved_from": "W06",
+      "evolution_requirement": {
+        "base_weapon_id": "W06",
+        "weapon_level": 6,
+        "passive_id": "P06",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "CHASING_UNITS",
+        "HOMING",
+        "EXPLOSION",
+        "AOE",
+        "ON_HIT_OR_EXPIRY_EXPLODE",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_explosion",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 14,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.8,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_DURATION",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "unit_count": 3,
+        "behavior": "units_track_enemies_and_explode",
+        "speed_px_s": 340,
+        "max_duration_s": 5,
+        "explosion_radius_px": 70,
+        "explode_on": [
+          "hit_enemy",
+          "expiry"
+        ],
+        "target_retarget_on_death": "nearest_enemy",
+        "orbit_behavior": null,
+        "target_lock": "chosen_by_unit",
+        "area_scales": [
+          "explosion_radius_px",
+          "unit_hit_size"
+        ]
+      },
+      "notes": [
+        "docs/02 lists 14 per hit and 'explodes on hit or expiry' with radius 70; it does not specify a separate contact damage plus explosion damage. Treat the 14 as the explosion hit damage unless upstream clarifies."
+      ],
+      "base_damage_d1": 14,
+      "base_cooldown_seconds": 2.8,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE07",
+      "name_key": "weapon.WE07.name",
+      "form": "evolved",
+      "weapon_line": "W07",
+      "level_cap": 1,
+      "evolved_from": "W07",
+      "evolution_requirement": {
+        "base_weapon_id": "W07",
+        "weapon_level": 6,
+        "passive_id": "P07",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "AURA",
+        "FOLLOWS_PLAYER",
+        "PERIODIC_DAMAGE",
+        "AREA_SLOW",
+        "DAMAGE_AMP",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_tick",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 9,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 0.6,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": false,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {},
+      "params": {
+        "aura_count": 1,
+        "radius_px": 120,
+        "tick_interval_s": 0.6,
+        "hits": "all_enemies_in_aura_each_tick",
+        "follows_player": true,
+        "target_lock": false,
+        "slow": {
+          "enabled": true,
+          "ratio": 0.35,
+          "duration_s": 0.5,
+          "status_id": "STATUS_SLOW",
+          "stacking": "highest_only",
+          "refresh": true
+        },
+        "duration_scaled_by_attr_duration": false,
+        "quantity_affects": false,
+        "cooldown_role": "tick_interval",
+        "aura_damage_taken_amp": {
+          "value": 0.15,
+          "scope": "enemies_inside_aura",
+          "stack_key": "WE07_AURA",
+          "stacking": "distinct_source_additive_into_vulnerability_total"
+        }
+      },
+      "notes": [
+        "WE07 aura modifier is a damage-taken amplification source, not STATUS_VULNERABLE on every weapon; it sums by distinct source into the vulnerability total (cap +40%)."
+      ],
+      "base_damage_d1": 9,
+      "base_cooldown_seconds": 0.6,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE08",
+      "name_key": "weapon.WE08.name",
+      "form": "evolved",
+      "weapon_line": "W08",
+      "level_cap": 1,
+      "evolved_from": "W08",
+      "evolution_requirement": {
+        "base_weapon_id": "W08",
+        "weapon_level": 6,
+        "passive_id": "P08",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "RANDOM_DROP",
+        "INSTANT_EXPLOSION",
+        "AOE",
+        "FIRE_GROUND",
+        "NO_PROJECTILE",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_explosion",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 24,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.8,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_AMOUNT",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {},
+      "params": {
+        "drop_count": 2,
+        "explosion_radius_px": 90,
+        "immediate_explosion_on_drop": true,
+        "flight_time_s": 0,
+        "target_selection": {
+          "mode": "random_drop",
+          "priority": "feet_of_enemies_within_600px_of_player_not_already_inside_fire_ground",
+          "exclude_targets": "enemies_inside_fire_ground",
+          "fallback": "random_legal_position_120_to_300px_from_player",
+          "legality": "walkable_ground_not_overlapping_obstacles",
+          "each_drop_selected_independently": true,
+          "direction_policy": "none"
+        },
+        "target_lock": false,
+        "explosion_hit_rule": "all_enemies_in_radius_once",
+        "on_explosion_fire_ground": {
+          "enabled": true,
+          "duration_s": 2,
+          "tick_interval_s": 0.5,
+          "damage_per_tick": 8,
+          "radius_source": "same_as_explosion_radius; docs do not state a separate radius",
+          "is_persistent_status": false,
+          "created_on": "each_explosion_or_drop"
+        }
+      },
+      "notes": [
+        "WE08 has no flight segment; each drop immediately explodes at its selected legal point and leaves fire ground. Fire-ground 8 damage per tick scales with ATTR_MIGHT and vulnerability."
+      ],
+      "base_damage_d1": 24,
+      "base_cooldown_seconds": 1.8,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE09",
+      "name_key": "weapon.WE09.name",
+      "form": "evolved",
+      "weapon_line": "W09",
+      "level_cap": 1,
+      "evolved_from": "W09",
+      "evolution_requirement": {
+        "base_weapon_id": "W09",
+        "weapon_level": 6,
+        "exclusive_passive_any_of": [
+          "SI01",
+          "SI02",
+          "SI03",
+          "SI04"
+        ],
+        "exclusive_passive_level": 4,
+        "any_of": true,
+        "consumes_passive": false,
+        "passive_level": 4,
+        "passive_id": null
+      },
+      "tags": [
+        "HOMING",
+        "RICOCHET",
+        "RING_FORMATION",
+        "RETURN_TO_PLAYER",
+        "NO_DIRECTIONAL_AIM",
+        "W09_LINE",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 9,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.2,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "projectile_count": 8,
+        "arrangement": "uniform_ring",
+        "seek_range_px": 480,
+        "bounce_range_px": 240,
+        "speed_px_s": 480,
+        "max_duration_s": 3,
+        "bounces": 4,
+        "target_selection": {
+          "initial": "each_projectile_seeks_nearest_enemy_within_seek_range",
+          "bounce": "nearest_enemy_within_bounce_range_of_last_hit_point_not_yet_hit_this_cast",
+          "no_target": "return_to_player"
+        },
+        "return_to_player": {
+          "on": [
+            "bounces_exhausted",
+            "no_target",
+            "max_duration"
+          ],
+          "deals_damage": false
+        },
+        "form_alternation": {
+          "enabled": true,
+          "initial_form": "large",
+          "alternates_after_each_bounce": true,
+          "large_hit_radius_px": 42,
+          "small_hit_radius_px": 19.6,
+          "large_speed_multiplier": 0.85,
+          "small_speed_multiplier": 1.35,
+          "damage_unchanged": true,
+          "radius_source_note": "docs/03 §3.6 states WE09 alternates large/small but does not restate radii; values match W09 L4 forms"
+        },
+        "bounce_speed_bonus": {
+          "per_bounce": 0.15,
+          "max_bonus": 0.9,
+          "scoped_to_current_cast": true
+        },
+        "same_target_hit_limit": {
+          "max_projectiles": 2,
+          "window_s": 0.5,
+          "same_frame_order": "spawn_order_first_two_settle"
+        },
+        "area_scaled": true,
+        "area_scope_note": "same non-enumerated note as W09; SI02 scales W09 line",
+        "direction_policy": "none"
+      },
+      "notes": [
+        "8 uniformly spread projectiles; first is large form; speed bonus per bounce +15% capped +90%; same target at most 2 projectile hits per 0.5 s."
+      ],
+      "base_damage_d1": 9,
+      "base_cooldown_seconds": 1.2,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE10",
+      "name_key": "weapon.WE10.name",
+      "form": "evolved",
+      "weapon_line": "W10",
+      "level_cap": 1,
+      "evolved_from": "W10",
+      "evolution_requirement": {
+        "base_weapon_id": "W10",
+        "weapon_level": 6,
+        "passive_id": "P01",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "HOMING",
+        "CHAIN",
+        "PENETRATING",
+        "TRACKING",
+        "RETARGET_ON_DEATH",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_shot",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 4,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 0.8,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "chain_shots": 8,
+        "range_px": 420,
+        "speed_px_s": 800,
+        "chain_fire_window_s": 0.7,
+        "pierce_extra": 2,
+        "target_selection": {
+          "per_shot": "independent_homing_tracks_nearest_legal_enemy",
+          "on_target_death": "retarget_nearest_legal_enemy",
+          "no_target": "stop_additional_firing; already_fired_shots_continue_flying"
+        },
+        "cooldown_starts_at": "chain_start",
+        "quantity_rule": "adds chain shots; does not change firing interval",
+        "direction_policy": "none"
+      },
+      "notes": [
+        "WE10 fires 8 shots over 0.70 s; each shot can pierce 2 extra targets; no targets stops further shots only. Cooldown is read from chain start."
+      ],
+      "base_damage_d1": 4,
+      "base_cooldown_seconds": 0.8,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE11",
+      "name_key": "weapon.WE11.name",
+      "form": "evolved",
+      "weapon_line": "W11",
+      "level_cap": 1,
+      "evolved_from": "W11",
+      "evolution_requirement": {
+        "base_weapon_id": "W11",
+        "weapon_level": 6,
+        "passive_id": "P02",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "LOCK_ON",
+        "WIDE_FAN_VOLLEY",
+        "PROJECTILE",
+        "KNOCKBACK",
+        "KILL_SPLIT",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_projectile",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 6,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.05,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "volley_projectiles": 12,
+        "range_px": 280,
+        "fan_angle_deg": 90,
+        "speed_px_s": 700,
+        "flight_lifetime_s": 0.5,
+        "pierce_extra": 0,
+        "knockback_px": 60,
+        "target_selection": {
+          "initial": "lock_nearest_enemy",
+          "fan_center": "direction_from_player_to_target",
+          "on_target_invalid": "reselect_nearest_legal_enemy"
+        },
+        "knockback_rule": {
+          "status_id": "STATUS_KNOCKBACK",
+          "direction": "along_projectile_travel_direction",
+          "elite_multiplier": 0.5,
+          "boss_immune": true
+        },
+        "on_mother_projectile_kill": {
+          "trigger": "mother_projectile_kills_enemy",
+          "child_projectiles": 2,
+          "child_damage_ratio": 0.5,
+          "scatter_arc_deg": 60,
+          "scatter_arc_center": "mother_projectile_travel_direction",
+          "spawn_origin": "near_mother_projectile_hit_point",
+          "child_flight_lifetime_s": 0.25,
+          "child_pierce_extra": 0,
+          "child_can_split_again": false
+        },
+        "direction_policy": "locked_target_direction_not_movement",
+        "area_scaled": false
+      },
+      "notes": [],
+      "base_damage_d1": 6,
+      "base_cooldown_seconds": 1.05,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE12",
+      "name_key": "weapon.WE12.name",
+      "form": "evolved",
+      "weapon_line": "W12",
+      "level_cap": 1,
+      "evolved_from": "W12",
+      "evolution_requirement": {
+        "base_weapon_id": "W12",
+        "weapon_level": 6,
+        "passive_id": "P03",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "LOCK_ON",
+        "CHARGE",
+        "LINE_RAY",
+        "PIERCING_LINE",
+        "REFRACTING_SIDE_RAYS",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_ray_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 44,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.9,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "ray_count": 1,
+        "length_px": 600,
+        "width_px": 32,
+        "charge_time_s": 0.6,
+        "target_selection": {
+          "charge_start": "lock_nearest_enemy",
+          "during_charge": "follow_target_direction",
+          "target_invalid": "reselect_nearest_legal_enemy",
+          "no_target": "cancel_charge_and_retry_after_0.2s",
+          "release": "snapshot_direction"
+        },
+        "hit_rule": "all_enemies_on_line_once",
+        "pierce": "line_all_not_counted_as_pierce",
+        "refraction": {
+          "enabled": true,
+          "trigger": "main_ray_hits_first_target",
+          "side_rays": 2,
+          "sides": [
+            "left",
+            "right"
+          ],
+          "angle_deg": 45,
+          "length_px": 420,
+          "damage_ratio": 0.7,
+          "pierce": "line_all_penetrates",
+          "per_target_once": true,
+          "origin": "first_target_hit_point"
+        },
+        "area_scales": [
+          "width_px"
+        ],
+        "area_does_not_change": [
+          "length_px",
+          "charge_time_s"
+        ],
+        "projectile_speed_scaling": false
+      },
+      "notes": [],
+      "base_damage_d1": 44,
+      "base_cooldown_seconds": 1.9,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE13",
+      "name_key": "weapon.WE13.name",
+      "form": "evolved",
+      "weapon_line": "W13",
+      "level_cap": 1,
+      "evolved_from": "W13",
+      "evolution_requirement": {
+        "base_weapon_id": "W13",
+        "weapon_level": 6,
+        "passive_id": "P04",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "LOCK_ON_POSITION",
+        "BOUNCING_EXPLOSIVE",
+        "AOE",
+        "DECAYING_BOUNCE",
+        "DELAYED_ECHO_EXPLOSION",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_explosion",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 30,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.2,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "shell_count": 1,
+        "initial_target": "nearest_enemy_position_at_cast",
+        "follows_target_during_flight": false,
+        "landing_rule": "last_recorded_target_position_if_target_dies_early",
+        "flight_time_per_hop_s": 0.5,
+        "speed_px_s": 400,
+        "explosion_radius_px": 100,
+        "bounce_search_radius_px": 220,
+        "bounces": 5,
+        "bounce_selection": "nearest_enemy_within_220px_of_previous_explosion_point_not_yet_hit_by_this_shell",
+        "bounce_decay": {
+          "damage_ratio": 0.85,
+          "radius_ratio": 0.85,
+          "applies_each_bounce": true,
+          "compounds": true
+        },
+        "end_condition": "bounces_exhausted_or_no_legal_target",
+        "explosion_hit_rule": "all_enemies_in_radius_once_per_explosion; same_enemy_direct_explosion_at_most_once_per_shell",
+        "echo_secondary_explosion": {
+          "enabled": true,
+          "trigger": "after_each_explosion",
+          "delay_s": 0.4,
+          "location": "same_as_source_explosion_center",
+          "damage_ratio_of_source": 0.5,
+          "radius_ratio_of_source": 0.7,
+          "independent_damage": true,
+          "can_hit_same_enemy_again": true,
+          "participates_in_bounce_selection": false,
+          "triggers_further_echo": false
+        },
+        "direction_policy": "none"
+      },
+      "notes": [
+        "WE13 echo is an independent explosion at the same blast point 0.40 s later at 50% damage / 70% radius of the source explosion; it does not bounce or create further echoes. Whether decay is computed from current hop or base is implicit as current source explosion."
+      ],
+      "base_damage_d1": 30,
+      "base_cooldown_seconds": 2.2,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE14",
+      "name_key": "weapon.WE14.name",
+      "form": "evolved",
+      "weapon_line": "W14",
+      "level_cap": 1,
+      "evolved_from": "W14",
+      "evolution_requirement": {
+        "base_weapon_id": "W14",
+        "weapon_level": 6,
+        "passive_id": "P05",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "PERSISTENT_BEAM",
+        "LINE_RAY",
+        "PERIODIC_DAMAGE",
+        "ROTATING_BEAM_SWEEP",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_beam_tick",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 4,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.6,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": false,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_DURATION",
+        "ATTR_COOLDOWN"
+      ],
+      "milestones": {},
+      "params": {
+        "beam_count": 2,
+        "length_px": 420,
+        "width_px": 22,
+        "duration_s": 1.8,
+        "tick_interval_s": 0.1,
+        "per_target_per_tick_limit": 1,
+        "rotation": {
+          "enabled": true,
+          "pivot": "player",
+          "opposite_directions": true,
+          "total_rotation_deg": 360,
+          "uniform": true,
+          "angular_speed_rule": "ATTR_DURATION extends time while total rotation remains 360 deg; angular speed scales down proportionally"
+        },
+        "area_scales": [
+          "length_px",
+          "width_px"
+        ],
+        "projectile_speed_scaling": false,
+        "target_selection": "geometric_rotation_not_target_tracking",
+        "ambiguity_note": "docs/02 says two beams rotate 360 deg total; docs/03 says two counter-rotating beams covering full circle. Per-beam sweep angle/starting phase is not numerically specified."
+      },
+      "notes": [
+        "Two beams rotate around player during 1.80 s; each beam each 0.10 s ticks all enemies along its line once per target. ATTR_AREA scales length and width; ATTR_DURATION extends duration but keeps total rotation 360°."
+      ],
+      "base_damage_d1": 4,
+      "base_cooldown_seconds": 2.6,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE15",
+      "name_key": "weapon.WE15.name",
+      "form": "evolved",
+      "weapon_line": "W15",
+      "level_cap": 1,
+      "evolved_from": "W15",
+      "evolution_requirement": {
+        "base_weapon_id": "W15",
+        "weapon_level": 6,
+        "passive_id": "P06",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "LOCK_ON",
+        "HOOK",
+        "CHAIN_HOOK",
+        "PULL",
+        "COLLISION_DAMAGE",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_hook_hit",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 12,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 1.8,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "hook_count": 3,
+        "range_px": 380,
+        "speed_px_s": 650,
+        "pull_distance_px": 150,
+        "pull_duration_s": 0.4,
+        "target_selection": {
+          "initial": "lock_nearest_legal_enemy",
+          "on_target_invalid": "reselect_nearest_legal_enemy"
+        },
+        "chain": {
+          "enabled": true,
+          "per_hook_max_targets": 3,
+          "chain_radius_px": 160,
+          "rule": "next_unhit_enemy_within_160px",
+          "same_target_per_volley_limit": 1
+        },
+        "hit_order": [
+          "deal_direct_damage",
+          "apply_pull"
+        ],
+        "pull_effect": {
+          "is_status": false,
+          "affects_normal_enemies_multiplier": 1,
+          "affects_elite_multiplier": 0.5,
+          "affects_boss_displacement": false,
+          "boss_still_takes_hit_damage": true,
+          "terrain_rule": "stop_at_edge_of_impassable_terrain"
+        },
+        "collision_damage": {
+          "enabled": true,
+          "ratio": 0.75,
+          "trigger": "pulled_enemy_overlaps_another_enemy",
+          "reference_damage": "final_damage_of_this_hook_hit",
+          "max_triggers_per_enemy_pair_per_pull": 1,
+          "collision_triggers_pull": false
+        },
+        "stun_on_pull_end": null,
+        "direction_policy": "none"
+      },
+      "notes": [
+        "WE15 chains each hook up to 3 targets within 160 px; same target per volley at most 1 hook; collision damage 75%. No separate clustered-point/closure explosion exists in either form; WE15 data lists no pull-end stun."
+      ],
+      "base_damage_d1": 12,
+      "base_cooldown_seconds": 1.8,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE16",
+      "name_key": "weapon.WE16.name",
+      "form": "evolved",
+      "weapon_line": "W16",
+      "level_cap": 1,
+      "evolved_from": "W16",
+      "evolution_requirement": {
+        "base_weapon_id": "W16",
+        "weapon_level": 6,
+        "passive_id": "P07",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "DEPLOYABLE_TURRET",
+        "TWIN_BARREL",
+        "FIXED_POSITION",
+        "INDEPENDENT_TARGETING",
+        "EXPIRY_EXPLOSION",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_turret_shot",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 7,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 4.5,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_DURATION",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "deploy_count": 2,
+        "max_concurrent_turrets": 4,
+        "cap_behavior": "refresh_remaining_duration_of_earliest_turret_no_new_turret",
+        "deploy_position": "player_position_at_cast_fixed_in_world",
+        "turret": {
+          "targeting_range_px": 320,
+          "bullet_speed_px_s": 700,
+          "lifetime_s": 10,
+          "fire_interval_s": 0.6,
+          "barrels_per_round": 2,
+          "shots_per_round": 2,
+          "pierce_extra": 0,
+          "target_selection": {
+            "lock": "independent_from_turret_position_nearest_legal_enemy_within_range",
+            "on_target_invalid": "reselect_nearest_legal_enemy",
+            "no_target": "hold_fire"
+          },
+          "expiry_explosion": {
+            "enabled": true,
+            "trigger": "turret_lifetime_expiry",
+            "center": "turret_position",
+            "radius_px": 80,
+            "damage": 30,
+            "scales_with_might": true,
+            "scales_with_vulnerable": true
+          }
+        },
+        "attribute_scaling_notes": {
+          "cooldown": "only deploy cooldown; not turret fire interval",
+          "area": "turret targeting range",
+          "duration": "turret lifetime",
+          "projectile_speed": "turret bullet speed"
+        },
+        "direction_policy": "none"
+      },
+      "notes": [
+        "WE16 deploys two turrets per cast (subject to 4 cap); each fires 2 shots per 0.60 s round; expiry explosion 30 damage in 80 px; ATTR_COOLDOWN only affects deploy cooldown."
+      ],
+      "base_damage_d1": 7,
+      "base_cooldown_seconds": 4.5,
+      "no_level_scaling_for_evolved": true
+    },
+    {
+      "id": "WE17",
+      "name_key": "weapon.WE17.name",
+      "form": "evolved",
+      "weapon_line": "W17",
+      "level_cap": 1,
+      "evolved_from": "W17",
+      "evolution_requirement": {
+        "base_weapon_id": "W17",
+        "weapon_level": 6,
+        "passive_id": "P08",
+        "passive_level": 4,
+        "any_of": false,
+        "consumes_passive": false
+      },
+      "tags": [
+        "GUN",
+        "SCATTER_THEN_HOMING",
+        "MISSILE",
+        "AOE",
+        "VOLLEY",
+        "TARGET_EXCLUSIVITY",
+        "MARKED_SECOND_WAVE",
+        "EVOLVED"
+      ],
+      "damage_type": "weapon",
+      "damage_unit": "per_explosion",
+      "levels": [
+        {
+          "level": 1,
+          "base_damage": 14,
+          "damage_coefficient": 1,
+          "cooldown_coefficient": 1,
+          "cooldown_seconds": 2.2,
+          "base_damage_formula": "fixed evolved damage; evolved level coefficient = 1.0",
+          "cooldown_formula": "fixed evolved base cooldown; evolved level coefficient = 1.0",
+          "base_damage_includes_weapon_level_coefficient": true
+        }
+      ],
+      "amount_scaling": true,
+      "affected_attributes": [
+        "ATTR_MIGHT",
+        "ATTR_AREA",
+        "ATTR_PROJECTILE_SPEED",
+        "ATTR_COOLDOWN",
+        "ATTR_AMOUNT"
+      ],
+      "milestones": {},
+      "params": {
+        "missile_count": 5,
+        "seek_range_px": 520,
+        "explosion_radius_px": 70,
+        "speed_px_s": 420,
+        "scatter_delay_s": 0.35,
+        "max_flight_time_s": 2.5,
+        "scatter": {
+          "enabled": true,
+          "pivot": "player",
+          "pattern": "equally_angled_outward",
+          "delay_excluded_from_max_flight_time": true
+        },
+        "targeting": {
+          "during_scatter": "no_lock_straight_outward",
+          "after_delay": "each_missile_locks_nearest_legal_enemy_within_seek_range_not_already_locked_by_another_missile_this_volley",
+          "no_target": "continue_original_direction",
+          "tracking": "homing_to_locked_target"
+        },
+        "detonation_trigger": "hit_enemy_or_max_flight_time",
+        "hit_rule": "all_enemies_in_explosion_radius_once",
+        "second_wave": {
+          "enabled": true,
+          "trigger": "after_missile_first_explosion",
+          "mark_delay_s": 0.6,
+          "location": "marked_first_explosion_point",
+          "missiles_spawned": 1,
+          "damage_ratio": 0.7,
+          "radius_ratio": 0.7,
+          "of": "first_explosion",
+          "independent_damage": true,
+          "can_hit_same_enemy_again": true,
+          "second_wave_marks_again": false,
+          "second_wave_triggers_new_missiles": false
+        },
+        "direction_policy": "scatter_then_guided"
+      },
+      "notes": [
+        "Each missile's first explosion marks its point 0.60 s before a second-wave explosion at 70% damage and 70% radius; second wave does not mark or spawn further missiles."
+      ],
+      "base_damage_d1": 14,
+      "base_cooldown_seconds": 2.2,
+      "no_level_scaling_for_evolved": true
+    }
+  ],
+  "ambiguities_and_notes_ref": "tooling/checks/content-combat.md"
+}

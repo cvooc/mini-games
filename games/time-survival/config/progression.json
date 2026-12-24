@@ -1,0 +1,1815 @@
+{
+  "schema_version": 1,
+  "content_source": {
+    "authority": "docs/02-属性与数值设计.md (v0.9.0) §1–§3, §5, §7, §8; docs/07-成长系统.md; docs/08; docs/11; docs/03",
+    "note": "transcription of numeric rules; samples and derived tables included only where doc gives explicit samples or direct formula evaluation marked derived"
+  },
+  "id_namespace": "progression",
+  "precision_and_stacking": {
+    "layers": [
+      "base",
+      "in_run_growth",
+      "meta_permanent_upgrade",
+      "hero_trait"
+    ],
+    "percent_stacking": "同类百分比先加、异类相乘；跨属性相乘",
+    "intermediate_values": "保留浮点",
+    "final_rounding": "所有伤害、治疗、经验、金币在结算时向下取整；最终伤害最低1点",
+    "time_precision": "保留到0.01秒",
+    "speed_precision": "保留到0.1 px/s",
+    "over_cap_behavior": "超过属性上限的部分无效，不提示溢出",
+    "attribute_formula": "最终属性 = 基础值 × (1 + Σ同类修正)",
+    "cooldown_attribute_formula": "ATTR_COOLDOWN = max(40%, 1 − Σ冷却缩减)",
+    "snapshot_rule": "局外强化在进入关卡时快照；局内升级立即生效；属性变化不回溯已造成伤害，但当前属性来源会刷新正在持续的持续区、环绕单位等"
+  },
+  "attributes": {
+    "count": 18,
+    "stored_unit": "percent attributes stored as fractions: 1.0 = 100%",
+    "list": [
+      {
+        "id": "ATTR_MAX_HP",
+        "initial": 100,
+        "unit": "hp",
+        "cap": {
+          "kind": "none",
+          "hard_cap": null,
+          "first_release_practical_range": [
+            90,
+            170
+          ]
+        },
+        "effect": "本局生命上限；归零且无可用复活时本局结束；英雄初始生命已合并其特性"
+      },
+      {
+        "id": "ATTR_RECOVERY",
+        "initial": 0,
+        "unit": "hp_per_second",
+        "cap": {
+          "kind": "none",
+          "hard_cap": null,
+          "first_release_practical_max": 1
+        },
+        "effect": "每0.1秒结算一次：min(上限, 当前生命 + ATTR_RECOVERY × 0.1)，不突破上限"
+      },
+      {
+        "id": "ATTR_ARMOR",
+        "initial": 0,
+        "unit": "flat_damage_reduction_per_hit",
+        "cap": {
+          "kind": "hard",
+          "max": 20
+        },
+        "effect": "每次受击固定减伤，实际受伤 max(1, floor(敌方最终伤害 − ATTR_ARMOR))"
+      },
+      {
+        "id": "ATTR_MOVE_SPEED",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "range",
+          "min": 0.6,
+          "max": 1.6
+        },
+        "effect": "乘英雄基础移速 160 px/s；范围 60%–160%"
+      },
+      {
+        "id": "ATTR_MIGHT",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "hard",
+          "max": 3
+        },
+        "effect": "乘所有武器与持续伤害的基础伤害；上限 300%"
+      },
+      {
+        "id": "ATTR_AREA",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "hard",
+          "max": 2.5
+        },
+        "effect": "缩放半径、扇形角度、环绕半径与武器判定大小；不改变拾取范围或视野；上限 250%"
+      },
+      {
+        "id": "ATTR_PROJECTILE_SPEED",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "hard",
+          "max": 2.2
+        },
+        "effect": "缩放飞行道具速度与环绕武器角速度；不影响冷却；上限 220%"
+      },
+      {
+        "id": "ATTR_DURATION",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "hard",
+          "max": 2.5
+        },
+        "effect": "缩放持续区、环绕单位、往返投射物、火地等持续效果；上限 250%"
+      },
+      {
+        "id": "ATTR_AMOUNT",
+        "initial": 0,
+        "initial_display_percent": 0,
+        "unit": "count_units",
+        "cap": {
+          "kind": "hard",
+          "max": 4
+        },
+        "effect": "给可成长数量的武器增加基础单位 +1/点；不作用于不标数量的武器"
+      },
+      {
+        "id": "ATTR_COOLDOWN",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "minimum_effective",
+          "min_effective": 0.4,
+          "hard_max": null
+        },
+        "effect": "公式 max(40%, 1 − Σ冷却缩减)；乘武器基础冷却；越低越快；武器最终单次冷却不得低于0.25秒"
+      },
+      {
+        "id": "ATTR_LUCK",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "hard",
+          "max": 2
+        },
+        "effect": "条件掉落率 = 基础概率 × ATTR_LUCK，单类上限 50%；必定掉落不受影响"
+      },
+      {
+        "id": "ATTR_XP_GAIN",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "none",
+          "hard_cap": null,
+          "first_release_practical_max": 1.25
+        },
+        "effect": "乘击杀与 MO01 获得的经验"
+      },
+      {
+        "id": "ATTR_GREED",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "none",
+          "hard_cap": null,
+          "first_release_practical_max": 1.55
+        },
+        "effect": "乘敌人、MO01 与宝箱的金币数量"
+      },
+      {
+        "id": "ATTR_CURSE",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "hard",
+          "max": 1.5
+        },
+        "effect": "超过100%每10%：敌人生命与刷新量+10%、移速+5%；玩家经验与金币+10%；详见 curse 段"
+      },
+      {
+        "id": "ATTR_PICKUP_RADIUS",
+        "initial": 160,
+        "unit": "px",
+        "cap": {
+          "kind": "hard",
+          "max": 240
+        },
+        "effect": "自动吸附经验球、金币等拾取物的半径；不影响武器范围或视野"
+      },
+      {
+        "id": "ATTR_REVIVAL",
+        "initial": 0,
+        "unit": "charges",
+        "cap": {
+          "kind": "hard",
+          "max": 1
+        },
+        "effect": "致命伤害时消耗1次，恢复50%生命上限，清除250px内敌方弹道，获得1.5秒无敌；不重置计时/波次"
+      },
+      {
+        "id": "ATTR_ATTACK_RANGE",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "range",
+          "min": 1,
+          "max": 2.5
+        },
+        "effect": "放大全部玩家武器攻击/效果射程；不影响拾取范围、相机或刷怪；训练+4%/层，上限250%"
+      },
+      {
+        "id": "ATTR_ATTACK_SPEED",
+        "initial": 1,
+        "initial_display_percent": 100,
+        "unit": "multiplier",
+        "cap": {
+          "kind": "range",
+          "min": 1,
+          "max": 2.2
+        },
+        "effect": "提高所有武器实际出手频率；与ATTR_COOLDOWN乘法叠乘；训练+3%/层，上限220%"
+      }
+    ]
+  },
+  "resources": {
+    "count": 3,
+    "initial_rule": "每局初始可用数量 = 已解锁的加成来源数（A09、A24各使重选/跳过/放逐同时+1，0..2）；每局重置，不跨局保留，不花金币",
+    "per_run_max_rule": "每项每局上限 = 已解锁加成来源数（A09、A24各+1，最高2）",
+    "list": [
+      {
+        "id": "RES_REROLL",
+        "initial_base": 0,
+        "per_run_max_base": 0,
+        "per_run_max_hard_cap": 2,
+        "bonus_sources": [
+          "A09",
+          "A24"
+        ],
+        "bonus_per_source": 1,
+        "effect": "重抽当前三张升级牌：排除当前三张后按同一权重重新随机3张；可用候选不足用兜底牌补足；不改变牌池或权重",
+        "cost_per_use": 1
+      },
+      {
+        "id": "RES_SKIP",
+        "initial_base": 0,
+        "per_run_max_base": 0,
+        "per_run_max_hard_cap": 2,
+        "bonus_sources": [
+          "A09",
+          "A24"
+        ],
+        "bonus_per_source": 1,
+        "effect": "放弃本次选择，不选牌；在当前等级确定后按 floor(0.25 × XP_NEED(当前等级)) 返还经验计入下一级进度；不触发兜底牌",
+        "cost_per_use": 1,
+        "refund_xp_formula": "floor(0.25 × XP_NEED(current_level))"
+      },
+      {
+        "id": "RES_BANISH",
+        "initial_base": 0,
+        "per_run_max_base": 0,
+        "per_run_max_hard_cap": 2,
+        "bonus_sources": [
+          "A09",
+          "A24"
+        ],
+        "bonus_per_source": 1,
+        "effect": "将所选牌对应的基础道具从本局后续候选池永久移除（包括其未来升级）；不放逐兜底牌；不返还资源",
+        "cost_per_use": 1
+      }
+    ]
+  },
+  "player_base": {
+    "base_move_speed_px_s": 160,
+    "movement_input": {
+      "kind": "single_touch_drag_8_direction",
+      "normalized": true,
+      "diagonal_speed_bonus": false
+    },
+    "facing_for_directional_weapons": "沿玩家当前移动方向；静止时沿最后移动方向；从未移动时朝最近敌人；只适用于方向型武器 W01、W02、W04、W08",
+    "hit_invulnerability_s": 0.5,
+    "invulnerability_rule": "受击后0.5秒无敌；无敌帧内不重复结算接触伤害，但敌方弹道仍可穿过",
+    "incoming_damage_formula": "max(1, floor(enemy_final_damage − ATTR_ARMOR))",
+    "recovery_tick_s": 0.1,
+    "recovery_rule": "每0.1秒：min(ATTR_MAX_HP, current_hp + ATTR_RECOVERY × 0.1)",
+    "lethal_and_revival": {
+      "trigger": "致命伤害时若 ATTR_REVIVAL > 0 优先自动消耗1次；恢复50%生命上限；立即清除250 px内的敌方弹道；获得1.5秒无敌；不重置计时器与波次",
+      "ad_revival_fallback": "若 ATTR_REVIVAL=0 且本局尚未成功使用 AD01，进入死亡覆盖层等待玩家主动选择 AD01 或放弃；广告复活独立计数，不消耗也不增加 ATTR_REVIVAL，但计入本局使用复活次数",
+      "revival_not_reset_timer": true
+    },
+    "pickup_item_rules": {
+      "ITEM01": {
+        "effect": "提供经验；自动吸附；同屏过多时合并，数值相加"
+      },
+      "ITEM02": {
+        "effect": "局外货币；立即入账，死亡也不丢失"
+      },
+      "ITEM03": {
+        "effect": "恢复25点生命，不超过生命上限"
+      },
+      "ITEM04": {
+        "effect": "收取场上全部经验球与金币；不收取 ITEM03、ITEM05 或 ITEM06"
+      },
+      "ITEM05": {
+        "effect": "对屏幕内敌人造成100点伤害并清除敌方弹道；对Boss与精英同样生效；每90秒最多触发1次掉落/伤害效果；90秒内再次拾取改为恢复10点生命（不超过上限）"
+      },
+      "ITEM06": {
+        "effect": "普通宝箱 CHEST01 或进化宝箱 CHEST02；拾取即暂停并结算；不占资源栏"
+      }
+    },
+    "pickup_limits": {
+      "pity_heal": {
+        "hp_below_ratio": 0.3,
+        "interval_s": 60,
+        "drop_radius_px": 80,
+        "max_pending_item03_on_ground": 1,
+        "refresh_position_on_retrigger": true
+      },
+      "item05_trigger_cooldown_s": 90,
+      "repeat_item05_within_cooldown_heals_hp": 10,
+      "item05_cooldown_counted_from_player_trigger_time": true
+    }
+  },
+  "heroes": [
+    {
+      "id": "C01",
+      "initial_max_hp": 100,
+      "starting_attributes": {
+        "ATTR_MAX_HP": 100,
+        "ATTR_RECOVERY": 0,
+        "ATTR_ARMOR": 0,
+        "ATTR_MOVE_SPEED": 1,
+        "ATTR_MIGHT": 1,
+        "ATTR_AREA": 1,
+        "ATTR_PROJECTILE_SPEED": 1,
+        "ATTR_DURATION": 1,
+        "ATTR_AMOUNT": 0,
+        "ATTR_COOLDOWN": 1,
+        "ATTR_LUCK": 1,
+        "ATTR_XP_GAIN": 1.1,
+        "ATTR_GREED": 1,
+        "ATTR_CURSE": 1,
+        "ATTR_PICKUP_RADIUS": 160,
+        "ATTR_REVIVAL": 0
+      },
+      "traits": [
+        {
+          "id": "TRAIT_C01",
+          "type": "global_attribute",
+          "applies_to": "all_experience_gain",
+          "effects": [
+            {
+              "attribute": "ATTR_XP_GAIN",
+              "operation": "add_percent",
+              "value": 0.1
+            }
+          ],
+          "summary": "经验加成 +10%"
+        }
+      ],
+      "name_key": "hero.C01.name",
+      "trait_rules": {
+        "permanent": true,
+        "not_disabled_by_upgrade_toggle": true,
+        "enters_unified_pipeline": true,
+        "local_traits_not_in_ATTR_panel": true,
+        "all_starting_attributes_already_include_global_traits": true,
+        "note": "starting_attributes are final merged initial values for the run; C02 max HP +20 is already folded into 120 and must not be added again"
+      },
+      "hero_config_ref": "config/heroes.json#/heroes[id=C01]",
+      "source_note": "docs/02 §1.3, §7.3; docs/11 §2"
+    },
+    {
+      "id": "C02",
+      "initial_max_hp": 120,
+      "starting_attributes": {
+        "ATTR_MAX_HP": 120,
+        "ATTR_RECOVERY": 0,
+        "ATTR_ARMOR": 1,
+        "ATTR_MOVE_SPEED": 1,
+        "ATTR_MIGHT": 1,
+        "ATTR_AREA": 1,
+        "ATTR_PROJECTILE_SPEED": 1,
+        "ATTR_DURATION": 1,
+        "ATTR_AMOUNT": 0,
+        "ATTR_COOLDOWN": 1,
+        "ATTR_LUCK": 1,
+        "ATTR_XP_GAIN": 1,
+        "ATTR_GREED": 1,
+        "ATTR_CURSE": 1,
+        "ATTR_PICKUP_RADIUS": 160,
+        "ATTR_REVIVAL": 0
+      },
+      "traits": [
+        {
+          "id": "TRAIT_C02",
+          "type": "global_attribute",
+          "effects": [
+            {
+              "attribute": "ATTR_ARMOR",
+              "operation": "add_flat",
+              "value": 1
+            }
+          ],
+          "folded_into_initial_max_hp": {
+            "raw_text": "生命上限+20",
+            "value": 20,
+            "already_applied_in_initial_max_hp": 120,
+            "do_not_reapply": true
+          },
+          "summary": "生命上限+20已计入初始生命120；护甲+1"
+        }
+      ],
+      "name_key": "hero.C02.name",
+      "trait_rules": {
+        "permanent": true,
+        "not_disabled_by_upgrade_toggle": true,
+        "enters_unified_pipeline": true,
+        "local_traits_not_in_ATTR_panel": true,
+        "all_starting_attributes_already_include_global_traits": true,
+        "note": "starting_attributes are final merged initial values for the run; C02 max HP +20 is already folded into 120 and must not be added again"
+      },
+      "hero_config_ref": "config/heroes.json#/heroes[id=C02]",
+      "source_note": "docs/02 §1.3, §7.3; docs/11 §2"
+    },
+    {
+      "id": "C03",
+      "initial_max_hp": 100,
+      "starting_attributes": {
+        "ATTR_MAX_HP": 100,
+        "ATTR_RECOVERY": 0,
+        "ATTR_ARMOR": 0,
+        "ATTR_MOVE_SPEED": 1,
+        "ATTR_MIGHT": 1,
+        "ATTR_AREA": 1.1,
+        "ATTR_PROJECTILE_SPEED": 1,
+        "ATTR_DURATION": 1.1,
+        "ATTR_AMOUNT": 0,
+        "ATTR_COOLDOWN": 1,
+        "ATTR_LUCK": 1,
+        "ATTR_XP_GAIN": 1,
+        "ATTR_GREED": 1,
+        "ATTR_CURSE": 1,
+        "ATTR_PICKUP_RADIUS": 160,
+        "ATTR_REVIVAL": 0
+      },
+      "traits": [
+        {
+          "id": "TRAIT_C03",
+          "type": "global_attribute",
+          "effects": [
+            {
+              "attribute": "ATTR_AREA",
+              "operation": "add_percent",
+              "value": 0.1
+            },
+            {
+              "attribute": "ATTR_DURATION",
+              "operation": "add_percent",
+              "value": 0.1
+            }
+          ],
+          "summary": "范围+10%、持续时间+10%"
+        }
+      ],
+      "name_key": "hero.C03.name",
+      "trait_rules": {
+        "permanent": true,
+        "not_disabled_by_upgrade_toggle": true,
+        "enters_unified_pipeline": true,
+        "local_traits_not_in_ATTR_panel": true,
+        "all_starting_attributes_already_include_global_traits": true,
+        "note": "starting_attributes are final merged initial values for the run; C02 max HP +20 is already folded into 120 and must not be added again"
+      },
+      "hero_config_ref": "config/heroes.json#/heroes[id=C03]",
+      "source_note": "docs/02 §1.3, §7.3; docs/11 §2"
+    },
+    {
+      "id": "C04",
+      "initial_max_hp": 90,
+      "starting_attributes": {
+        "ATTR_MAX_HP": 90,
+        "ATTR_RECOVERY": 0,
+        "ATTR_ARMOR": 0,
+        "ATTR_MOVE_SPEED": 1,
+        "ATTR_MIGHT": 1,
+        "ATTR_AREA": 1,
+        "ATTR_PROJECTILE_SPEED": 1,
+        "ATTR_DURATION": 1,
+        "ATTR_AMOUNT": 1,
+        "ATTR_COOLDOWN": 1,
+        "ATTR_LUCK": 1,
+        "ATTR_XP_GAIN": 1,
+        "ATTR_GREED": 1,
+        "ATTR_CURSE": 1,
+        "ATTR_PICKUP_RADIUS": 160,
+        "ATTR_REVIVAL": 0
+      },
+      "traits": [
+        {
+          "id": "TRAIT_C04",
+          "type": "global_attribute",
+          "effects": [
+            {
+              "attribute": "ATTR_AMOUNT",
+              "operation": "add_flat",
+              "value": 1
+            }
+          ],
+          "fixed_initial_max_hp": 90,
+          "summary": "数量+1；初始生命固定为90"
+        }
+      ],
+      "name_key": "hero.C04.name",
+      "trait_rules": {
+        "permanent": true,
+        "not_disabled_by_upgrade_toggle": true,
+        "enters_unified_pipeline": true,
+        "local_traits_not_in_ATTR_panel": true,
+        "all_starting_attributes_already_include_global_traits": true,
+        "note": "starting_attributes are final merged initial values for the run; C02 max HP +20 is already folded into 120 and must not be added again"
+      },
+      "hero_config_ref": "config/heroes.json#/heroes[id=C04]",
+      "source_note": "docs/02 §1.3, §7.3; docs/11 §2"
+    },
+    {
+      "id": "C05",
+      "initial_max_hp": 95,
+      "starting_attributes": {
+        "ATTR_MAX_HP": 95,
+        "ATTR_RECOVERY": 0,
+        "ATTR_ARMOR": 0,
+        "ATTR_MOVE_SPEED": 1,
+        "ATTR_MIGHT": 1,
+        "ATTR_AREA": 1,
+        "ATTR_PROJECTILE_SPEED": 1,
+        "ATTR_DURATION": 1,
+        "ATTR_AMOUNT": 0,
+        "ATTR_COOLDOWN": 1,
+        "ATTR_LUCK": 1,
+        "ATTR_XP_GAIN": 1,
+        "ATTR_GREED": 1,
+        "ATTR_CURSE": 1,
+        "ATTR_PICKUP_RADIUS": 160,
+        "ATTR_REVIVAL": 0
+      },
+      "traits": [
+        {
+          "id": "TRAIT_C05",
+          "type": "local_weapon_multiplier",
+          "scope": {
+            "tag": "W09_LINE",
+            "weapon_ids": [
+              "W09",
+              "WE09"
+            ]
+          },
+          "effects": [
+            {
+              "channel": "damage_multiplier",
+              "value": 1.15,
+              "operation": "multiply",
+              "stacking": "multiplies_with_ATTR_MIGHT_and_SI_local_terms"
+            }
+          ],
+          "writes_global_attributes": false,
+          "persists_after_evolution": true,
+          "summary": "W09武器线伤害×1.15（局部）；初始生命固定为95"
+        }
+      ],
+      "name_key": "hero.C05.name",
+      "trait_rules": {
+        "permanent": true,
+        "not_disabled_by_upgrade_toggle": true,
+        "enters_unified_pipeline": true,
+        "local_traits_not_in_ATTR_panel": true,
+        "all_starting_attributes_already_include_global_traits": true,
+        "note": "starting_attributes are final merged initial values for the run; C02 max HP +20 is already folded into 120 and must not be added again"
+      },
+      "hero_config_ref": "config/heroes.json#/heroes[id=C05]",
+      "source_note": "docs/02 §1.3, §7.3; docs/11 §2"
+    },
+    {
+      "id": "C06",
+      "initial_max_hp": 110,
+      "starting_attributes": {
+        "ATTR_MAX_HP": 110,
+        "ATTR_RECOVERY": 0,
+        "ATTR_ARMOR": 0,
+        "ATTR_MOVE_SPEED": 1,
+        "ATTR_MIGHT": 1,
+        "ATTR_AREA": 1,
+        "ATTR_PROJECTILE_SPEED": 1,
+        "ATTR_DURATION": 1,
+        "ATTR_AMOUNT": 0,
+        "ATTR_COOLDOWN": 1,
+        "ATTR_LUCK": 1,
+        "ATTR_XP_GAIN": 1,
+        "ATTR_GREED": 1,
+        "ATTR_CURSE": 1,
+        "ATTR_PICKUP_RADIUS": 160,
+        "ATTR_REVIVAL": 0
+      },
+      "traits": [
+        {
+          "id": "TRAIT_C06",
+          "type": "local_tag_multiplier",
+          "scope": {
+            "tag": "GUN",
+            "weapon_ids": [
+              "W10",
+              "W11",
+              "W12",
+              "W13",
+              "W14",
+              "W15",
+              "W16",
+              "W17",
+              "WE10",
+              "WE11",
+              "WE12",
+              "WE13",
+              "WE14",
+              "WE15",
+              "WE16",
+              "WE17"
+            ]
+          },
+          "effects": [
+            {
+              "channel": "cooldown_multiplier",
+              "value": 0.9,
+              "operation": "multiply",
+              "stacking": "multiplies_with_ATTR_COOLDOWN_and_si04"
+            }
+          ],
+          "writes_global_attributes": false,
+          "persists_after_evolution": true,
+          "summary": "GUN标签武器冷却×0.90（局部）；初始生命固定为110"
+        }
+      ],
+      "name_key": "hero.C06.name",
+      "trait_rules": {
+        "permanent": true,
+        "not_disabled_by_upgrade_toggle": true,
+        "enters_unified_pipeline": true,
+        "local_traits_not_in_ATTR_panel": true,
+        "all_starting_attributes_already_include_global_traits": true,
+        "note": "starting_attributes are final merged initial values for the run; C02 max HP +20 is already folded into 120 and must not be added again"
+      },
+      "hero_config_ref": "config/heroes.json#/heroes[id=C06]",
+      "source_note": "docs/02 §1.3, §7.3; docs/11 §2"
+    }
+  ],
+  "hero_starting_summary": {
+    "note": "C01/C03 initial_max_hp 100, C02 120 (incl +20), C04 90, C05 95, C06 110; all starting_attributes are merged final values",
+    "starting_weapon_source": "config/heroes.json starting_weapon",
+    "pools_source": "config/heroes.json weapon_pool/passive_pool/exclusive_cards/skins"
+  },
+  "xp": {
+    "name": "XP_NEED(L)",
+    "segments": [
+      {
+        "level_min": 1,
+        "level_max": 9,
+        "formula": "5 + 5 × (L − 1)",
+        "intercept": 5,
+        "slope_per_level": 5,
+        "anchor_level": 1
+      },
+      {
+        "level_min": 10,
+        "level_max": 19,
+        "formula": "60 + 10 × (L − 10)",
+        "intercept": 60,
+        "slope_per_level": 10,
+        "anchor_level": 10
+      },
+      {
+        "level_min": 20,
+        "level_max": 29,
+        "formula": "180 + 15 × (L − 20)",
+        "intercept": 180,
+        "slope_per_level": 15,
+        "anchor_level": 20
+      },
+      {
+        "level_min": 30,
+        "level_max": null,
+        "formula": "330 + 20 × (L − 30)",
+        "intercept": 330,
+        "slope_per_level": 20,
+        "anchor_level": 30
+      }
+    ],
+    "samples": [
+      {
+        "level": 1,
+        "need": 5
+      },
+      {
+        "level": 9,
+        "need": 45
+      },
+      {
+        "level": 10,
+        "need": 60
+      },
+      {
+        "level": 19,
+        "need": 150
+      },
+      {
+        "level": 20,
+        "need": 180
+      },
+      {
+        "level": 29,
+        "need": 315
+      },
+      {
+        "level": 30,
+        "need": 330
+      },
+      {
+        "level": 31,
+        "need": 350
+      }
+    ],
+    "level_hard_cap": null,
+    "levelup_rule": "每升1级暂停游戏并进入一次三选一；连续升级按队列逐次处理",
+    "xp_gain_formula": "基础经验 × ATTR_XP_GAIN × (1 + 诅咒增量)",
+    "xp_sources": "击杀与可破坏物；不因幸运变化",
+    "skip_refund_formula": "floor(0.25 × XP_NEED(current_level))，在当前等级确定后计入下一级进度",
+    "target_levels_by_stage_reference": {
+      "S01": [
+        16,
+        18
+      ],
+      "S02": [
+        18,
+        21
+      ],
+      "S03": [
+        21,
+        24
+      ],
+      "note": "调参目标，不是通关条件"
+    }
+  },
+  "weapon_level_coefficients": {
+    "base_weapon": {
+      "levels": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "base_damage_D1_field": "weapons.json weapons[].levels[0].base_damage (D1 at L1)",
+      "damage_coefficient_by_level": [
+        1,
+        1.12,
+        1.24,
+        1.36,
+        1.48,
+        1.6
+      ],
+      "cooldown_coefficient_by_level": [
+        1,
+        1,
+        0.92,
+        0.92,
+        0.8464,
+        0.8464
+      ],
+      "damage_rule": "L1=1.00；L2–L6每级在基础伤害上+12%，L6=1.60×D1",
+      "cooldown_rule": "L3、L5各×0.92；L5/L6累计×0.8464",
+      "milestone_levels": [
+        2,
+        4,
+        6
+      ],
+      "l5_special_case": "W09 L5：每次弹射后弹速+15%，单次出招最多+60%；W10–W17 L5仅有通用冷却；其它基础武器里程碑见各自 weapons.json",
+      "derived_formulas": {
+        "base_damage_by_level": "D1 × damage_coefficient_by_level",
+        "cooldown_by_level": "base_cooldown_seconds × cooldown_coefficient_by_level"
+      },
+      "stored_in_weapons_json": "levels[].base_damage is already D1×coefficient; use it once, do not multiply by damage_coefficient again"
+    },
+    "evolved_weapon": {
+      "level": 1,
+      "damage_coefficient": 1,
+      "cooldown_coefficient": 1,
+      "ignores_weapon_level_coefficients": true,
+      "note": "WE 只吃玩家属性、易伤、英雄局部与专属牌局部倍率、敌方护甲"
+    },
+    "cooldown_formula": "单次冷却 = max(0.25 s, 基础冷却 × 武器等级冷却系数 × ATTR_COOLDOWN × 英雄局部冷却系数 × 专属牌局部冷却系数)",
+    "damage_formula_text": "该级基础伤害 × 武器等级伤害系数 × ATTR_MIGHT × 目标易伤系数 × 英雄局部伤害系数 × 专属牌局部伤害系数，再减目标护甲，最低1，最终向下取整",
+    "damage_formula_authoritative": "max(1, floor(D1 × damage_coefficient_by_level × ATTR_MIGHT × (1 + Σ易伤增量) × hero_local_damage_multiplier × exclusive_local_damage_multiplier − target_armor))",
+    "damage_formula_precision": "docs/02 §1.3: damage floor at settlement; §2.1: final formula then subtract armor, minimum 1. weapons.json levels[].base_damage already equals D1×coefficient; implementation must apply that stored base_damage without applying coefficient a second time, or use D1×coefficient once.",
+    "example_authoritative": "W01 L6: 12 × 1.60 = 19.2; ATTR_MIGHT 150% → 28.8; armor 5 → 23 damage; with vulnerable ×1.15 applied before armor",
+    "vulnerability_coefficient": {
+      "formula": "1 + Σ易伤增量",
+      "max_bonus": 0.4,
+      "sources": {
+        "STATUS_VULNERABLE": {
+          "bonus": 0.15,
+          "duration_s": 2,
+          "stacking": "no stack, refresh"
+        },
+        "W07_L6_aura": {
+          "bonus": 0.1,
+          "source_key": "W07_L6_AURA"
+        },
+        "WE07_aura": {
+          "bonus": 0.15,
+          "source_key": "WE07_AURA"
+        }
+      },
+      "note": "同一来源不重复叠加，不同来源相加，最高+40%"
+    },
+    "hero_local_coefficients": {
+      "C05": {
+        "scope": "W09_LINE",
+        "damage_multiplier": 1.15,
+        "also_apply": "×(1 + 0.10 × SI01等级)"
+      },
+      "C06": {
+        "scope": "GUN",
+        "cooldown_multiplier": 0.9,
+        "only_weapons": "W10–W17 与 WE10–WE17",
+        "does_not_change_other_timers": true
+      }
+    },
+    "exclusive_local_coefficients": {
+      "SI01": {
+        "scope": "W09_LINE",
+        "channel": "damage_multiplier",
+        "formula": "1 + 0.10 × SI01等级"
+      },
+      "SI02": {
+        "scope": "W09_LINE",
+        "channel": "area_multiplier",
+        "formula": "1 + 0.10 × SI02等级"
+      },
+      "SI03": {
+        "scope": "W09_LINE",
+        "channel": "projectile_speed_multiplier",
+        "formula": "1 + 0.10 × SI03等级"
+      },
+      "SI04": {
+        "scope": "W09_LINE",
+        "channel": "cooldown_multiplier",
+        "formula": "1 − 0.06 × SI04等级"
+      },
+      "note": "SI局部倍率与对应ATTR_*相乘（伤害再乘C05 1.15），不写入ATTR_*，不受全局属性上限限制；SI04不与P07/U08冷却缩减相加，最终冷却仍≥0.25s；进化后继续生效"
+    },
+    "multi_hit_rule": "同一枚投射物对同一目标只结算一次，除非重击间隔/回程规则；范围伤害每0.1s最多结算一次；W12/W14直线上全部；W14/WE14每光束每0.1s对同一目标最多1跳；W09同目标0.5s最多2枚",
+    "persistent_damage_rule": "持续伤害、爆炸、火地按各自每次伤害结算，同样吃威力与易伤，不吃暴击"
+  },
+  "passive_level_coefficients": {
+    "levels": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "max_level": 4,
+    "general_passives_ref": "config/passives.json",
+    "exclusive_si_ref": "config/passives.json",
+    "evolution_gate_level": 4
+  },
+  "slots": {
+    "weapon_slots": 5,
+    "passive_slots": 4,
+    "starting_weapon_occupies_weapon_slots": 1,
+    "starting_passive_occupies_passive_slots": 0,
+    "evolution_replaces_in_same_slot": true,
+    "evolution_extra_slots": 0,
+    "si_exclusive_occupies_normal_passive_slot": true,
+    "no_extra_exclusive_slots": true,
+    "full_weapon_slots_blocks_new_weapon": true,
+    "full_passive_slots_blocks_new_passive": true,
+    "new_weapon_can_still_upgrade_existing": true
+  },
+  "enemy_growth": {
+    "m_definition": "m = t / 60（连续小数，t 为进入关卡后的秒数；不再按分钟取整。普通敌人与普通/强化 EL01 使用；Boss 不使用分钟成长，无尽周期另见 endless）",
+    "formulas": {
+      "HP": "1 + 0.05m + 0.02m²",
+      "DMG": "1 + 0.035m",
+      "SPD": "min(1.25, 1 + 0.008m)"
+    },
+    "coefficients": {
+      "hp": {
+        "linear": 0.05,
+        "quadratic": 0.02
+      },
+      "dmg": {
+        "linear": 0.035
+      },
+      "spd": {
+        "linear": 0.008,
+        "cap": 1.25
+      }
+    },
+    "samples": [
+      {
+        "m": 0,
+        "hp": 1,
+        "dmg": 1,
+        "spd": 1
+      },
+      {
+        "m": 4,
+        "hp": 1.52,
+        "dmg": 1.14,
+        "spd": 1.032
+      },
+      {
+        "m": 10,
+        "hp": 3.5,
+        "dmg": 1.35,
+        "spd": 1.08
+      },
+      {
+        "m": 20,
+        "hp": 10,
+        "dmg": 1.7,
+        "spd": 1.16
+      }
+    ],
+    "curse_delta_definition": "诅咒增量 = ATTR_CURSE − 100%（百分数/100 − 1，范围 0..0.50；可由 U12 与训练卡提供）",
+    "normal_and_elite_final_formulas": {
+      "hp": "基础生命 × HP(m) × (1 + 诅咒增量) × 精英形态修正（强化 EL01 的额外 ×1.3）",
+      "dmg": "基础伤害 × DMG(m) × 精英形态修正（强化 EL01 的额外 ×1.2）",
+      "spd": "基础移速 × SPD(m) × (1 + 诅咒增量 / 2) × (1 − 减速比例)",
+      "xp": "基础经验 × (1 + 诅咒增量) × ATTR_XP_GAIN（受 XP_GAIN 训练与局外成长影响，按实际拾取管线结算）",
+      "gold": "floor(基础金币 × (1 + 诅咒增量) × ATTR_GREED × 其他局外/训练收益修正)",
+      "spawn_target_count": "每波实际目标 = min(180, round(分钟基础目标 × (1 + 诅咒增量)))；分钟基础目标为 stages.waves.quota_curve_base 或 docs 06 的 20 行目标值"
+    },
+    "elite_enhanced_form_4_00": {
+      "hp_multiplier": 1.3,
+      "damage_multiplier": 1.2,
+      "minute_growth_applies": true,
+      "note": "EL01 enhanced: normal minute growth then ×1.3 HP and ×1.2 damage; no extra speed multiplier."
+    },
+    "boss_exception": {
+      "minute_growth": false,
+      "enhanced": false,
+      "curse": {
+        "hp": "×(1+curseDelta)",
+        "xp": "×(1+curseDelta)",
+        "gold": "×(1+curseDelta)",
+        "speed": "×(1+curseDelta)",
+        "damage": "unchanged"
+      },
+      "note": "B01 uses base stats; no minute growth, no enhanced form."
+    },
+    "spawn_caps": {
+      "soft_cap_alive_enemies": 180,
+      "hard_cap_alive_enemies": 220,
+      "soft_cap_rule": "常规补怪目标上限 180；达到该目标后暂停常规补怪",
+      "hard_cap_rule": "达到220后任何来源都不再生成普通敌人（Boss与事件精英除外）；已有敌人不清除；诅咒不突破",
+      "event_exceptions": [
+        "Boss",
+        "事件精英"
+      ],
+      "note": "强化精英与阵形尖峰按 06 时间线出现；4:00 进化宝箱固定生成。"
+    },
+    "endless": {
+      "interval_s": 60,
+      "cycle_formula": "floor((max(0,t-1200))/60)",
+      "hp_multiplier": "min(80, 1.08^cycle)",
+      "damage_multiplier": "min(6, 1.04^cycle)",
+      "speed_multiplier": "min(1.5, 1 + 0.02*cycle)",
+      "base_target": "min(160, round(110 * 1.05^cycle))",
+      "actual_target": "min(180, round(base_target * (1+curseDelta)))",
+      "hard_alive_cap": 220,
+      "weights_minute_row": 19,
+      "enhanced_elite_every_s": 90,
+      "boss_every_s": 180
+    }
+  },
+  "draft": {
+    "weights": {
+      "new_item": 100,
+      "owned_upgrade": 120,
+      "training": 40
+    },
+    "cards_per_offer": 3,
+    "distinct_cards": true,
+    "weights_by_luck_or_curse_affected": false,
+    "candidate_rules": {
+      "hero_pool_source": "config/heroes.json weapon_pool/passive_pool/exclusive_cards freezes at run start",
+      "new_weapon": "属于当前英雄 weapon_pool；账号已解锁（共享武器）或为英雄绑定武器（W09、W11–W17直接对所属英雄可用，不读账号解锁表）；当前未持有；武器槽未满(<5)",
+      "new_passive": "属于当前英雄 passive_pool 且该普通被动已由账号解锁，或属于 exclusive_cards（SI01–SI04 从开局起可直接出现，不读账号解锁表）；未持有；被动槽未满(<4)；SI占普通4槽",
+      "owned_upgrade": "本局已持有且未满级的基础武器/被动，只要属于当前英雄池即可继续升级；英雄初始武器即使账号未解锁也视为已持有；已满级不再出现；进化形态 WE 不进入候选池",
+      "shared_weapon_account_unlock": "W01、W02、W10 默认拥有；W03–W08 由成就 A02/A03/A05/A06/A07/A08 解锁（或 AD02 提前解锁）；共享武器只有账号解锁后且在当前英雄池才进入新武器候选",
+      "hero_bound_weapons": "W09、W11–W17 不写账号解锁表；只属于对应英雄池，开局可使用升级其绑定武器；不因使用/雇用写入账号解锁表",
+      "slots_full": "武器槽满5后不再出现新武器；被动槽满4后不再出现新被动（SI计入）；已持有未满级仍可升级",
+      "no_hard_requirement_to_fill_5_weapons": true,
+      "training": "All 18 training catalog cards exist for every hero; weight 40 each; shared with hero weapon/passive pools, never injected into or replace hero pool config; do not occupy passive slots; exclude from chests; fallback unchanged.",
+      "training_caps": "Each attribute has independent stacks and cap from training.catalog; capped attributes removed from training candidates; dynamic pickup cap 240px (base160 +12/stack → 7 stacks available); cooldown training stops at 40% attribute reduction, final cooldown only 0.25s floor."
+    },
+    "fallback": {
+      "trigger": "候选不足3张",
+      "cards": [
+        {
+          "kind": "heal",
+          "item_id": "ITEM03",
+          "heal_hp": 25,
+          "text_rule": "恢复25点生命(不超过上限)"
+        },
+        {
+          "kind": "gold",
+          "gold": 30
+        }
+      ],
+      "is_in_pool": false,
+      "enters_future_candidates": false,
+      "can_be_banished": false,
+      "triggered_by_skip": false,
+      "counts_toward_three_choices": true
+    },
+    "reroll": {
+      "cost_resource": "RES_REROLL",
+      "cost": 1,
+      "rule": "排除当前三张后按同一权重重新抽3张；若候选不足用兜底牌补足；不改变牌池概率；不放逐当前牌"
+    },
+    "skip": {
+      "cost_resource": "RES_SKIP",
+      "cost": 1,
+      "rule": "不选牌；返还 floor(25% × XP_NEED(当前等级)) 经验；不触发兜底牌"
+    },
+    "banish": {
+      "cost_resource": "RES_BANISH",
+      "cost": 1,
+      "rule": "将所选牌对应的基础道具从本局后续候选池永久移除（包括其未来升级）；不放逐兜底牌；不返还资源"
+    },
+    "exclusive_route_limits": {
+      "C05": "被动池仅SI01–SI04；武器仅W09，不抽P/W10/W01–W08/W11–W17/WE",
+      "C06": "武器池W10–W17、被动池P01–P08；无专属牌；不抽W09/W01–W08/SI",
+      "C01_C04": "武器池W01–W08+W10；被动池P01–P08；无专属牌"
+    }
+  },
+  "upgrade_fallback": {
+    "when": "升级候选不足（宝箱随机升级或其它随机升级奖励）",
+    "rule": "1次升级奖励折算为约60金币",
+    "exact_gold_per_upgrade": 60
+  },
+  "chests": {
+    "CHEST01": {
+      "name_key": "chest.CHEST01.name",
+      "type": "normal_chest",
+      "pickup": "主动接触拾取，不自动吸附；拾取即暂停并结算",
+      "base_rewards": "1次随机升级",
+      "random_upgrade_rules": {
+        "pool": "当前可用升级池，规则与升级牌相同(02 §7.4)，但只给1张，不提供重选/跳过/放逐",
+        "weights": "new 100 / owned upgrade 120",
+        "applied": "规则层立即自动应用并在UI15宝箱结算页逐项展示；不进入UI14三选一队列，不消耗或提供重选/跳过/放逐",
+        "insufficient_candidates": "1次升级≈60金币转换"
+      },
+      "luck_extra": {
+        "thresholds": [
+          {
+            "min_luck": 1.25,
+            "max_luck_exclusive": 1.5,
+            "extra_upgrade_chance": 0.25,
+            "extra_upgrades": 1
+          },
+          {
+            "min_luck": 1.5,
+            "max_luck_exclusive": null,
+            "extra_upgrade_chance": 0.5,
+            "extra_upgrades": 1
+          }
+        ],
+        "rule": "仅对普通宝箱的随机升级生效；幸运≥125%有25%概率追加1次，≥150%提升到50%",
+        "luck_not_affect_guaranteed_drops": true
+      },
+      "sources": [
+        "精英EL01–EL03 2:00/6:00",
+        "4:00强化精英击败额外1个",
+        "MO01/宝箱等掉落"
+      ],
+      "resource_consumption": "不消耗或提供重选/跳过/放逐"
+    },
+    "CHEST02": {
+      "name_key": "chest.CHEST02.name",
+      "type": "evolution_chest",
+      "pickup": "主动接触拾取，不自动吸附；拾取即暂停并结算；4:00事件点无条件固定生成1个",
+      "base_rewards": "先结算所有满足进化条件的武器并使其同时进化；进化为对应WE单等级形态，不返还/重置被动，不占额外槽，清除旧投射物并立即准备好新形态",
+      "no_eligible_evolution_fallback": "没有可进化武器时给2次升级奖励或等值金币",
+      "luck_rule": "幸运只影响其中的随机奖励，不影响进化；是否对随机奖励采用与CHEST01相同的追加概率未单独列明（ambiguity noted）",
+      "resource_consumption": "不消耗玩家资源",
+      "insufficient_candidates": "1次升级≈60金币转换",
+      "sources": {
+        "fixed_event": "4:00事件点无条件固定生成，独立于击败强化精英/幸运/清怪速度/同屏上限",
+        "boss": "击败B01/B02/B03各额外1个进化宝箱，仍以击败Boss为条件",
+        "enhanced_elite": "击败4:00强化精英额外掉1个普通宝箱CHEST01，不是进化宝箱"
+      }
+    },
+    "settlement_result_shape": {
+      "required_fields": [
+        "chestKind",
+        "evolutions",
+        "upgrades",
+        "goldConversions",
+        "applied"
+      ],
+      "rule": "applied是已应用奖励快照，UI只展示、不重复应用或重抽；同一结果重放幂等"
+    },
+    "gold_and_currency": {
+      "gold_formula": "floor(基础金币 × 关卡金币修正 × ATTR_GREED × (1 + 诅咒增量))；Boss金币表值已列，不乘幸运，仍乘金币加成/关卡/诅咒",
+      "conditional_drop_rate": "基础概率 × ATTR_LUCK；单类上限50%；必定掉落不受幸运影响",
+      "pity_heal": "生命<30%时每60s在玩家80px内掉1个ITEM03；最多1个待拾取，重复触发刷新位置"
+    },
+    "progression_links": {
+      "4_00_evolution_chest": "docs/06 事件点；docs/02 §3.1/§4.2/§5.3；无条件固定生成必须主动拾取"
+    }
+  },
+  "ads": {
+    "design_scope": "Optional platform rewarded video only; AD01–AD04 are product IDs not attributes/resources/content objects; active user trigger with confirmation; no ads in upgrade/chest/settlement; no Banner/interstitial/splash/forced/auto-play; core content and all 36 achievements completable offline without ads",
+    "AD01": {
+      "name_key": "ad.AD01.name",
+      "scene": "failure_before_revive",
+      "reward": {
+        "restore_hp_ratio_of_max": 0.5,
+        "clear_enemy_projectiles_radius_px": 250,
+        "invulnerability_s": 1.5,
+        "reset_timer": false,
+        "reset_waves": false,
+        "reset_boss": false
+      },
+      "conditions": {
+        "hp_zero": true,
+        "attr_revival_equals": 0,
+        "ad01_not_yet_succeeded_this_run": true,
+        "requires_player_active_click_on_death_overlay": true
+      },
+      "limits": {
+        "max_success_per_run": 1,
+        "consumes_attr_revival": false,
+        "increases_attr_revival": false,
+        "counts_as_revival_use": true
+      },
+      "sources_of_offer": "docs/13 UI17 death overlay",
+      "idempotency": "unique attemptId; only after platform confirms full watch and persistence; retry only same attempt save; no replay",
+      "achievement_rules": {
+        "counts_for_A12": true,
+        "disqualifies_A14_A15_A16_no_revive": true
+      },
+      "ordering_rule": "free ATTR_REVIVAL consumed first; only if none available and AD01 unused offer AD01; lethal and reach D same logical frame: settle free/AD01 opportunity first, pause logic while waiting confirmation; AD01 success then immediate clear at D; abandoned/failed = failure"
+    },
+    "AD02": {
+      "name_key": "ad.AD02.name",
+      "scene": "early_unlock_shared_base_weapon",
+      "reward": {
+        "account_unlock_weapon": true,
+        "enters_candidate_pool_for": "C01–C04 (and any hero whose weapon_pool contains it)"
+      },
+      "targets": {
+        "allowed_weapon_ids": [
+          "W03",
+          "W04",
+          "W05",
+          "W06",
+          "W07",
+          "W08"
+        ],
+        "excluded_weapon_ids": [
+          "W01",
+          "W02",
+          "W10",
+          "W09",
+          "W11",
+          "W12",
+          "W13",
+          "W14",
+          "W15",
+          "W16",
+          "W17",
+          "WE01–WE17",
+          "SI01–SI04",
+          "P01–P08"
+        ],
+        "condition": "weapon is one of W03–W08 and account not yet unlocked by achievement nor AD02"
+      },
+      "limits": {
+        "max_success_per_account_per_weapon": 1
+      },
+      "does_not_grant_passive": true,
+      "does_not_change_hero_pools_or_ownership": true,
+      "achievement_rules": {
+        "does_not_complete_achievement": true,
+        "later_achievement_still_completes_and_grants_remaining_rewards": true,
+        "already_granted_weapon_not_duplicated": true
+      },
+      "entry_hidden_once_unlocked": true
+    },
+    "AD03": {
+      "name_key": "ad.AD03.name",
+      "scene": "early_obtain_hero",
+      "reward": {
+        "owned": true,
+        "eligible": true,
+        "waives_hire_cost": true
+      },
+      "targets": {
+        "allowed_hero_ids": [
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06"
+        ],
+        "excluded_hero_ids": [
+          "C01"
+        ],
+        "condition": "hero neither owned nor normal hire qualification already obtained"
+      },
+      "limits": {
+        "max_success_per_account_per_hero": 1
+      },
+      "does_not_change_other_heroes": true,
+      "trait_and_pool_effect": "按config/heroes.json与progression heroes生效",
+      "achievement_rules": {
+        "does_not_complete_achievement": true,
+        "later_achievement_still_completes_and_grants_remaining_rewards": true,
+        "does_not_grant_duplicate_qualification_or_refund_fee": true
+      },
+      "entry_hidden_if_normal_qualification_obtained_but_not_hired": true
+    },
+    "AD04": {
+      "name_key": "ad.AD04.name",
+      "scene": "immediate_gold",
+      "reward": {
+        "gold": 100
+      },
+      "limits": {
+        "max_success_per_device_local_calendar_day": 5,
+        "reset_local_time": "00:00",
+        "only_successful_reward_counts": true,
+        "platform_daily_limit_also_applies_stricter_limit_wins": true
+      },
+      "gold_rules": {
+        "immediate_wallet": true,
+        "spendable_immediately": true,
+        "affected_by_greed_curse_luck_stage": false,
+        "enters_run_earnedGold": false,
+        "counts_in_totalGoldEarned": false,
+        "counts_for_A33": false,
+        "not_from_enemies_mo01_chests": true,
+        "changes_prices": false
+      },
+      "anti_cheat_boundary": "首版无服务端；本地设备日期是每日计数唯一依据，修改系统时钟可能绕过本地日限；不宣称防刷"
+    },
+    "common_rules": {
+      "reward_gate": "Only platform explicit confirmation of complete view + successful persistent save awards; cancel/incomplete/load failure/no-fill/platform limit/ad unavailable/closed -> no award, no deduction, no count",
+      "save_failure": "show save failure; do not award or consume count; retry saving same attempt only; no automatic ad replay; if cannot save reward void",
+      "idempotency": "unique attemptId per claim; same attemptId awards at most once; repeated callback/reenter/restart replay never re-awards",
+      "attempt_bookkeeping": "AD02/AD03 once-per-account eligibility consumed only after successful save; AD04 daily success count increments only on successful saved award",
+      "ad_unit_id_policy": "adUnitId injected by release environment; not stored in repo; no real/test ad IDs in config",
+      "no_direct_achievement_grant": true,
+      "offline_path_unaffected": true
+    },
+    "achievement_coupling": {
+      "AD01": "A12 counts; A14–A16 exclude",
+      "AD04": "excluded from A33/totalGoldEarned/run earnedGold",
+      "AD02_AD03": "do not mark achievements; later normal achievements still complete and pay remaining rewards",
+      "no_ad_required_for_any_achievement": true
+    }
+  },
+  "status_effects": {
+    "STATUS_SLOW": {
+      "effect": "移速乘以 (1 − 减速比例)",
+      "stacking": "只取最高值，刷新持续时间",
+      "elite_multiplier": 0.5,
+      "boss_immune": false,
+      "boss_slow_cap_ratio": 0.2,
+      "sources": [
+        "WE05 zone slow 0.20",
+        "W07 aura slow 0.20→L4 0.30",
+        "WE07 aura slow 0.35"
+      ]
+    },
+    "STATUS_STUN": {
+      "effect": "无法移动与攻击，计时结束恢复",
+      "stacking": "不叠加，刷新最长持续时间",
+      "elite_duration_multiplier": 0.5,
+      "boss_immune": true,
+      "sources": [
+        "WE03 on-hit 0.25s same enemy at most once per 1.0s",
+        "W15 L6 pull-end 0.50s"
+      ]
+    },
+    "STATUS_VULNERABLE": {
+      "effect": "受到的伤害 ×1.15，持续2秒",
+      "stacking": "不叠加，刷新持续时间",
+      "boss_can_be_affected": true,
+      "sources": [
+        "WE04 hit"
+      ]
+    },
+    "STATUS_KNOCKBACK": {
+      "effect": "沿伤害来源/弹丸方向位移，受击退抗性削减",
+      "stacking": "按效果规则",
+      "elite_distance_multiplier": 0.5,
+      "boss_immune": true,
+      "sources": [
+        "W11/WE11命中（40/60px）",
+        "MO02爆炸击退",
+        "其它武器不附带"
+      ]
+    },
+    "pull_note": "W15/WE15 牵引不是状态，不进入状态栏；命中先伤害再直线拉近；普通全量、精英×0.5、Boss不位移但仍受伤；路径遇不可通行地形停在障碍边缘；详见weapons.json"
+  },
+  "curse": {
+    "source": "唯一来源为U12（每级可单独关闭；关闭后诅咒回到100%，不影响成就进度或掉落）",
+    "definition": "诅咒增量 = ATTR_CURSE − 100%（0–50%）；每超过100%的10%为一档，最高5档",
+    "per_tier_effects": {
+      "enemy_hp_plus": 0.1,
+      "enemy_spawn_quantity_plus": 0.1,
+      "enemy_move_speed_plus": 0.05,
+      "player_xp_plus": 0.1,
+      "player_gold_plus": 0.1
+    },
+    "effective_multipliers": {
+      "enemy_hp": "(1 + 诅咒增量)",
+      "enemy_spawn": "(1 + 诅咒增量)",
+      "enemy_move_speed": "(1 + 诅咒增量 / 2)",
+      "player_xp": "(1 + 诅咒增量)",
+      "player_gold": "(1 + 诅咒增量)"
+    },
+    "tiers": [
+      {
+        "tiers_active": 0,
+        "curse_percent": 100,
+        "delta": 0,
+        "enemy_hp_multiplier": 1,
+        "enemy_spawn_multiplier": 1,
+        "enemy_move_speed_multiplier": 1,
+        "player_xp_multiplier": 1,
+        "player_gold_multiplier": 1
+      },
+      {
+        "tiers_active": 1,
+        "curse_percent": 110,
+        "delta": 0.1,
+        "enemy_hp_multiplier": 1.1,
+        "enemy_spawn_multiplier": 1.1,
+        "enemy_move_speed_multiplier": 1.05,
+        "player_xp_multiplier": 1.1,
+        "player_gold_multiplier": 1.1
+      },
+      {
+        "tiers_active": 2,
+        "curse_percent": 120,
+        "delta": 0.2,
+        "enemy_hp_multiplier": 1.2,
+        "enemy_spawn_multiplier": 1.2,
+        "enemy_move_speed_multiplier": 1.1,
+        "player_xp_multiplier": 1.2,
+        "player_gold_multiplier": 1.2
+      },
+      {
+        "tiers_active": 3,
+        "curse_percent": 130,
+        "delta": 0.3,
+        "enemy_hp_multiplier": 1.3,
+        "enemy_spawn_multiplier": 1.3,
+        "enemy_move_speed_multiplier": 1.15,
+        "player_xp_multiplier": 1.3,
+        "player_gold_multiplier": 1.3
+      },
+      {
+        "tiers_active": 4,
+        "curse_percent": 140,
+        "delta": 0.4,
+        "enemy_hp_multiplier": 1.4,
+        "enemy_spawn_multiplier": 1.4,
+        "enemy_move_speed_multiplier": 1.2,
+        "player_xp_multiplier": 1.4,
+        "player_gold_multiplier": 1.4
+      },
+      {
+        "tiers_active": 5,
+        "curse_percent": 150,
+        "delta": 0.5,
+        "enemy_hp_multiplier": 1.5,
+        "enemy_spawn_multiplier": 1.5,
+        "enemy_move_speed_multiplier": 1.25,
+        "player_xp_multiplier": 1.5,
+        "player_gold_multiplier": 1.5
+      }
+    ],
+    "not_affected_by_curse": [
+      "敌方伤害",
+      "敌人护甲",
+      "掉落率（幸运）",
+      "升级牌权重",
+      "Boss伤害"
+    ],
+    "no_forced_curse": true
+  },
+  "default_account_unlocks": {
+    "source_ref": "docs/08 §2.1/§2.2, docs/11",
+    "default_stages": [
+      "S01"
+    ],
+    "default_heroes": [
+      "C01"
+    ],
+    "default_shared_weapons": [
+      "W01",
+      "W02",
+      "W10"
+    ],
+    "default_passives": [
+      "P01",
+      "P02"
+    ],
+    "hero_bound_weapons_not_in_account_unlock": [
+      "W09",
+      "W11",
+      "W12",
+      "W13",
+      "W14",
+      "W15",
+      "W16",
+      "W17"
+    ],
+    "exclusive_cards_not_in_account_unlock": [
+      "SI01",
+      "SI02",
+      "SI03",
+      "SI04"
+    ],
+    "hero_initial_weapon_borrow": "C02/C03/C04 initial W03/W05/W06 even if account not unlocked; does not alter account unlock or other pools",
+    "new_weapon_unlock_default_list_note": "W10 default owned shared and C06 starting weapon; C06 W11–W17 available from draft start via hero binding",
+    "note": "actual hero ownership, pools, skins, costs and qualifications are authoritative in config/heroes.json; achievement unlock rewards are authoritative in config/achievements.json"
+  },
+  "achievement_system_coupling": {
+    "authority": "config/achievements.json (docs/08) is sole reward/unlock authority; this section only lists progression-side effects",
+    "resource_caps_bonus": {
+      "A09": {
+        "RES_REROLL": 1,
+        "RES_SKIP": 1,
+        "RES_BANISH": 1
+      },
+      "A24": {
+        "RES_REROLL": 1,
+        "RES_SKIP": 1,
+        "RES_BANISH": 1
+      }
+    },
+    "unlock_timing": "成就内容类解锁（关卡/武器/被动/英雄雇用资格）与A09/A24资源上限+1从下一局开始生效；称号可立即装备；已解锁成就永久保存",
+    "default_content_unlocks_ref": "achievements.json rewards per achievement",
+    "no_achievement_direct_attribute_or_gold_reward": true,
+    "a36_requires_hidden_a30": true
+  },
+  "caps": {
+    "gameplay": [
+      {
+        "id": "CAP_ENEMY_SOFT",
+        "value": 180,
+        "unit": "alive_enemies",
+        "rule": "达到后暂停常规补怪"
+      },
+      {
+        "id": "CAP_ENEMY_HARD",
+        "value": 220,
+        "unit": "alive_enemies",
+        "rule": "任何来源不再生成普通敌人；Boss与事件精英除外"
+      },
+      {
+        "id": "CAP_WEAPON_SLOTS",
+        "value": 5
+      },
+      {
+        "id": "CAP_PASSIVE_SLOTS",
+        "value": 4
+      },
+      {
+        "id": "CAP_BASE_WEAPON_LEVEL",
+        "value": 6
+      },
+      {
+        "id": "CAP_PASSIVE_LEVEL",
+        "value": 4
+      },
+      {
+        "id": "CAP_EVOLVED_WEAPON_LEVEL",
+        "value": 1
+      },
+      {
+        "id": "CAP_RESOURCE_PER_RUN",
+        "value": 2,
+        "applies_to": [
+          "RES_REROLL",
+          "RES_SKIP",
+          "RES_BANISH"
+        ]
+      },
+      {
+        "id": "CAP_REVIVAL_ATTR",
+        "value": 1
+      },
+      {
+        "id": "CAP_AD01_PER_RUN",
+        "value": 1
+      },
+      {
+        "id": "CAP_AD04_PER_LOCAL_DAY",
+        "value": 5
+      },
+      {
+        "id": "CAP_TURRETS",
+        "value": 4,
+        "scope": "W16/WE16 含数量追加; 达到上限刷新最早一座剩余持续时间，不新增"
+      },
+      {
+        "id": "CAP_BEAMS",
+        "value": 4,
+        "scope": "W14 同时最多存在4条光束（含副光束）；数量属性只补足至上限"
+      },
+      {
+        "id": "CAP_WEAPON_COOLDOWN_MIN",
+        "value": 0.25,
+        "unit": "seconds",
+        "scope": "所有武器含英雄/专属局部冷却与属性后单次冷却下限"
+      },
+      {
+        "id": "CAP_ATTR_COOLDOWN_MIN_EFFECTIVE",
+        "value": 0.4,
+        "unit": "fraction_multiplier",
+        "scope": "ATTR_COOLDOWN minimum 40% (attribute-only; separate from final weapon cooldown floor 0.25s)"
+      },
+      {
+        "id": "CAP_DAMAGE_MIN",
+        "value": 1,
+        "unit": "damage",
+        "scope": "对敌最终伤害与玩家受击最低1"
+      },
+      {
+        "id": "CAP_VULNERABLE_BONUS",
+        "value": 1.4,
+        "unit": "max_coefficient",
+        "scope": "易伤系数 = 1 + Σ增量 最高 +40%"
+      },
+      {
+        "id": "CAP_CONDITIONAL_DROP_RATE",
+        "value": 0.5,
+        "unit": "probability_per_category",
+        "scope": "条件掉落率 = 基础概率 × ATTR_LUCK，单类上限50%"
+      },
+      {
+        "id": "CAP_BOSS_SLOW",
+        "value": 0.2,
+        "unit": "max_slow_ratio",
+        "scope": "Boss减速上限20%"
+      },
+      {
+        "id": "CAP_ATTRIBUTE_LIMITS",
+        "scope": "ATTR_ARMOR≤20, ATTR_MOVE_SPEED 60%–160%, ATTR_MIGHT≤300%, ATTR_AREA≤250%, ATTR_PROJECTILE_SPEED≤220%, ATTR_DURATION≤250%, ATTR_AMOUNT≤+4, ATTR_COOLDOWN≥40%, ATTR_LUCK≤200%, ATTR_CURSE≤150%, ATTR_PICKUP_RADIUS≤240, ATTR_REVIVAL≤1, ATTR_ATTACK_RANGE 100%–250%, ATTR_ATTACK_SPEED 100%–220%"
+      },
+      {
+        "id": "CAP_NO_UNLISTED_SYSTEMS",
+        "value": null,
+        "scope": "No crit/dodge/hit/heal-steal/shield/elemental resistance or dash; attack speed and player attack range now registered ATTR_ATTACK_SPEED / ATTR_ATTACK_RANGE and only raised by training."
+      }
+    ],
+    "performance_and_implementation_budgets_02_s8": {
+      "logic": {
+        "resolution": [
+          720,
+          1280
+        ],
+        "portrait": true,
+        "fixed_step_s": 0.016666666666666666,
+        "target_fps": 60,
+        "min_low_end_fps": 30,
+        "spatial_bucket_px": 128
+      },
+      "culling_rect": {
+        "viewport_multiplier": 1.25,
+        "reference_px": [
+          900,
+          1600
+        ],
+        "rule": "常规补怪在视口外该矩形内合法点；超出矩形普通敌人可回收；事件精英与Boss不回收"
+      },
+      "counts": {
+        "player_projectiles_suggested_max": 300,
+        "enemy_projectiles_suggested_max": 120,
+        "ground_pickups_suggested_max": 300,
+        "active_persistent_zones_max": 40,
+        "damage_numbers_max": 60,
+        "active_pixelfx_max": 8,
+        "visual_hold_pixelfx_max": 4,
+        "large_pixelfx_instance_max": 2
+      },
+      "rule_notes": {
+        "player_projectile_cap_covers": "W09–W17投射物、弹射、子弹、弹丸、导弹、炮弹与爆炸标记",
+        "beams_and_turrets_not_projectiles_but_capped": true,
+        "persistent_zone_cap_covers": "持续区、光环、火地、延迟爆炸标记；同来源刷新不新增",
+        "damage_number_merge": "1秒内对同一目标重复小伤害合并显示；默认开启，低端机默认关闭，玩家可设置覆盖",
+        "drop_priority": "达软上限先合并拾取物再回收最远投射物；超时只回收玩家投射物优先最远且最早生成；不回收炮台、正在结算的爆炸或已锁定光束"
+      },
+      "audio_budgets_02_s8": {
+        "global_audio_contexts": 1,
+        "active_sources_max": 24,
+        "per_category_max": 4,
+        "categories": [
+          "预警/危险区（保留位）",
+          "敌方弹道",
+          "敌方受击/死亡与持续声",
+          "我方攻击与命中",
+          "拾取/玩家受击与复活/界面与成长反馈",
+          "音乐与环境床"
+        ],
+        "same_event_key_max": 3,
+        "same_source_loops_max": 3,
+        "steady_avg_ms_per_frame": 2,
+        "p95_ms_per_frame": 3,
+        "single_frame_peak_ms": 4,
+        "pcm_runtime_cache_max_mb": 16,
+        "temp_render_buffer_max_mb": 2,
+        "status": "待真机验证目标，不是实测"
+      },
+      "graphics_budgets_02_s8": {
+        "steady_avg_ms_per_frame": 3,
+        "p95_ms_per_frame": 5,
+        "single_frame_peak_ms": 8,
+        "atlas_decoded_rgba_max_mb": 8,
+        "offscreen_canvas_cache_max_mb": 12,
+        "single_cache_entry_max_mb": 4,
+        "small_cache_raster_cap": 2,
+        "pixelfx_dedicated_runtime_max_mib": 4,
+        "pixelfx_scratch_max_mib": 1,
+        "pixelfx_subtiming_ms_per_frame": {
+          "avg": 1.5,
+          "p95": 2.5,
+          "peak": 4
+        },
+        "status": "待真机验证目标，不是实测"
+      },
+      "note": "以上为 docs/02 §8 预算/目标，不表示已实测达标"
+    }
+  },
+  "timing_and_other_constants": {
+    "logic_step_s": 0.016666666666666666,
+    "time_precision": "0.01s",
+    "speed_precision": "0.1 px/s",
+    "contact_invulnerability_s": 0.5,
+    "revive_invulnerability_s": 1.5,
+    "revive_clear_enemy_projectile_radius_px": 250,
+    "revive_hp_ratio": 0.5,
+    "weapon_min_cooldown_s": 0.25,
+    "seeking_failure_retry_s": 0.2,
+    "ad01_max_per_run": 1,
+    "item05_cooldown_s": 90,
+    "pity_heal_interval_s": 60,
+    "drop_roll": "条件掉落率 = 基础概率 × ATTR_LUCK，上限50%"
+  },
+  "training": {
+    "version": 1,
+    "kind": "training",
+    "weight": 40,
+    "shared_all_heroes": true,
+    "occupies_optional_slot": false,
+    "distinct_cards": true,
+    "fallback_unchanged": true,
+    "cooldown_rule": "ATTR_COOLDOWN is attribute-only capped at 40%; weapon final cooldown = max(0.25, base*weaponLevel/local * cooldownPct/100 * 100/attackSpeedPct); no extra 0.4s final floor.",
+    "catalog": [
+      {
+        "id": "ATTR_MAX_HP",
+        "attribute": "ATTR_MAX_HP",
+        "perStack": 20,
+        "unit": "flat",
+        "maxStacks": 120
+      },
+      {
+        "id": "ATTR_RECOVERY",
+        "attribute": "ATTR_RECOVERY",
+        "perStack": 0.15,
+        "unit": "hpPerSec",
+        "maxStacks": 100
+      },
+      {
+        "id": "ATTR_ARMOR",
+        "attribute": "ATTR_ARMOR",
+        "perStack": 1,
+        "unit": "flat",
+        "maxStacks": 20
+      },
+      {
+        "id": "ATTR_MOVE_SPEED",
+        "attribute": "ATTR_MOVE_SPEED",
+        "perStack": 2,
+        "unit": "percent",
+        "maxStacks": 30
+      },
+      {
+        "id": "ATTR_MIGHT",
+        "attribute": "ATTR_MIGHT",
+        "perStack": 4,
+        "unit": "percent",
+        "maxStacks": 50
+      },
+      {
+        "id": "ATTR_AREA",
+        "attribute": "ATTR_AREA",
+        "perStack": 3,
+        "unit": "percent",
+        "maxStacks": 50
+      },
+      {
+        "id": "ATTR_PROJECTILE_SPEED",
+        "attribute": "ATTR_PROJECTILE_SPEED",
+        "perStack": 3,
+        "unit": "percent",
+        "maxStacks": 40
+      },
+      {
+        "id": "ATTR_DURATION",
+        "attribute": "ATTR_DURATION",
+        "perStack": 3,
+        "unit": "percent",
+        "maxStacks": 50
+      },
+      {
+        "id": "ATTR_AMOUNT",
+        "attribute": "ATTR_AMOUNT",
+        "perStack": 1,
+        "unit": "flat",
+        "maxStacks": 4
+      },
+      {
+        "id": "ATTR_COOLDOWN",
+        "attribute": "ATTR_COOLDOWN",
+        "perStack": 3,
+        "unit": "pctPoint",
+        "maxStacks": 20
+      },
+      {
+        "id": "ATTR_LUCK",
+        "attribute": "ATTR_LUCK",
+        "perStack": 4,
+        "unit": "percent",
+        "maxStacks": 25
+      },
+      {
+        "id": "ATTR_XP_GAIN",
+        "attribute": "ATTR_XP_GAIN",
+        "perStack": 5,
+        "unit": "percent",
+        "maxStacks": 80
+      },
+      {
+        "id": "ATTR_GREED",
+        "attribute": "ATTR_GREED",
+        "perStack": 5,
+        "unit": "percent",
+        "maxStacks": 80
+      },
+      {
+        "id": "ATTR_CURSE",
+        "attribute": "ATTR_CURSE",
+        "perStack": 5,
+        "unit": "percent",
+        "maxStacks": 10
+      },
+      {
+        "id": "ATTR_PICKUP_RADIUS",
+        "attribute": "ATTR_PICKUP_RADIUS",
+        "perStack": 12,
+        "unit": "px",
+        "maxStacks": 15
+      },
+      {
+        "id": "ATTR_REVIVAL",
+        "attribute": "ATTR_REVIVAL",
+        "perStack": 1,
+        "unit": "flat",
+        "maxStacks": 1
+      },
+      {
+        "id": "ATTR_ATTACK_RANGE",
+        "attribute": "ATTR_ATTACK_RANGE",
+        "perStack": 4,
+        "unit": "percent",
+        "maxStacks": 38
+      },
+      {
+        "id": "ATTR_ATTACK_SPEED",
+        "attribute": "ATTR_ATTACK_SPEED",
+        "perStack": 3,
+        "unit": "percent",
+        "maxStacks": 40
+      }
+    ]
+  }
+}

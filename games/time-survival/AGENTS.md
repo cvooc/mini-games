@@ -1,7 +1,13 @@
 # AGENTS.md — 竖屏动作生存游戏
 
 > 适用范围：`games/time-survival/` 及其全部子目录。
-> 最后更新：2026-12-23　|　对应项目基线：v0.13.0　|　当前阶段：首版设计基线，已导出 15 类设计期像素素材库，尚无实现代码
+> 最后更新：2026-12-24　|　对应项目基线：v0.18.0　|　当前阶段：17 个真实独立功能场景、动态响应式布局、原生图集皮肤与层级/摇杆/反馈修复已落盘，最终 Web 构建、自动门禁及最终 Desktop 真实浏览器业务/响应式/定向 E2E 通过；自然 20 分钟整局与 A18 自然可达无新读数；未上架
+
+> **当前实施状态（v0.18.0，DEC-34、CR-029，优先于下文历史阶段说明）**：按 DEC-28，`cocos/time-survival/` 是 Cocos Creator 3.8.8 宿主 + 严格 TypeScript，表现与交互主干是 Cocos 原生节点、组件与资源引用，纯 TS 规则核心仍独立。`assets/scenes/` 下 17 个真实独立 `.scene`（Boot/Home/Stage/Hero/Loading/Battle/Upgrade/Chest/Pause/Settlement 与 Growth/Settings/Profile/HowTo/Codex/Achievements/EarlyUnlock）各有 `.meta`，BootScene 是当前启动场景（UUID `64042a17-db86-4ce0-a506-1808021f24b6`）；页面切换由 `NativeApp.requestScene` 的 `director.loadScene` 完成。`GameHost.ts` 只做每场景容器/生命周期接线，将 BattleLayer/UILayer/ModalLayer 交给模块级 `sharedNativeApp`（实际类型 `NativeApp`，源码没有 `NativeSession` 类）；onDestroy 只 detach 不 dispose。旧 `Main.scene` 与 `app/CanvasApp.ts`、`app/pages*.ts`、`app/modals.ts`、`app/battleGraphics.ts` 等只作 legacy 对照，不要再用旧单 Canvas 路径验收 v0.18.0。动态视口按真实 CSS 宽高计算、重排并夹取安全区；`NativeSkin` 使用运行时 128×496、242 帧真实像素图集并设 UI_2D 层；`NativeWorld.enforceZOrder` 将地面/贴花/景观压在 actor/fx 下；`native-control.joystickDirection` 上滑为 `{x:0,y:-1}`。上述源码/自动测试与最终 Desktop 真实浏览器 E2E（业务 6/6、响应式 7/7、定向错误/广告失败面 2 条）均已通过；完整执行架构只认 13 §0A 与 18 §0A，实测数字与未完成边界只认 10 §8。
+
+> **已实测与未完成边界（2026-12-24，本轮玩家可见反馈与错误面修复后的新冻结源码/最终构建）**：严格 `pnpm run typecheck` 退出 0；MCP refresh 后 `run_script_diagnostics` 退出 0、`diagnostics: []`；干净 `pnpm test` 77 个测试文件 / 916 条全过，Duration 15.85 s；干净 `pnpm run test:coverage` 77/916 全过，Duration 30.08 s，V8 总覆盖（只统计 `core/platform/audio/graphics`，不含 `app/ui/vendor`）行 90.64%（9,021/9,952）、语句 86.30%（11,951/13,848）、函数 92.07%（1,266/1,375）、分支 78.28%（7,560/9,657）。日志 `tooling/reports/lead-v018-final-{typecheck,test,coverage}.txt`；新增 `native-feedback.ts.meta` 已由 MCP `refresh_assets` 生成。最终 Web 构建：Desktop task `1798073244027` 成功（08:48:15），54 文件 / 8,377,331 B，ZIP 2,252,901 B、SHA-256 `e4f727bc60d1684bf6af2e0aacb12ed4e5bfe32df8101df0d9fffaeed00b9278`、packagedAt `2026-12-24T00:51:20.432Z`；Mobile task `1798073312117` 成功（08:49:23），53 文件 / 8,377,401 B，ZIP 2,252,633 B、SHA-256 `b82e040aff9115dc60558ecbe8d670c4e321ec7b549baf2f14c9ef8cb15b5d87`、packagedAt `2026-12-24T00:51:21.244Z`；两通道 `assets/main/index.js` 1,565,749 B、SHA-256 `ed3b419855d902a8109553cecff4642e9b1ec0d0a4e757d785683ba72def13de`，独立 Python zipfile 已核 CRC/条目哈希/文件集合/manifest 一致。**最终 Desktop 构建真实浏览器 E2E 已通过**：4173 服务该构建，业务 `time-survival.spec.ts` 6 passed（1.0m，退出 0，`tooling/reports/qa-audit-business-final-20261224.txt`）；响应式 `playthrough-responsive.spec.ts:59:1` 七视口聚合用例 1 passed（1.2m，退出 0，7/7 `pass=true`、每场景 5 张截图，`tooling/reports/qa-audit-responsive-final-20261224.txt`）；定向错误/广告失败面 2 passed（17.3s，退出 0，`tooling/reports/qa-audit-display-final-aux-20261224.txt`）。证据根 `tooling/reports/qa-audit-e2e-display-fix-20261224-final/` 有 15 个运行目录（6 业务 + 2 辅助 + 7 响应式）、74 张真实 PNG；最终 Playwright 失败 0、两进程退出 0，三份最终日志无真实命中的 failed/error/pageerror/console.error。旧候选同定向断言 2 failed exit 1 保留为失败—修复证据。v0.17.0 04:26 构建与 v0.18.0 修复前 08:25/08:28/08:36/08:37 候选（含旧 71/849、76/905、旧覆盖数字、旧 E2E 通过数）只属历史，不得充新。自然 20 分钟整局：v0.17.0 正式两次早死未通关，v0.18.0 无新读数；A18 自然可达仍是 H-14 待验（静态路径已核，调试注入不算）。只交付开发 Web；无微信/抖音小游戏构建、真实平台 SDK、真机性能、正式美术或全英雄平衡验收。
+
+> **不能冒充完成的验收**：最终 Desktop 真实浏览器业务 6/6、响应式 7/7 与定向错误/广告失败面 2 条已通过；自动门禁/E2E 通过不是自然通关证据。自然 20 分钟整局与 A18 自然解锁无 v0.18.0 新读数，H-14 仍待验。独立页面/弹窗 Prefab 尚未全部落盘，`assets/prefabs/shells/PageShell.prefab`、`ModalShell.prefab` 仅未挂载骨架壳，动态列表无条目 Prefab；17 个真实 `.scene` 不等于 Prefab 落盘，相关 §7 验收保持 `[ ]`。QA `tooling/reports/qa-audit-core-sim-v018.txt` 的 core/sim 四项 High 偏离未修：F1 W10/WE10 投射物生命实测 0.80/0.95 应 0.55/0.70 且 ATTR_AREA 未生效；F2 W13/WE13 每跳爆炸半径恒 80 应 ×0.8（L6/WE13 ×0.85）、弹跳搜索误用 speed 360 应 220；F3 W17/WE17 索敌硬编码 2400 应 480/520、W17 首弹 delay 0.35 应 0.40（WE17 .35 对）；F4 W12 L6 副射线 416 应 180、W12 ATTR_AREA 使 len 520→676（应仍 520）且宽 24→31.2 却 24，W14 len 360→468 对但宽 18→23.4 却 18。未修项不得写成已修。局内 resize 只热更 Cocos 视口/布局，已创建 sim 的 viewport 仍只在开局 prepareSim 时注入，宝箱引导坐标可能仍旧宽高；极端宽高比触发视口夹取时 SHOW_ALL 可能留边，不称任意比例无留边。开发皮肤真实图集不等于正式美术；现行命中后端仍为 `cc.Graphics` 像素块 recipes + 池化 `cc.Label`（`pixelfxBackend: 'recipes'`），不是上游 renderer/PixelBridge 出图。下文历史章节中的“单 Canvas2D”“尚无实现/转换器”“10 分钟”“旧目标等级/Boss 时刻”“固定 720 竖屏舞台”等由 v0.17.0/v0.18.0 权威文档、README 与 10 §8 覆盖；其解耦、唯一真源与离线/平台边界仍是硬规范。
 
 本文件是本游戏的长期协作入口，适用于在此目录工作的开发者与 AI 代理。**开始工作前先读本文件**，再按任务读对应权威文档。它记录文档架构、设计铁律、版本纪律、校验命令与实现规范，不替代任何权威设计文档。
 
@@ -104,7 +110,7 @@
 | `assets/pixel-atlas/catalog.json` | 15 类设计期像素素材库的分类清单：schema_version 1、scope design-source-only、tile_size 16、scale 1，登记各类 id/name 与 query_path、sheet_path、index_path | 是（分类清单） |
 | `assets/pixel-atlas/categories/<id>/` | 15 类设计期源，每类有 `query.json`（该类 query_id、词库内英文 query、中文用途、limit、previous_selected 记录该类导出的唯一 row_id）与独立导出的 `spritesheet.png`、`spritesheet.json`（合计 277 个 16×16 图块）；只供后续按所需 query_id 裁剪/转换为精简运行时数据，不是游戏直接加载或打包的资产，当前无转换器或游戏接入 | 是（设计期检索计划与导出索引） |
 | `tools/assets/` | 像素检索清单校验、14 文档构建、Pixel Art Atlas subject 词库快照；不打包进游戏，不再有旧位图占位生成器 | 工具 |
-| 未来实现代码（含 `src/graphics/`、`src/audio/`） | 放在本目录下，与 `docs/` 同级；先读 18、17、15 与 02 §8；`src/graphics/` 是 20 规定的唯一程序化动效与像素合成目录，其中 `src/graphics/pixelfx/` 是 21 的打击反馈与白名单 vendoring 位置，`src/audio/` 是 19 规定的唯一音频目录，目前均待实现、不存在 | 文档是实现契约 |
+| 当前实现代码 | 位于 `cocos/time-survival/assets/scripts/{app,audio,core,data,graphics,platform,ui}/`；`graphics/` 与 `audio/` 仍是设计契约规定的唯一职责目录（`graphics/pixelfx/` 保存打击反馈配方与 vendor 策略）。数据驱动规则、工具链与测试位于 `config/`、`tooling/`；运行方式与集成缺口见 [README](./README.md) | 实现与测试为当前机器事实；权威规则仍看对应设计文档 |
 
 - `.work/` 只作临时草稿或研究缓存，**不提交、不引用、不作为交付**；结束时清理。不要提交本机绝对路径、密钥、AppID 敏感信息、真实用户数据。
 - 静态像素精灵的设计期源路径相对游戏根，以 `assets/pixel-atlas/` 开头：`catalog.json` 登记 15 类，每类在 `categories/<id>/` 各有 `query.json`、`spritesheet.png`、`spritesheet.json`，每类独立重新导出，不能整库重导；不能把同一素材复制到多个目录或跨游戏引用。设计期源只供后续游戏按所需 `query_id` 裁剪/转换为精简运行时索引与纹理，不是游戏直接加载或打包的资产：不得整库打包含 query/desc/caption/subject/split/row_id 等设计元数据的源索引；当前无转换器、无运行时图集、无游戏接入。非人物动态（拖尾、爆炸、预警、UI 绘制等）没有图片文件，全部在 `src/graphics/` 内由 Canvas2D 代码实时合成；音频没有文件路径，全部在 `src/audio/` 内由代码实时合成。
@@ -190,7 +196,7 @@
 
 ## 6. 实现与开发规范（代码落地时）
 
-当前没有实现代码。以下是开始实现时必须遵守的约束，具体细节读对应权威文档；[17-开发设计规范](./docs/17-开发设计规范.md) 的每一条均为硬规范，必须全部遵守：
+v0.15.0 已有整合验收的可玩 Web 开发实现，后文设计基线留下的“尚无/待实现”只描述当时状态。以下是继续扩展和修改实现时必须遵守的约束，具体细节读对应权威文档；[17-开发设计规范](./docs/17-开发设计规范.md) 的每一条均为硬规范，必须全部遵守：
 
 - **解耦优先**：所有代码、配置、数据与素材必须遵守 17；禁止按具体英雄、武器、地图、敌人、属性或皮肤 ID 写分支，禁止复制规则或让表现层反写规则。新增内容与换绑先走数据配置，缺少扩展点时先补通用组件。
 - **先技术验证再铺量**：按 18 §5–§8 与 15 §7–§8 先做微信 Canvas2D 的 30–60 秒/一关 60 秒垂直切片，验证帧率、内存、音频与触摸；没有真机数据前不声称性能达标。

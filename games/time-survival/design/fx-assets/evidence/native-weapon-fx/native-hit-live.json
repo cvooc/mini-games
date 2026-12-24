@@ -1,0 +1,409 @@
+{
+  "elapsedMs": 20347,
+  "captured": {
+    "state": {
+      "bootDone": true,
+      "ready": true,
+      "ui": "UI13",
+      "mode": "native",
+      "auxOpen": false,
+      "auxPage": null,
+      "auxModal": false,
+      "modal": null,
+      "modalVariant": null,
+      "victoryChoice": false,
+      "reviveConfirm": false,
+      "runMode": "stage",
+      "offer": null,
+      "phase": "ready",
+      "runStatus": "running",
+      "time": 8.583505,
+      "enemies": 7,
+      "player": {
+        "hp": 82,
+        "maxHp": 100,
+        "x": 1800,
+        "y": 1260,
+        "level": 1
+      },
+      "gold": 0,
+      "level": 1,
+      "kills": 1,
+      "achCount": 0,
+      "error": null,
+      "stack": "",
+      "savePhase": "clean",
+      "save": {
+        "phase": "clean",
+        "dirty": false,
+        "retrying": false,
+        "failure": null,
+        "md07Visible": false,
+        "warningDismissed": false,
+        "inCombat": true
+      },
+      "audio": null,
+      "deathOffer": false,
+      "adState": {
+        "phase": "idle",
+        "adKind": null,
+        "targetId": null,
+        "attemptId": null,
+        "eligible": false,
+        "reason": null,
+        "message": null,
+        "reward": null,
+        "saveFailure": null,
+        "canRetrySave": false,
+        "canRetryAd": false,
+        "canCancel": false
+      },
+      "chest": false,
+      "cards": 0,
+      "loading": false,
+      "toast": "",
+      "settings": {
+        "music": true,
+        "sfx": true,
+        "screenShake": true,
+        "damageNumbers": true,
+        "highContrast": true,
+        "onboarded": true
+      },
+      "revision": 4,
+      "viewport": {
+        "width": 720,
+        "height": 1280
+      },
+      "stageId": "S01",
+      "heroId": "C01",
+      "appVersion": "0.17.0-native",
+      "screen": "Battle",
+      "graphics": {
+        "mode": "cocos",
+        "atlasReady": true,
+        "atlasFrames": 242,
+        "missing": [
+          "impacts/hit-spark",
+          "impacts/blunt-hit",
+          "impacts/bullet-impact",
+          "impacts/ricochet",
+          "impacts/crit-hit",
+          "impacts/ground-slam",
+          "lightning/zap-hit",
+          "explosions/plasma-explosion",
+          "explosions/implosion",
+          "explosions/small-explosion",
+          "spawn/poof",
+          "pickups/collect-burst",
+          "fire/flame-pillar",
+          "fire/spirit-flame",
+          "water/ripples",
+          "water/rain-splash",
+          "water/drip"
+        ],
+        "world": {
+          "enemies": 7,
+          "pickups": 0,
+          "chests": 0,
+          "projectiles": 0,
+          "zones": 0,
+          "missing": 0,
+          "tiles": 322,
+          "decals": 34,
+          "scenery": 4,
+          "guides": 0
+        },
+        "fx": {
+          "projectiles": 0,
+          "zones": 1,
+          "sprites": 1,
+          "trails": 8,
+          "missingFrames": 0,
+          "skipped": 0,
+          "kinds": [
+            "arc"
+          ],
+          "missingQueries": [],
+          "hits": 0,
+          "playerHits": 0,
+          "explosions": 0,
+          "deaths": 0,
+          "fxInstances": 1,
+          "labels": 2,
+          "pulses": 0,
+          "shakeX": 0,
+          "shakeY": -1,
+          "hit": {
+            "tick": 515,
+            "events": 0,
+            "hits": 0,
+            "playerHits": 0,
+            "explosions": 0,
+            "deaths": 0,
+            "duplicates": 0,
+            "skipped": 0,
+            "submitted": 0,
+            "fullFeedback": 4,
+            "minorHits": 0,
+            "nonPrimaryHits": 0,
+            "fxInstances": 1,
+            "bursts": 2,
+            "labels": 2,
+            "pulses": 0,
+            "poses": 0,
+            "pixelBlocks": 22,
+            "strokes": 5,
+            "burstsDropped": 0,
+            "shakeX": 0,
+            "shakeY": -1,
+            "fxIds": [
+              "impacts/blunt-hit",
+              "spawn/poof"
+            ],
+            "renderer": "cc-graphics-pixel-recipes",
+            "pixelfxBackend": "recipes",
+            "atlasPixelFxFrames": []
+          }
+        }
+      }
+    },
+    "labels": [
+      {
+        "text": "6",
+        "fontSize": 22,
+        "x": 1,
+        "y": 10.222222222222172,
+        "active": true,
+        "color": "fff1cf"
+      },
+      {
+        "text": "12",
+        "fontSize": 22,
+        "x": -2.1527416819865266,
+        "y": 7.321709065777441,
+        "active": true,
+        "color": "fff1cf"
+      }
+    ]
+  },
+  "afterScreenshot": {
+    "state": {
+      "screen": "Battle",
+      "ui": "UI13",
+      "time": 8.866844,
+      "runStatus": "running",
+      "hero": "C01",
+      "stage": "S01",
+      "graphics": {
+        "mode": "cocos",
+        "atlasReady": true,
+        "atlasFrames": 242,
+        "missing": [
+          "impacts/hit-spark",
+          "impacts/blunt-hit",
+          "impacts/bullet-impact",
+          "impacts/ricochet",
+          "impacts/crit-hit",
+          "impacts/ground-slam",
+          "lightning/zap-hit",
+          "explosions/plasma-explosion",
+          "explosions/implosion",
+          "explosions/small-explosion",
+          "spawn/poof",
+          "pickups/collect-burst",
+          "fire/flame-pillar",
+          "fire/spirit-flame",
+          "water/ripples",
+          "water/rain-splash",
+          "water/drip"
+        ],
+        "world": {
+          "enemies": 8,
+          "pickups": 0,
+          "chests": 0,
+          "projectiles": 0,
+          "zones": 0,
+          "missing": 0,
+          "tiles": 322,
+          "decals": 34,
+          "scenery": 4,
+          "guides": 0
+        },
+        "fx": {
+          "projectiles": 0,
+          "zones": 0,
+          "sprites": 0,
+          "trails": 0,
+          "missingFrames": 0,
+          "skipped": 0,
+          "kinds": [],
+          "missingQueries": [],
+          "hits": 0,
+          "playerHits": 0,
+          "explosions": 0,
+          "deaths": 0,
+          "fxInstances": 0,
+          "labels": 2,
+          "pulses": 0,
+          "shakeX": 0,
+          "shakeY": 0,
+          "hit": {
+            "tick": 532,
+            "events": 0,
+            "hits": 0,
+            "playerHits": 0,
+            "explosions": 0,
+            "deaths": 0,
+            "duplicates": 0,
+            "skipped": 0,
+            "submitted": 0,
+            "fullFeedback": 4,
+            "minorHits": 0,
+            "nonPrimaryHits": 0,
+            "fxInstances": 0,
+            "bursts": 0,
+            "labels": 2,
+            "pulses": 0,
+            "poses": 0,
+            "pixelBlocks": 0,
+            "strokes": 0,
+            "burstsDropped": 0,
+            "shakeX": 0,
+            "shakeY": 0,
+            "fxIds": [],
+            "renderer": "cc-graphics-pixel-recipes",
+            "pixelfxBackend": "recipes",
+            "atlasPixelFxFrames": []
+          }
+        }
+      }
+    },
+    "rootChildren": [
+      {
+        "name": "NativeWeaponFxGraphics",
+        "active": true
+      },
+      {
+        "name": "NativeWeaponFxSprite",
+        "active": false
+      }
+    ],
+    "hitStats": {
+      "tick": 532,
+      "events": 0,
+      "hits": 0,
+      "playerHits": 0,
+      "explosions": 0,
+      "deaths": 0,
+      "duplicates": 0,
+      "skipped": 0,
+      "submitted": 0,
+      "fullFeedback": 4,
+      "minorHits": 0,
+      "nonPrimaryHits": 0,
+      "fxInstances": 0,
+      "bursts": 0,
+      "labels": 2,
+      "pulses": 0,
+      "poses": 0,
+      "pixelBlocks": 0,
+      "strokes": 0,
+      "burstsDropped": 0,
+      "shakeX": 0,
+      "shakeY": 0,
+      "fxIds": [],
+      "renderer": "cc-graphics-pixel-recipes",
+      "pixelfxBackend": "recipes",
+      "atlasPixelFxFrames": []
+    },
+    "layers": [
+      {
+        "name": "NativeWeaponFxGraphics",
+        "active": true,
+        "children": 0
+      },
+      {
+        "name": "NativeWeaponFxSprite",
+        "active": false,
+        "children": 0
+      }
+    ],
+    "labels": [
+      {
+        "text": "6",
+        "fontSize": 22,
+        "x": 1,
+        "y": 22.81481481481478,
+        "active": true,
+        "color": "fff1cf"
+      },
+      {
+        "text": "12",
+        "fontSize": 22,
+        "x": -2.1527416819865266,
+        "y": 19.91430165837005,
+        "active": true,
+        "color": "fff1cf"
+      }
+    ]
+  },
+  "obs": {
+    "t": 8.583505,
+    "heroId": "C01",
+    "weapons": [
+      {
+        "id": "W01",
+        "level": 1,
+        "cooldown": 1.1833333333333333,
+        "cooldownMax": 1.2
+      }
+    ],
+    "enemies": [
+      {
+        "id": 11,
+        "category": "normal",
+        "x": 1865.987801094406,
+        "y": 1026.5350953654688
+      },
+      {
+        "id": 12,
+        "category": "normal",
+        "x": 1740.1629043444123,
+        "y": 1321.9352235704232
+      },
+      {
+        "id": 15,
+        "category": "normal",
+        "x": 1817.1938607362006,
+        "y": 953.89890278183
+      },
+      {
+        "id": 16,
+        "category": "normal",
+        "x": 2054.258047740885,
+        "y": 1343.0395060417156
+      },
+      {
+        "id": 17,
+        "category": "normal",
+        "x": 1544.4089308777495,
+        "y": 1330.455921009221
+      },
+      {
+        "id": 18,
+        "category": "normal",
+        "x": 1723.2008651812325,
+        "y": 963.6770784757955
+      },
+      {
+        "id": 20,
+        "category": "normal",
+        "x": 1669.1678263079923,
+        "y": 1613.9291176766978
+      }
+    ],
+    "projectiles": 0,
+    "zones": 1
+  }
+}

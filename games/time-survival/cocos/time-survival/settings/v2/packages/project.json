@@ -1,3 +1,14 @@
 {
-  "__version__": "1.0.6"
+  "__version__": "1.0.6",
+  "general": {
+    "designResolution": {
+      "width": 720,
+      "height": 1280,
+      "fitWidth": true,
+      "fitHeight": false
+    },
+    "renderPipeline": "fd8ec536-a354-4a17-9c74-4f3883c378c8",
+    "highQuality": false,
+    "downloadMaxConcurrency": 15
+  }
 }

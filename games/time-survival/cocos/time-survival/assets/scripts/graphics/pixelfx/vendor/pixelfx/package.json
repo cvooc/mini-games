@@ -1,0 +1,6 @@
+{
+  "name": "pixelfx-vendor-scope",
+  "private": true,
+  "type": "module",
+  "description": "Cocos/Node module scope for the unmodified pinned patch-gg/pixelfx runtime files. Not the upstream package manifest."
+}
