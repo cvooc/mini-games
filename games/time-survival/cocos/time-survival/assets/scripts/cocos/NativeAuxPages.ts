@@ -4,6 +4,7 @@
  * Scene shell (AuxPagesHost) is edited in Cocos Creator; this controller only
  * looks up named nodes and writes Label/active state.
  */
+import * as ccNS from 'cc';
 import { _decorator, Component, Label, Node } from 'cc';
 import type { LocalAccountBackend } from '../app/localBackend';
 import { settingsOrDefaults } from '../app/localBackend';
@@ -30,6 +31,7 @@ import {
   heroName,
   mapObjectName,
   passiveName,
+  upgradeEffectText,
   upgradeName,
   weaponName,
 } from '../app/i18n';
@@ -175,10 +177,64 @@ function setText(node: Node | null | undefined, text: string): void {
   const label = labelComp(node);
   if (label) label.string = String(text ?? '');
 }
-function setButton(node: Node | null | undefined, text: string, active: boolean): void {
+type AuxLabelRole = 'pageTitle' | 'summary' | 'tab' | 'itemName' | 'itemMeta' | 'itemBody' | 'itemState' | 'itemButton' | 'footerButton' | 'pagerButton' | 'modalTitle' | 'modalBody' | 'modalButton';
+const AUX_LABEL_STYLE: Record<AuxLabelRole, { size: number; line: number; align: number; wrap: boolean }> = {
+  pageTitle: { size: 48, line: 60, align: 0, wrap: false },
+  summary: { size: 24, line: 34, align: 1, wrap: true },
+  tab: { size: 26, line: 36, align: 1, wrap: true },
+  itemName: { size: 30, line: 40, align: 0, wrap: true },
+  itemMeta: { size: 26, line: 34, align: 2, wrap: true },
+  itemBody: { size: 26, line: 36, align: 0, wrap: true },
+  itemState: { size: 26, line: 34, align: 2, wrap: true },
+  itemButton: { size: 28, line: 36, align: 1, wrap: true },
+  footerButton: { size: 28, line: 36, align: 1, wrap: true },
+  pagerButton: { size: 28, line: 36, align: 1, wrap: true },
+  modalTitle: { size: 40, line: 52, align: 0, wrap: true },
+  modalBody: { size: 28, line: 40, align: 0, wrap: true },
+  modalButton: { size: 30, line: 40, align: 1, wrap: true },
+};
+/** Apply explicit, non-shrinking text boxes. The old scene defaults were SHRINK at 16–24px, which
+ * hid overflow by silently shrinking key copy instead of wrapping it. CLAMP + wrap is sized by
+ * NativeSkin's measuring layout; no Label is allowed to shrink below these readable floors. */
+function styleLabel(node: Node | null | undefined, role: AuxLabelRole): void {
+  const label = labelComp(node) as unknown as Record<string, unknown> | null;
+  if (!label) return;
+  const style = AUX_LABEL_STYLE[role];
+  try {
+    label.fontSize = style.size;
+    label.lineHeight = style.line;
+    label.enableWrapText = style.wrap;
+    label.overflow = 1;
+    label.horizontalAlign = style.align;
+    label.verticalAlign = 1;
+  } catch (_e) { /* test doubles without engine label fields */ }
+}
+function emitAuxLayoutDirty(node: Node | null | undefined): void {
   if (!node) return;
-  node.active = !!active;
-  if (!active) return;
+  try { const n = node as unknown as { emit?: (event: string) => void }; if (typeof n.emit === 'function') n.emit('aux-layout-dirty'); } catch (_e) { /* not an event node */ }
+}
+type AuxButtonPart = { interactable?: boolean };
+function buttonPart(node: Node | null | undefined): AuxButtonPart | null {
+  if (!node) return null;
+  try {
+    const ButtonCtor = (ccNS as unknown as Record<string, unknown>).Button as (new () => unknown) | undefined;
+    if (!ButtonCtor) return null;
+    return (node.getComponent(ButtonCtor as never) as unknown as AuxButtonPart | null) ?? null;
+  } catch (_e) { return null; }
+}
+function buttonIsEnabled(node: Node | null | undefined): boolean {
+  const part = buttonPart(node);
+  return !part || part.interactable !== false;
+}
+/** `present` controls visibility and `enabled` controls interactivity. A disabled
+ * action must stay on screen with its copy so players can see why it is unavailable. */
+function setButton(node: Node | null | undefined, text: string, present: boolean, enabled: boolean = present): void {
+  if (!node) return;
+  const shown = !!present;
+  node.active = shown;
+  const part = buttonPart(node);
+  if (part) part.interactable = shown && !!enabled;
+  if (!shown) return;
   const labNode = findNode(node, 'Label') || node;
   const label = labelComp(labNode) || labelComp(node);
   if (label) label.string = String(text ?? '');
@@ -249,6 +305,17 @@ function activePassiveIds(): Set<string> {
 }
 function tabSummary(label: string, seen: number, total: number, selected: boolean): { label: string; selected: boolean } {
   return { label: (selected ? '● ' : '○ ') + label + ' ' + seen + '/' + total, selected };
+}
+/** Translate ad-policy reason codes before they reach a player-facing label; unknown codes stay hidden. */
+function adReasonText(reason: string): string {
+  switch (reason) {
+    case 'ad_daily_limit': return '今日广告次数已用完';
+    case 'ad_already_redeemed': return '该奖励已经领取';
+    case 'already_owned': return '已拥有该内容';
+    case 'already_qualified': return '已取得资格';
+    case 'ad_not_eligible': return '该内容不在本期可选范围';
+    default: return '';
+  }
 }
 function paged<T>(list: readonly T[], rawPage: number): { rows: T[]; page: number; pages: number } {
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
@@ -453,7 +520,7 @@ export class AuxPagesController {
       confirm: cards.length > 0 && remaining > 0 ? { label: adName('AD04') + '（开发模拟）' } : null, cancel: null };
   }
   private growthItem(c: UpgradeCardModel): RenderItem {
-    let primary = '购买'; let primaryEnabled = true; let secondary = ''; let secondaryEnabled = false;
+    let primary = ''; let primaryEnabled = false; let secondary = ''; let secondaryEnabled = false;
     if (c.level > 0 && !c.enabled) {
       primary = '启用'; primaryEnabled = true;
       secondary = '退款'; secondaryEnabled = true;
@@ -461,19 +528,29 @@ export class AuxPagesController {
       primary = '已满级'; primaryEnabled = false;
       secondary = c.level > 0 ? '关闭' : ''; secondaryEnabled = c.level > 0;
     } else {
-      primary = '购买 L' + (c.level + 1) + ' · ' + (c.nextCost ?? 0) + ' 金币'; primaryEnabled = true;
+      primary = '购买 L' + (c.level + 1) + ' · ' + (c.nextCost ?? 0) + ' 金币';
+      primaryEnabled = c.shortfall <= 0;
       secondary = c.level > 0 ? '关闭' : ''; secondaryEnabled = c.level > 0;
     }
-    const tiers = c.hasTiers ? ' | ' + c.tiers.map(t => t.label).join(' / ') : '';
-    return { name: c.name, meta: 'L' + c.level + '/' + c.maxLevel + ' · ' + (c.enabled ? '已启用' : '已关闭'), body: '当前：' + c.effect + ' | 下级：' + (c.maxed ? '已满级' : (c.nextCost !== null ? c.nextCost + ' 金币 · ' + c.nextEffect : '—')) + tiers,
-      state: c.maxed ? '已满级' : (c.enabled || c.level === 0 ? (c.shortfall > 0 && c.level === 0 && c.enabled ? '金币差额 ' + c.shortfall : (c.level === 0 ? '尚未购买' : '下一级差额 ' + c.shortfall)) : '已关闭 · 需启用'), primary, secondary, primaryEnabled, secondaryEnabled };
+    // buildUpgradeCards deliberately leaves the legacy effect strings empty. Read the
+    // readable config-backed effect here and never join empty fields or dangling separators.
+    const effect = upgradeEffectText(c.id, c.level > 0 ? c.level : null).trim();
+    const tiers = c.hasTiers ? c.tiers.map(t => t.label).join(' / ') : '';
+    const body = [effect ? '效果：' + effect : '', tiers].filter(part => part.length > 0).join('\n');
+    const metaState = c.level === 0 ? '未购买' : (c.enabled ? '已启用' : '已关闭');
+    let state: string;
+    if (c.level > 0 && !c.enabled) state = '已关闭 · 需启用';
+    else if (c.maxed) state = '已满级';
+    else if (c.shortfall > 0) state = '金币差额 ' + c.shortfall;
+    else state = c.level > 0 ? '金币足够' : '可购买';
+    return { name: c.name, meta: 'L' + c.level + '/' + c.maxLevel + ' · ' + metaState, body, state, primary, secondary, primaryEnabled, secondaryEnabled };
   }
   private buildSettings(snap: SnapshotLike): RenderView {
     const cfg = settingsOrDefaults(snap as any);
     const items: RenderItem[] = [];
     for (const row of SETTING_ROWS) {
       const on = Boolean(cfg[row.key]);
-      items.push({ name: row.label, meta: '当前：' + (on ? '已开启' : '已关闭'), body: row.desc, state: on ? '已开启' : '已关闭', primary: on ? '点击关闭' : '点击开启', secondary: '', primaryEnabled: true, secondaryEnabled: false });
+      items.push({ name: row.label, meta: '当前：' + (on ? '已开启' : '已关闭'), body: row.desc, state: '', primary: on ? '点击关闭' : '点击开启', secondary: '', primaryEnabled: true, secondaryEnabled: false });
     }
     items.push({ name: '隐私与用户协议 / 重置存档', meta: '数据与隐私', body: '查看隐私与用户协议，或将本机存档重置为首次启动状态。', state: '谨慎操作', primary: '隐私与用户协议', secondary: '重置存档', primaryEnabled: true, secondaryEnabled: true });
     return { summary: this.withNotice('设置即时保存在本机 · 仅支持简体中文'), tabs: [], items, page: 0, pages: 1, prev: false, next: false, confirm: null, cancel: null };
@@ -486,14 +563,14 @@ export class AuxPagesController {
     const title = snap.equippedTitleId ? this.titleFor(snap, String(snap.equippedTitleId)) : '';
     const rawName = snap.login && typeof snap.login.displayName === 'string' ? snap.login.displayName.trim() : '';
     const name = rawName || '离线玩家';
-    const summary = cards.length === 0 ? '配置错误：无法读取成就与图鉴配置' : '本地档案 · 进度仅保存在本机，无平台登录与云同步';
+    const summary = cards.length === 0 ? '配置错误：无法读取成就与图鉴配置' : '本地档案 · 成就 ' + achUnlocked + '/' + cards.length + ' · 图鉴 ' + seen + '/' + codex.length;
     const items: RenderItem[] = [];
     if (cards.length > 0) {
-      items.push({ name, meta: snap.equippedTitleId ? title : '未装备称号', body: '离线模式 · 本地档案\n本机存档；不存在真实平台登录或云同步', state: rawName ? '本地玩家' : '离线玩家', primary: '', secondary: '', primaryEnabled: false, secondaryEnabled: false });
-      items.push({ name: '称号', meta: snap.equippedTitleId ? '已装备' : '未装备', body: snap.equippedTitleId ? '当前称号：' + title : '还没有装备称号，可在成就页装备已获得的称号。', state: snap.equippedTitleId ? title : '未装备称号', primary: '更换称号', secondary: '', primaryEnabled: true, secondaryEnabled: false });
-      items.push({ name: '总金币', meta: Math.round(Number(snap.totalGoldEarned) || 0) + ' 累计', body: '当前持有 ' + Math.round(Number(snap.gold) || 0) + ' 金币 · 通关 ' + (Number(snap.clears) || 0) + ' 次', state: '通关 ' + (Number(snap.clears) || 0), primary: '', secondary: '', primaryEnabled: false, secondaryEnabled: false });
-      items.push({ name: '成就进度', meta: achUnlocked + '/' + cards.length, body: '已解锁的成就会发放称号与奖励；未解锁的隐藏成就不会泄露条件。', state: '已解锁 ' + achUnlocked, primary: '查看成就', secondary: '', primaryEnabled: true, secondaryEnabled: false });
-      items.push({ name: '图鉴收集', meta: seen + '/' + codex.length, body: '只在遇到内容后记录；未遇到条目仅显示 ??? 与剪影占位。', state: '已遇 ' + seen, primary: '查看图鉴', secondary: '', primaryEnabled: true, secondaryEnabled: false });
+      items.push({ name, meta: '本机档案', body: '离线模式 · 进度仅保存在本机\n无平台登录，无云同步', state: '', primary: '', secondary: '', primaryEnabled: false, secondaryEnabled: false });
+      items.push({ name: '称号', meta: snap.equippedTitleId ? '已装备' : '未装备', body: snap.equippedTitleId ? '当前称号：' + title : '还没有装备称号，可在成就页装备已获得的称号。', state: snap.equippedTitleId ? '使用中' : '', primary: '更换称号', secondary: '', primaryEnabled: true, secondaryEnabled: false });
+      items.push({ name: '总金币', meta: Math.round(Number(snap.totalGoldEarned) || 0) + ' 累计', body: '当前持有 ' + Math.round(Number(snap.gold) || 0) + ' 金币 · 通关 ' + (Number(snap.clears) || 0) + ' 次', state: '', primary: '', secondary: '', primaryEnabled: false, secondaryEnabled: false });
+      items.push({ name: '成就进度', meta: achUnlocked + '/' + cards.length, body: '已解锁的成就会发放称号与奖励；未解锁的隐藏成就不会泄露条件。', state: '', primary: '查看成就', secondary: '', primaryEnabled: true, secondaryEnabled: false });
+      items.push({ name: '图鉴收集', meta: seen + '/' + codex.length, body: '只在遇到内容后记录；未遇到条目仅显示 ??? 与剪影占位。', state: '', primary: '查看图鉴', secondary: '', primaryEnabled: true, secondaryEnabled: false });
     }
     items.push({ name: '隐私与用户协议', meta: '只读', body: '查看本地适用的隐私与协议说明；未提供正式文本时将提示无法展示，不伪造内容。', state: '资料', primary: '查看协议', secondary: '', primaryEnabled: true, secondaryEnabled: false });
     return { summary: this.withNotice(summary), tabs: [], items: items.slice(0, PAGE_SIZE), page: 0, pages: 1, prev: false, next: false, confirm: null, cancel: null };
@@ -555,7 +632,7 @@ export class AuxPagesController {
       const seen = Boolean(slot.seen) && (variants.length === 0 || seenVariants.length > 0);
       if (!seen) return { name: '???', meta: '', body: '', state: '尚未遇到', primary: '', secondary: '', primaryEnabled: false, secondaryEnabled: false };
       const displayName = seenVariants.length > 0 ? seenVariants[seenVariants.length - 1].name : (slot.name || '???');
-      const variantNote = seenVariants.length > 1 ? ' · 已见外观：' + seenVariants.map(v => v.name).join(' / ') : '';
+      const variantNote = seenVariants.length > 1 ? '已见外观：' + seenVariants.map(v => v.name).join(' / ') : '';
       return { name: displayName, meta: slot.kindLabel || (slot.isEvolution ? '进化武器' : '武器'), body: variantNote,
         state: '已遇到', primary: '', secondary: '', primaryEnabled: false, secondaryEnabled: false };
     });
@@ -585,8 +662,10 @@ export class AuxPagesController {
     this.pageIndex.achievements = pg.page;
     const items: RenderItem[] = pg.rows.map(c => {
       const meta = c.hidden ? '隐藏成就' : (c.unlocked ? '已解锁' : '未解锁');
-      const body = c.hidden ? '达成条件后揭晓' : (c.condition + ' | ' + c.reward + ' | 进度：' + c.progress);
-      return { name: c.hidden ? '???' : c.name, meta, body, state: c.unlocked ? (c.equipped ? '使用中' : '已解锁') : '未解锁',
+      const progress = c.progress && c.progress !== '未达成' && c.progress !== '已解锁' ? '进度：' + c.progress : '';
+      const detail = [c.condition, c.reward, progress].filter(part => part.length > 0);
+      const body = c.hidden ? '达成条件后揭晓' : detail.join('\n');
+      return { name: c.hidden ? '???' : c.name, meta, body, state: c.hidden ? '' : (c.unlocked ? (c.equipped ? '使用中' : '可装备') : ''),
         primary: c.canEquip ? '装备称号' : '', secondary: '', primaryEnabled: Boolean(c.canEquip), secondaryEnabled: false };
     });
     const summary = this.withNotice('已解锁 ' + unlocked + '/' + all.length + ' · 第 ' + (pg.page + 1) + '/' + pg.pages + ' 页');
@@ -626,8 +705,18 @@ export class AuxPagesController {
     const list = tab === 0 ? weapons : heroes;
     const pg = paged(list, this.pageIndex.earlyUnlock);
     this.pageIndex.earlyUnlock = pg.page;
-    const items: RenderItem[] = pg.rows.map(c => ({ name: c.name, meta: c.label, body: c.body + (c.state === 'ineligible' && c.reason ? ' | ' + c.reason : ''), state: c.label, primary: '看广告解锁', secondary: '', primaryEnabled: c.canWatch, secondaryEnabled: false }));
-    const summary = this.withNotice(MOCK_AD_NOTICE + ' · 奖励仅在完整观看并保存成功后发放 · 第 ' + (pg.page + 1) + '/' + pg.pages + ' 页');
+    const items: RenderItem[] = pg.rows.map(c => {
+      const kind = c.kind === 'AD02' ? '共享基础武器' : '英雄资格';
+      const reason = adReasonText(c.reason);
+      const note = c.state === 'ineligible' && reason ? '暂不可用：' + reason : '';
+      return { name: c.name, meta: kind, body: [c.body, note].filter(part => part.length > 0).join('\n'), state: c.canWatch ? c.label : '',
+        primary: c.canWatch ? '看广告解锁' : c.label, secondary: '', primaryEnabled: c.canWatch, secondaryEnabled: false };
+    });
+    // A single data page still shows only what fits in the scroll viewport, so do
+    // not label it like a one-page static list. State the page count only when
+    // there really are several pages, and always make scrolling discoverable.
+    const pageHint = pg.pages > 1 ? '第 ' + (pg.page + 1) + '/' + pg.pages + ' 页 · ' : '';
+    const summary = this.withNotice(MOCK_AD_NOTICE + ' · 奖励仅在完整观看并保存成功后发放 · ' + pageHint + '共 ' + list.length + ' 张 · 上下滑动查看全部');
     return { summary, tabs, items, page: pg.page, pages: pg.pages, prev: pg.page > 0, next: pg.page < pg.pages - 1, confirm: null, cancel: null };
   }
 
@@ -665,22 +754,38 @@ export class AuxPagesController {
   }
   private connect(node: Node | null, handler: () => void): void {
     if (!node || this.bound.has(node)) return;
-    const guarded = (): void => { if (this.disposed || this.inRefresh) return; handler(); };
+    const guarded = (): void => {
+      if (this.disposed || this.inRefresh) return;
+      if ((node as unknown as { active?: boolean }).active === false) return;
+      if (!buttonIsEnabled(node)) return;
+      handler();
+    };
     try { node.on('click', guarded, this); this.bindings.push({ node, handler: guarded }); this.bound.add(node); } catch (_e) { /* not interactive in a test shell */ }
   }
   private paintPage(page: AuxPageId, view: RenderView): void {
     const panel = findNode(this.root, PANEL_NAMES[page]); if (!panel) return;
     setText(findNode(panel, 'TitleLabel'), PAGE_TITLES[page]);
     setText(findNode(panel, 'SummaryLabel'), view.summary);
-    setButton(findNode(panel, 'BackButton'), '返回', true);
-    setButton(findNode(panel, 'PrevButton'), '上一页', view.prev);
-    setButton(findNode(panel, 'NextButton'), '下一页', view.next);
+    styleLabel(findNode(panel, 'TitleLabel'), 'pageTitle');
+    styleLabel(findNode(panel, 'SummaryLabel'), 'summary');
+    setButton(findNode(panel, 'BackButton'), '返回', true, true);
+    // Multi-page views keep both pager controls laid out; the unavailable direction
+    // is a visible disabled control, not a missing label or a dead gap.
+    const pagerPresent = view.pages > 1;
+    setButton(findNode(panel, 'PrevButton'), '上一页', pagerPresent, view.prev);
+    setButton(findNode(panel, 'NextButton'), '下一页', pagerPresent, view.next);
+    styleLabel(findNode(panel, 'BackButton'), 'footerButton');
+    styleLabel(findNode(panel, 'PrevButton'), 'pagerButton');
+    styleLabel(findNode(panel, 'NextButton'), 'pagerButton');
     for (let i = 0; i < 4; i += 1) {
       const tab = view.tabs[i];
-      setButton(findNode(panel, 'Tab' + i), tab ? tab.label : '', Boolean(tab));
+      setButton(findNode(panel, 'Tab' + i), tab ? tab.label : '', Boolean(tab), Boolean(tab));
+      styleLabel(findNode(panel, 'Tab' + i), 'tab');
     }
-    setButton(findNode(panel, 'ConfirmButton'), view.confirm ? view.confirm.label : '', Boolean(view.confirm));
-    setButton(findNode(panel, 'CancelButton'), view.cancel ? view.cancel.label : '', Boolean(view.cancel));
+    setButton(findNode(panel, 'ConfirmButton'), view.confirm ? view.confirm.label : '', Boolean(view.confirm), Boolean(view.confirm));
+    setButton(findNode(panel, 'CancelButton'), view.cancel ? view.cancel.label : '', Boolean(view.cancel), Boolean(view.cancel));
+    styleLabel(findNode(panel, 'ConfirmButton'), 'footerButton');
+    styleLabel(findNode(panel, 'CancelButton'), 'footerButton');
     const list = findNode(panel, 'ListRoot'); if (!list) return;
     for (let i = 0; i < PAGE_SIZE; i += 1) {
       const node = findNode(list, 'Item' + i); if (!node) continue;
@@ -691,9 +796,18 @@ export class AuxPagesController {
       setText(findNode(node, 'MetaLabel'), it.meta);
       setText(findNode(node, 'BodyLabel'), it.body);
       setText(findNode(node, 'StateLabel'), it.state);
-      setButton(findNode(node, 'PrimaryButton'), it.primary, it.primaryEnabled);
-      setButton(findNode(node, 'SecondaryButton'), it.secondary, it.secondaryEnabled);
+      const primaryPresent = String(it.primary ?? '').trim().length > 0;
+      const secondaryPresent = String(it.secondary ?? '').trim().length > 0;
+      setButton(findNode(node, 'PrimaryButton'), it.primary, primaryPresent, primaryPresent && it.primaryEnabled);
+      setButton(findNode(node, 'SecondaryButton'), it.secondary, secondaryPresent, secondaryPresent && it.secondaryEnabled);
+      styleLabel(findNode(node, 'NameLabel'), 'itemName');
+      styleLabel(findNode(node, 'MetaLabel'), 'itemMeta');
+      styleLabel(findNode(node, 'BodyLabel'), 'itemBody');
+      styleLabel(findNode(node, 'StateLabel'), 'itemState');
+      styleLabel(findNode(node, 'PrimaryButton'), 'itemButton');
+      styleLabel(findNode(node, 'SecondaryButton'), 'itemButton');
     }
+    emitAuxLayoutDirty(panel);
   }
   private paintModal(): void {
     const modalNode = findNode(this.root, 'AuxModal'); if (!modalNode) return;
@@ -702,8 +816,15 @@ export class AuxPagesController {
     if (!view) return;
     setText(findNode(modalNode, 'TitleLabel'), view.title);
     setText(findNode(modalNode, 'BodyLabel'), view.body);
-    setButton(findNode(modalNode, 'PrimaryButton'), view.primary, view.primaryActive);
-    setButton(findNode(modalNode, 'SecondaryButton'), view.secondary, view.secondaryActive);
+    const primaryPresent = String(view.primary ?? '').trim().length > 0;
+    const secondaryPresent = String(view.secondary ?? '').trim().length > 0;
+    setButton(findNode(modalNode, 'PrimaryButton'), view.primary, primaryPresent, primaryPresent && view.primaryActive);
+    setButton(findNode(modalNode, 'SecondaryButton'), view.secondary, secondaryPresent, secondaryPresent && view.secondaryActive);
+    styleLabel(findNode(modalNode, 'TitleLabel'), 'modalTitle');
+    styleLabel(findNode(modalNode, 'BodyLabel'), 'modalBody');
+    styleLabel(findNode(modalNode, 'PrimaryButton'), 'modalButton');
+    styleLabel(findNode(modalNode, 'SecondaryButton'), 'modalButton');
+    emitAuxLayoutDirty(modalNode);
   }
   private modalView(m: ModalState): ModalView {
     const busy = this.modalBusy;
@@ -715,7 +836,7 @@ export class AuxPagesController {
       case 'confirm-purchase': {
         const c = buildUpgradeCards(this.readSnapshot() as SnapshotLike).find(x => x.id === m.id);
         const nm = c && c.name ? c.name : upgradeName(m.id);
-        const after = c ? c.nextEffect : '';
+        const after = c ? upgradeEffectText(c.id, m.targetLevel).trim() : '';
         return { title: '确认购买强化', body: '将花费 ' + m.cost + ' 金币，把「' + nm + '」提升到 L' + m.targetLevel + '。\n' + (after ? '效果：' + after + '\n' : '') + '确认后才会扣款并立即存档；取消不会扣减金币。', primary: '确认购买', secondary: '取消', primaryActive: !busy, secondaryActive: !busy };
       }
       case 'confirm-disable': return { title: '确认关闭强化', body: '关闭后「' + this.upgradeNameFor(m.id) + '」的全部效果会在下一局停止生效，已购买等级与金币仍保留。\n确认才会关闭并保存。', primary: '确认关闭', secondary: '取消', primaryActive: !busy, secondaryActive: !busy };

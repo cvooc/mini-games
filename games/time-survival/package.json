@@ -11,8 +11,8 @@
     "test:coverage": "vitest run --config tooling/vitest.config.ts --coverage",
     "e2e": "playwright test --config tooling/playwright.config.ts",
     "serve:build": "node tooling/scripts/serve-build.mjs",
-    "package:web-desktop": "node tooling/scripts/package-release.mjs web-desktop",
-    "package:web-mobile": "node tooling/scripts/package-release.mjs web-mobile"
+    "package:web-mobile": "node tooling/scripts/package-release.mjs web-mobile",
+    "preflight:mobile": "node tooling/scripts/mobile-preflight.mjs"
   },
   "keywords": [],
   "author": "",

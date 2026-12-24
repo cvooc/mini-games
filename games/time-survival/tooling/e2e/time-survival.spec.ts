@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { NativeDriver, openNativeApp, expectNoFatal, slimState, realSelectBattle, type NativeState, type NativeRegion, type NativeUiSnapshot, type NativeUiButton } from './native';
+import { NativeDriver, openNativeApp, expectNoFatal, slimState, expectSupportedNativeVersion, type NativeState, type NativeRegion, type NativeUiSnapshot, type NativeUiButton } from './native';
 
-/** Native Cocos runtime E2E. Every action on game UI uses real mouse/CDP touch through the live
- * #GameCanvas hit regions. Dev hooks only accelerate time/XP, stage deterministic enemies or inject
- * a save fault; they never mutate arbitrary game state in place. */
+/** Native Cocos mobile runtime E2E in phone portrait projects. Every game-UI action is a real
+ * CDP touch tap/drag through the live #GameCanvas hit regions; there is no mouse fallback.
+ * Dev hooks only accelerate time/XP, stage deterministic enemies or inject a save fault;
+ * they never replace the real touch interaction under test. */
 
 async function waitDebug(d: NativeDriver, pred: (x: any) => boolean, label: string, timeoutMs = 9000): Promise<any> {
   const end = Date.now() + timeoutMs;
@@ -19,6 +20,7 @@ async function waitDebug(d: NativeDriver, pred: (x: any) => boolean, label: stri
 }
 
 const FRIENDLY_STORAGE_NOTICE = '本机存档暂时无法写入，请检查可用存储空间后重试。';
+const FRIENDLY_STORAGE_NOTICE_COMPACT = FRIENDLY_STORAGE_NOTICE.replace(/\s+/g, '');
 // Fault-injection details belong in debug/save state, never in active player-facing labels.
 const RAW_BACKEND_LEAK = /stage\s*:|配额|存储空间不足|write_failed|LocalAccountBackend|开发模拟\s*[：:]/i;
 const INTERNAL_ANNOUNCEMENT = /\bDEAD\b|STAGE CLEAR|RUN FAILED|Hidden interactable/i;
@@ -26,6 +28,12 @@ const INTERNAL_ANNOUNCEMENT = /\bDEAD\b|STAGE CLEAR|RUN FAILED|Hidden interactab
 /** Player-visible text only: active, enabled Cocos Labels from the live scene graph. */
 function visibleUiText(ui: NativeUiSnapshot): string {
   return ui.labels.map(l => l.text).filter(text => text.length > 0).join('\n');
+}
+
+/** Same visible Labels, but remove soft wrap whitespace INSIDE each label. The newline
+ * between labels stays, so a fixed phrase still has to live in one visible label. */
+function compactVisibleUiText(ui: NativeUiSnapshot): string {
+  return ui.labels.map(l => l.text.replace(/\s+/g, '')).filter(text => text.length > 0).join('\n');
 }
 
 function activeButton(ui: NativeUiSnapshot, id: string): NativeUiButton {
@@ -42,24 +50,34 @@ function fillBrightness(button: NativeUiButton): number {
 
 function expectFriendlyStorageFailure(ui: NativeUiSnapshot, label: string): void {
   const text = visibleUiText(ui);
-  expect(text, label + ' 应显示固定中文存档故障提示').toContain(FRIENDLY_STORAGE_NOTICE);
+  expect(compactVisibleUiText(ui), label + ' 应显示固定中文存档故障提示；实际可见 Label 原文=' + JSON.stringify(text)).toContain(FRIENDLY_STORAGE_NOTICE_COMPACT);
   expect(text, label + ' 不得把后端/开发模拟 fault 原文显示给玩家').not.toMatch(RAW_BACKEND_LEAK);
+  expect(compactVisibleUiText(ui), label + ' 去软换行后也不得泄露后端/开发模拟 fault 原文').not.toMatch(RAW_BACKEND_LEAK);
 }
 
 function expectNoInternalAnnouncement(ui: NativeUiSnapshot, label: string): void {
   expect(ui.announcement ?? '', label + ' HUD 公告不得显示内部英文 token').not.toMatch(INTERNAL_ANNOUNCEMENT);
-  expect(visibleUiText(ui), label + ' 可见文本不得出现内部死亡公告 DEAD').not.toContain('DEAD');
+  expect(compactVisibleUiText(ui), label + ' 可见文本不得出现内部死亡公告 DEAD').not.toContain('DEAD');
 }
 
-function activeItemPrimaries(regions: NativeRegion[], panel: string): NativeRegion[] {
-  const re = new RegExp('^' + panel + '/ListRoot/Item[0-9]+/PrimaryButton$');
-  return regions.filter(r => r.id === 'PrimaryButton' && typeof r.path === 'string' && re.test(r.path));
+function activeItemPrimaries(regions: NativeRegion[], ui: NativeUiSnapshot, panel: string): NativeRegion[] {
+  // NativeSkin moves ItemN into the scrolling helper wrapper at runtime so long mobile
+  // cards stay reachable. Both the direct and wrapped item paths are the same hit region.
+  // NativeApp.hitRegions() lists every active Button, including disabled ones; only a
+  // Button whose live interactable is true is truly actionable.
+  const re = new RegExp('^' + panel + '/ListRoot/(?:AuxLayout_ListViewport_' + panel + '/AuxLayout_ListViewContent/)?Item[0-9]+/PrimaryButton$');
+  // d.ui() walks from scene root (EarlyUnlockScene/Canvas/GameHost/...); getHitRegions()
+  // reports the panel-relative path. Match the complete relative path at a segment boundary,
+  // never by loose substring, and require the same live Button to be interactable.
+  const actionablePaths = new Set(ui.buttons.filter(b => b.interactable).map(b => b.path));
+  return regions.filter(r => r.id === 'PrimaryButton' && typeof r.path === 'string' && re.test(r.path)
+    && (actionablePaths.has(r.path) || Array.from(actionablePaths).some(p => p.endsWith('/' + r.path))));
 }
 
 async function waitBootAfterReload(page: Page): Promise<NativeDriver> {
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForFunction(() => { try { return (window as any).__TIME_SURVIVAL__?.getState().bootDone === true; } catch { return false; } }, null, { timeout: 45000 });
-  const d = new NativeDriver(page, { transport: 'mouse' });
+  const d = new NativeDriver(page);
   let s = await d.state();
   if (s.error) throw new Error('重载后 fatal=' + String(s.error));
   if (s.ui === 'UI01' || s.screen === 'Boot') { await d.tapRegion('RetryButton'); }
@@ -71,7 +89,7 @@ test('原生冷启动 UI01→UI03，七辅助页与选关选英雄全导航，�
   test.setTimeout(120000);
   const { driver: d, errors } = await openNativeApp(page);
   let s = await d.state();
-  expect(s.appVersion).toBe('0.18.0-native');
+  expectSupportedNativeVersion(s.appVersion);
   expect(s.mode).toBe('native');
   expect(s.ui).toBe('UI03');
   expect(s.bootDone).toBe(true);
@@ -127,11 +145,16 @@ test('原生冷启动 UI01→UI03，七辅助页与选关选英雄全导航，�
   expect(obs0!.enemies.length).toBeGreaterThan(0);
 
   const before = await d.state();
-  await d.dragJoystick({ dx: 90, dy: 35, holdMs: 560, magCss: 88 });
+  // Real finger down-right => W (+x,+y): down-right must move the player right and DOWN.
+  // Eight-way touch quantizes at the sector boundary: (90,35) is 21.25 deg, inside the
+  // right sector (<22.5 deg), so it correctly produces W=(1,0). Use 40.6 deg, unambiguously
+  // inside the down-right sector (22.5..67.5 deg), instead of asserting analog output.
+  await d.dragJoystick({ dx: 70, dy: 60, holdMs: 560, magCss: 88 });
   await page.waitForTimeout(70);
   const during = await d.state();
-  const moved = Math.hypot(during.player!.x - before.player!.x, during.player!.y - before.player!.y);
-  expect(moved, '真实摇杆拖动必须驱动世界位移').toBeGreaterThan(12);
+  const movedX = during.player!.x - before.player!.x, movedY = during.player!.y - before.player!.y;
+  expect(movedX, '真实触控向右下拖：W.x 必须增大').toBeGreaterThan(12);
+  expect(movedY, '真实触控向右下拖：W.y 必须增大（不得反向）').toBeGreaterThan(3);
 
   expect((await d.sd('devGodMode', true)).ok).toBe(true);
   expect((await d.sd('devSetSpawning', false)).ok).toBe(true);
@@ -349,9 +372,9 @@ test('AD01 死亡→确认/取消→保存失败同 attempt 重试复活；二�
   expect(obs.player.hp).toBeLessThanOrEqual(maxHp);
   expect(obs.player.hp).toBe(Math.max(1, Math.floor(maxHp / 2)));
   ui = await d.ui();
-  expect(ui.announcement, '复活成功返回战斗后 HUD 公告必须清空，不得残留 DEAD/你已倒下').toBe('');
+  expect(ui.announcement, '复活成功返回战斗后 HUD 公告必须清空：AnnounceLabel 不再活跃，不得残留 DEAD/你已倒下').toBeNull();
   expectNoInternalAnnouncement(ui, 'AD01 复活后 HUD');
-  expect(visibleUiText(ui), 'AD01 复活后 HUD 不应仍有死亡提示').not.toContain('你已倒下');
+  expect(compactVisibleUiText(ui), 'AD01 复活后 HUD 不应仍有死亡提示').not.toContain('你已倒下');
   await d.capture('08-native-ad01-revived');
 
   // 每局一次：无敌结束后再次真实受击死亡，复活机会不可再领取。
@@ -435,7 +458,7 @@ test('AD01 死亡→确认/取消→保存失败同 attempt 重试复活；二�
   expect(obs.result).toEqual(failedResultBeforeRetry);
   expect((await d.debug()).revision, '重试成功后不得再次落盘重复结算').toBe(revBeforeSettle + 1);
   const settledUi = await d.ui();
-  expect(visibleUiText(settledUi), '保存成功后不应再显示临时存档失败提示').not.toContain(FRIENDLY_STORAGE_NOTICE);
+  expect(compactVisibleUiText(settledUi), '保存成功后不应再显示临时存档失败提示').not.toContain(FRIENDLY_STORAGE_NOTICE_COMPACT);
   expect(visibleUiText(settledUi)).not.toMatch(RAW_BACKEND_LEAK);
   expectNoInternalAnnouncement(settledUi, '结算重试成功');
   expect(settledUi.buttons.some(b => b.id === 'RetryButton'), '成功态 RetryButton 不可再是活跃按钮').toBe(false);
@@ -457,7 +480,7 @@ test('AD01 死亡→确认/取消→保存失败同 attempt 重试复活；二�
   ui = await d.ui();
   expectNoInternalAnnouncement(ui, '重开新局 HUD');
   expect(ui.announcement ?? '', '重开新局不得继承上一局死亡公告').not.toBe('你已倒下');
-  expect(visibleUiText(ui), '重开新局 HUD 不应残留你已倒下').not.toContain('你已倒下');
+  expect(compactVisibleUiText(ui), '重开新局 HUD 不应残留你已倒下').not.toContain('你已倒下');
 
   // 重启到全新一局后再真实死亡→确认 AD01→复活：HUD 必须换成新的中文公告并在复活后清空。
   expect((await d.sd('devGodMode', true)).ok).toBe(true);
@@ -474,9 +497,9 @@ test('AD01 死亡→确认/取消→保存失败同 attempt 重试复活；二�
   expect(st.player!.hp).toBeGreaterThan(0);
   expect((await d.dev('devAdCalls')).length, '两局各主动观看一次 AD01').toBe(2);
   ui = await d.ui();
-  expect(ui.announcement, '重启新局复活后 HUD 公告必须清空，不得残留 DEAD 或你已倒下').toBe('');
+  expect(ui.announcement, '重启新局复活后 HUD 公告必须清空：AnnounceLabel 不再活跃，不得残留 DEAD 或你已倒下').toBeNull();
   expectNoInternalAnnouncement(ui, '重启新局 AD01 复活后');
-  expect(visibleUiText(ui)).not.toContain('你已倒下');
+  expect(compactVisibleUiText(ui)).not.toContain('你已倒下');
   await d.capture('23-native-restarted-run-ad01-revived');
   await expectNoFatal(d, errors);
 });
@@ -557,10 +580,10 @@ test('20:00 到达时限即 victory 不自动结算：选择继续无尽或结�
 });
 
 async function waitAuxPrimary(d: NativeDriver, panel: string, timeoutMs = 6000): Promise<NativeRegion> {
-  const re = new RegExp('^' + panel + '/ListRoot/Item[0-9]+/PrimaryButton$');
   let hit: NativeRegion | undefined;
   await expect.poll(async () => {
-    const rs = activeItemPrimaries(await d.regions(), panel);
+    const [regions, ui] = await Promise.all([d.regions(), d.ui()]);
+    const rs = activeItemPrimaries(regions, ui, panel);
     hit = rs[0];
     return rs.length;
   }, { timeout: timeoutMs, message: panel + ' 必须有真实可点的奖励按钮' }).toBeGreaterThan(0);
@@ -584,7 +607,7 @@ test('AD02/AD03 提前解锁：主动确认、取消不请求、完整观看后�
       await page.waitForTimeout(160);
     }
     let item = await waitAuxPrimary(d, 'EarlyUnlockPanel');
-    expect(item.path).toBe('EarlyUnlockPanel/ListRoot/Item0/PrimaryButton');
+    expect(item.path).toBe('EarlyUnlockPanel/ListRoot/AuxLayout_ListViewport_EarlyUnlockPanel/AuxLayout_ListViewContent/Item0/PrimaryButton');
     const grantedItem = item;
     // AD02 与 AD03 串联在同一页运行；广告调用与 dev 记录累计，必须用目标开始时的基线审计新增次数。
     const baselineDebug = await d.debug();
@@ -663,14 +686,17 @@ test('AD02/AD03 提前解锁：主动确认、取消不请求、完整观看后�
     const revAfter = dbg.revision;
     adUi = await d.ui();
     expect(visibleUiText(adUi), target.kind + ' 保存成功弹窗不得残留原始后端错误或临时失败提示').not.toMatch(RAW_BACKEND_LEAK);
-    expect(visibleUiText(adUi)).not.toContain(FRIENDLY_STORAGE_NOTICE);
+    expect(compactVisibleUiText(adUi)).not.toContain(FRIENDLY_STORAGE_NOTICE_COMPACT);
     await d.capture('18-native-' + target.kind + '-saved');
 
     // 成功态真实点击“好的”关闭；随后基于最新快照验证已领取目标不可再操作。
     await d.tapRegion('PrimaryButton', { path: 'AuxModal/PrimaryButton' });
     await d.waitFor(x => x.auxModal === false && x.modal === null && x.auxPage === 'earlyUnlock', target.kind + ' 成功态关闭回提前解锁');
     const afterRegions = await d.regions();
-    expect(afterRegions.some(r => r.path === grantedItem.path), target.kind + ' 已领取条目的按钮不得仍作为活跃可点热区').toBe(false);
+    const afterUi = await d.ui();
+    const claimedButton = afterUi.buttons.find(b => b.path === grantedItem.path);
+    expect(claimedButton?.interactable ?? false, target.kind + ' 已领取条目的按钮不得仍可交互（若保留禁用态，interactable 必须为 false）').toBe(false);
+    expect(afterRegions.some(r => r.path === grantedItem.path && r.id === 'PrimaryButton' && (claimedButton?.interactable ?? false)), target.kind + ' 已领取条目的按钮不得仍为可点热区').toBe(false);
     // 用真实指针点击原已领取按钮所在坐标：即使条目仍在列表展示，也不能再开任何广告确认/发奖。
     const oldPoint = await d.pointFor(grantedItem);
     await d.tapAt(oldPoint.x, oldPoint.y);
@@ -682,7 +708,8 @@ test('AD02/AD03 提前解锁：主动确认、取消不请求、完整观看后�
     expect(dbg.revision, target.kind + ' 点击原目标旧坐标不得再次保存发奖').toBe(revAfter);
 
     // 列表可能保留下一把/下一名可提前解锁内容：它必须是不同的真实目标，打开确认后取消，绝不发第二份奖或第二次请求。
-    const nextItems = activeItemPrimaries(await d.regions(), 'EarlyUnlockPanel');
+    const [nextRegions, nextUi] = await Promise.all([d.regions(), d.ui()]);
+    const nextItems = activeItemPrimaries(nextRegions, nextUi, 'EarlyUnlockPanel');
     if (nextItems.length > 0) {
       const next = nextItems[0];
       expect(next.path, target.kind + ' 下一可点条目必须是不同内容，而非刚领取目标').not.toBe(grantedItem.path);
@@ -780,7 +807,7 @@ test('AD04 每日额外金币：取消不请求、故障保存同 attempt 重试
   const revAfter = dbg.revision;
   adUi = await d.ui();
   expect(visibleUiText(adUi), 'AD04 保存成功弹窗不得残留原始后端错误或临时失败提示').not.toMatch(RAW_BACKEND_LEAK);
-  expect(visibleUiText(adUi)).not.toContain(FRIENDLY_STORAGE_NOTICE);
+  expect(compactVisibleUiText(adUi)).not.toContain(FRIENDLY_STORAGE_NOTICE_COMPACT);
   await d.capture('22-native-AD04-saved-gold');
 
   // 成功态关闭成功弹窗；不重复保存、不二次加金币。

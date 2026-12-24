@@ -1,10 +1,11 @@
 /**
- * FULL S01 natural real-time acceptance for the v0.17 native Cocos build.
+ * FULL S01 natural real-time acceptance for the native Cocos phone-portrait build.
  *
  * Opt-in and intentionally expensive: it plays the natural 20:00 S01 duration with no acceleration,
  * skip, resource injection, or early force-kill. Enable with FULL_PLAYTHROUGH=1.
- * Only real mouse (default) or CDP touch (PLAYTHROUGH_TRANSPORT=touch) input drives the real UI
- * hit regions. A pre-boot guard exposes ONLY getState/getHitRegions/getDebug/getObservation and
+ * Only real CDP touch input drives the real UI hit regions in the configured phone projects;
+ * there is no mouse transport or transport switch. A pre-boot guard exposes ONLY
+ * getState/getHitRegions/getDebug/getObservation and
  * records/denies every dev-prefixed/startSolo call. Natural death is given up honestly (no ad revive) and
  * fails the natural-victory gate; it is never reported as a clear.
  *
@@ -14,19 +15,19 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
-import { NativeDriver, type NativeRegion, type NativeState, openNativeApp } from './native';
+import { NativeDriver, type NativeRegion, type NativeState, openNativeApp, expectSupportedNativeVersion } from './native';
 import { RunReporter, makeRunId, PACKAGE_ROOT } from '../autoplay/reporter';
 import { chooseAim, chooseBattleMove, hpRatioOf, quantizeDir8, rankCards, type MoveMode } from '../autoplay/policy';
 
 const FULL = process.env.FULL_PLAYTHROUGH === '1';
-const TRANSPORT: 'mouse' | 'touch' = process.env.PLAYTHROUGH_TRANSPORT === 'touch' ? 'touch' : 'mouse';
+const TRANSPORT = 'touch' as const;
 const DEFAULT_MAX_WALL_MS = 1_350_000;
 
 class RealJoystick {
   private down = false;
   private key = '';
   private cdp: any = null;
-  constructor(private readonly page: Page, private readonly transport: 'mouse' | 'touch', private readonly cx: number, private readonly cy: number, private readonly mag: number) {}
+  constructor(private readonly page: Page, private readonly cx: number, private readonly cy: number, private readonly mag: number) {}
   private async client(): Promise<any> {
     if (!this.cdp) this.cdp = await this.page.context().newCDPSession(this.page);
     return this.cdp;
@@ -36,39 +37,23 @@ class RealJoystick {
     const len = Math.hypot(dir.x, dir.y) || 1;
     const ux = dir.x / len, uy = dir.y / len;
     const key = Math.round(ux * 100) + ',' + Math.round(uy * 100);
-    const tx = this.cx + ux * this.mag, ty = this.cy - uy * this.mag;
-    if (this.transport === 'touch') {
-      const cdp = await this.client();
-      if (!this.down) {
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [this.tp(this.cx, this.cy)] });
-        this.down = true; this.key = '';
-        await this.page.waitForTimeout(22);
-      }
-      if (key !== this.key) {
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [this.tp(tx, ty)] });
-        this.key = key;
-      }
-    } else {
-      if (!this.down) {
-        await this.page.mouse.move(this.cx, this.cy);
-        await this.page.mouse.down();
-        this.down = true; this.key = '';
-        await this.page.waitForTimeout(22);
-      }
-      if (key !== this.key) {
-        await this.page.mouse.move(tx, ty, { steps: 2 });
-        this.key = key;
-      }
+    // W and finger-screen y both grow downward; world heading maps to the same finger direction.
+    const tx = this.cx + ux * this.mag, ty = this.cy + uy * this.mag;
+    const cdp = await this.client();
+    if (!this.down) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [this.tp(this.cx, this.cy)] });
+      this.down = true; this.key = '';
+      await this.page.waitForTimeout(22);
+    }
+    if (key !== this.key) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [this.tp(tx, ty)] });
+      this.key = key;
     }
   }
   async release(): Promise<void> {
     if (!this.down) return;
-    if (this.transport === 'touch') {
-      const cdp = await this.client();
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    } else {
-      await this.page.mouse.up();
-    }
+    const cdp = await this.client();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     this.down = false; this.key = '';
   }
 }
@@ -95,7 +80,6 @@ function quantile(sorted: number[], p: number): number {
 test.use({ trace: 'off' });
 
 test.describe('S01 full natural 20-minute real-time playthrough (native Cocos heavy suite)', () => {
-  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   test.skip(!FULL, 'Heavy natural 20-minute S01 suite: set FULL_PLAYTHROUGH=1 to run it.');
 
   test('S01/C01 real pointer navigation, natural live survival, training/upgrades, fixed CHEST02, natural 20:00 victory and persisted settlement', async ({ page }, testInfo) => {
@@ -217,18 +201,20 @@ test.describe('S01 full natural 20-minute real-time playthrough (native Cocos he
     let unknownSince = 0;
     let lastModeLogged = '';
     let lastModeLoggedAt = 0;
+    let activeJoystick: RealJoystick | null = null;
 
     try {
-      const opened = await openNativeApp(page, { transport: TRANSPORT, reporter });
+      const opened = await openNativeApp(page, { reporter });
       const d = opened.driver;
       const errors = opened.errors;
       const geo = await d.geometry();
-      const joy = new RealJoystick(page, TRANSPORT, geo.box.x + geo.box.width / 2, geo.box.y + geo.box.height / 2, Math.max(52, 100 * geo.scale));
+      const joy = new RealJoystick(page, geo.box.x + geo.box.width / 2, geo.box.y + geo.box.height / 2, Math.max(52, 100 * geo.scale));
+      activeJoystick = joy;
 
       await d.capture('00_native_landing');
       const landing = await d.state();
       if (!landing.ready || landing.ui !== 'UI03' || landing.screen !== 'Home') throw new Error('首页未就绪: ' + JSON.stringify(landing));
-      if (landing.appVersion !== '0.18.0-native') throw new Error('非原生最终构建: ' + String(landing.appVersion));
+      expectSupportedNativeVersion(landing.appVersion, '完整对局必须运行移动轮次原生构建');
 
       // Real UI navigation: UI03 -> UI04 S01 -> UI05 C01 -> Confirm -> UI13.
       await d.tapRegion('StartButton');
@@ -541,7 +527,7 @@ test.describe('S01 full natural 20-minute real-time playthrough (native Cocos he
     } catch (e) {
       runError = e;
       try { await reporter.event('full_playthrough_exception', { message: e instanceof Error ? (e.stack || e.message) : String(e), wallMs: Date.now() - totalStart, outcomeMode, battleWallMs: battleStartWall > 0 ? Date.now() - battleStartWall : null }); } catch { /* preserve original error */ }
-      try { await page.mouse.up().catch(() => undefined); } catch { /* best-effort real pointer release */ }
+      try { await activeJoystick?.release(); } catch { /* best-effort real touch release */ }
       try { await reporter.screenshot(page, '99_exception_state'); } catch { /* page may be gone */ }
       try {
         guard = await page.evaluate(() => {

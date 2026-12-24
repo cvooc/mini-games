@@ -1,4 +1,6 @@
-/** Package a completed Cocos Web export for release: copy, checksum manifest and zip. */
+/** Package the completed Cocos web-mobile export for release.
+ * Mobile-only policy (docs/22): desktop packages are retired and must never
+ * be produced, re-used, or listed as current deliverables. */
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -7,17 +9,32 @@ import { deflateRawSync } from 'node:zlib';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, '../..');
-const validChannels = new Set(['web-desktop', 'web-mobile']);
-const channel = process.argv[2];
-if (!validChannels.has(channel)) {
-  console.error('Usage: node tooling/scripts/package-release.mjs <web-desktop|web-mobile>');
+const CHANNEL = 'web-mobile';
+const args = process.argv.slice(2);
+if (args.includes('--help')) {
+  console.log('Usage: node tooling/scripts/package-release.mjs web-mobile [--dry-run]');
+  console.log('Packages only the Cocos web-mobile build. The desktop channel is retired.');
+  process.exit(0);
+}
+const dryRun = args.includes('--dry-run');
+const positional = args.filter((arg) => arg !== '--dry-run');
+const unknownFlags = positional.filter((arg) => arg.startsWith('-'));
+if (unknownFlags.length > 0 || positional.length !== 1 || positional[0] !== CHANNEL) {
+  const requested = positional.find((arg) => !arg.startsWith('-'));
+  if (requested && /desktop/i.test(requested)) {
+    console.error('[package-release] web-desktop is retired: desktop packages are not deliverables. Use only web-mobile.');
+  } else {
+    console.error('Usage: node tooling/scripts/package-release.mjs web-mobile [--dry-run]');
+  }
   process.exit(2);
 }
-const sourceDir = join(packageRoot, 'cocos', 'time-survival', 'build', channel);
-const outDir = join(packageRoot, 'dist', channel);
-const zipPath = join(packageRoot, 'dist', `time-survival-${channel}.zip`);
-const manifestPath = join(packageRoot, 'dist', 'release-manifest.json');
-if (!existsSync(join(sourceDir, 'index.html'))) throw new Error(`Missing Cocos build at ${sourceDir}`);
+const sourceDir = join(packageRoot, 'cocos', 'time-survival', 'build', CHANNEL);
+const distDir = join(packageRoot, 'dist');
+const outDir = join(distDir, CHANNEL);
+const zipPath = join(distDir, `time-survival-${CHANNEL}.zip`);
+const manifestPath = join(distDir, 'release-manifest.json');
+const legacyDesktopPaths = [join(distDir, 'web-desktop'), join(distDir, 'time-survival-web-desktop.zip')];
+if (!existsSync(join(sourceDir, 'index.html'))) throw new Error(`Missing Cocos web-mobile build at ${sourceDir}. Build the web-mobile channel first; desktop output is not accepted.`);
 
 function filesUnder(dir, base = dir) {
   const out = [];
@@ -64,6 +81,20 @@ function createZip(files) {
 
 const sourceFiles = filesUnder(sourceDir);
 if (sourceFiles.length === 0) throw new Error('Build contains no files');
+const sourceBytes = sourceFiles.reduce((sum, f) => sum + f.bytes, 0);
+if (dryRun) {
+  console.log(`[package-release] dry-run ${CHANNEL} (mobile-only): ${sourceFiles.length} files, ${sourceBytes} bytes; no files written`);
+  if (existsSync(manifestPath)) {
+    try {
+      const previous = JSON.parse(readFileSync(manifestPath, 'utf8'));
+      const channels = previous && previous.channels ? Object.keys(previous.channels) : [];
+      console.log(`[package-release] dry-run manifest channels would become [${CHANNEL}] (currently [${channels.join(', ')}])`);
+    } catch { console.log('[package-release] dry-run existing manifest is unreadable and would be rebuilt cleanly'); }
+  }
+  const leftovers = legacyDesktopPaths.filter((path) => existsSync(path)).map((path) => relative(packageRoot, path).split(sep).join('/'));
+  if (leftovers.length) console.log(`[package-release] dry-run would remove retired desktop deliverables: ${leftovers.join(', ')}`);
+  process.exit(0);
+}
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 for (const file of sourceFiles) {
@@ -79,16 +110,29 @@ if (existsSync(zipPath)) rmSync(zipPath, { force: true });
 const archive = createZip(outputFiles);
 writeFileSync(zipPath, archive);
 
-let manifest = { schemaVersion: 1, generator: 'tooling/scripts/package-release.mjs', channels: {} };
-if (existsSync(manifestPath)) {
-  try { const previous = JSON.parse(readFileSync(manifestPath, 'utf8')); if (previous?.schemaVersion === 1 && previous.channels) manifest = previous; } catch { /* regenerate a clean manifest */ }
+// Desktop deliverables from the retired channel must not remain beside the mobile package.
+for (const legacyPath of legacyDesktopPaths) {
+  if (!existsSync(legacyPath)) continue;
+  rmSync(legacyPath, { recursive: true, force: true });
+  console.log(`[package-release] removed retired desktop deliverable ${relative(packageRoot, legacyPath).split(sep).join('/')}`);
 }
+const desktopLeftovers = readdirSync(distDir).filter((name) => /desktop/i.test(name));
+if (desktopLeftovers.length > 0) throw new Error('Desktop deliverables must not remain in dist: ' + desktopLeftovers.join(', '));
+
+// New manifests are mobile-only: legacy manifest channels (including web-desktop) are not carried forward.
+const manifest = {
+  schemaVersion: 2,
+  generator: 'tooling/scripts/package-release.mjs',
+  channelPolicy: 'mobile-only',
+  retiredChannels: ['web-desktop'],
+  channels: {},
+};
 const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
-manifest.channels[channel] = {
+manifest.channels[CHANNEL] = {
   packagedAt: new Date().toISOString(),
-  source: `cocos/time-survival/build/${channel}`,
-  directory: `dist/${channel}`,
-  zip: `dist/time-survival-${channel}.zip`,
+  source: `cocos/time-survival/build/${CHANNEL}`,
+  directory: `dist/${CHANNEL}`,
+  zip: `dist/time-survival-${CHANNEL}.zip`,
   packageVersion: pkg.version,
   fileCount: outputFiles.length,
   bytes: outputFiles.reduce((sum, f) => sum + f.bytes, 0),
@@ -97,7 +141,7 @@ manifest.channels[channel] = {
   files: outputFiles.map(f => ({ path: f.relative, bytes: f.bytes, sha256: sha256(f.absolute) })),
 };
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-const entry = manifest.channels[channel];
-console.log(`[package-release] ${channel}: ${entry.fileCount} files, ${entry.bytes} bytes -> ${entry.zip} (${entry.zipBytes} bytes)`);
+const entry = manifest.channels[CHANNEL];
+console.log(`[package-release] ${CHANNEL} (mobile-only): ${entry.fileCount} files, ${entry.bytes} bytes -> ${entry.zip} (${entry.zipBytes} bytes)`);
 console.log(`[package-release] zip sha256 ${entry.zipSha256}`);
-console.log(`[package-release] manifest ${relative(packageRoot, manifestPath)} updated`);
+console.log(`[package-release] manifest ${relative(packageRoot, manifestPath)} updated; active channels: ${Object.keys(manifest.channels).join(', ')}`);

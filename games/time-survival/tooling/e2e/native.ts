@@ -1,10 +1,21 @@
-/** Native Cocos E2E bridge: only real mouse/CDP touch input and read-only runtime hooks.
- * Design coordinates are 720x1280 letterboxed into the real #GameCanvas bounding box.
+/** Native Cocos E2E bridge for the mobile-only suite: real CDP touch and read-only runtime hooks.
+ * Phone portrait logical coordinates map through the live #GameCanvas rectangle.
+ * No mouse/desktop transport is exposed: every tap and drag here is a real touch sequence.
  */
 import { expect, type Page } from '@playwright/test';
 import { RunReporter, makeRunId } from '../autoplay/reporter';
 
-export type InputTransport = 'mouse' | 'touch';
+export type InputTransport = 'touch';
+export const TOUCH_TRANSPORT: InputTransport = 'touch';
+/** Product build identity expected for this round. */
+export const NATIVE_APP_VERSION = '0.19.0-native';
+/** @deprecated Transitional read-compat for the v0.18 build until the runtime version bump lands. */
+export const LEGACY_NATIVE_APP_VERSION = '0.18.0-native';
+/** Accept only the known native series while runtime owners land the v0.19 bump. Tighten after build. */
+export const SUPPORTED_NATIVE_APP_VERSIONS: readonly string[] = [LEGACY_NATIVE_APP_VERSION, NATIVE_APP_VERSION];
+export function expectSupportedNativeVersion(actual: unknown, label = '原生构建版本'): void {
+  expect(SUPPORTED_NATIVE_APP_VERSIONS, label + '：仅接受原生移动轮次的已知构建，实际=' + String(actual)).toContain(actual);
+}
 export type NativeState = Record<string, any>;
 export type NativeDebug = Record<string, any>;
 export type NativeObservation = Record<string, any>;
@@ -40,8 +51,10 @@ export interface Geometry {
   offsetX: number; offsetY: number;
   fitsViewport: boolean;
 }
-export interface TapOptions { path?: string; timeoutMs?: number; holdMs?: number; transport?: InputTransport }
+export interface TapOptions { path?: string; timeoutMs?: number; holdMs?: number }
+/** dx/dy describe the finger's screen displacement and desired world heading: right/down are positive. */
 export interface DragOptions { dx: number; dy: number; holdMs?: number; moveMs?: number; magCss?: number; release?: boolean }
+export interface PanOptions { holdMs?: number; moveMs?: number; steps?: number; settleMs?: number }
 
 export function slimState(s: NativeState): Record<string, unknown> {
   const p = s.player || null;
@@ -57,11 +70,10 @@ export function slimState(s: NativeState): Record<string, unknown> {
 }
 
 export class NativeDriver {
-  readonly transport: InputTransport;
+  readonly transport = TOUCH_TRANSPORT;
   readonly reporter: RunReporter | null;
   private cdp: any = null;
-  constructor(readonly page: Page, opts: { transport?: InputTransport; reporter?: RunReporter | null } = {}) {
-    this.transport = opts.transport || 'mouse';
+  constructor(readonly page: Page, opts: { reporter?: RunReporter | null } = {}) {
     this.reporter = opts.reporter || null;
   }
   state(): Promise<NativeState> { return this.page.evaluate(() => (window as any).__TIME_SURVIVAL__.getState()); }
@@ -206,23 +218,20 @@ export class NativeDriver {
     await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
   }
   private async touchPoint(x: number, y: number): Promise<Record<string, number>> { return { x, y, id: 1, radiusX: 6, radiusY: 6, force: 1 }; }
-  async tapAt(x: number, y: number, transport = this.transport, holdMs = 75): Promise<void> {
-    if (transport === 'touch') {
-      await this.touch('touchStart', [await this.touchPoint(x, y)]);
+  /** Dispatch a real phone touch press/release. There is no mouse fallback. */
+  async tapAt(x: number, y: number, holdMs = 75): Promise<void> {
+    await this.touch('touchStart', [await this.touchPoint(x, y)]);
+    try {
       await this.page.waitForTimeout(holdMs);
+    } finally {
       await this.touch('touchEnd', []);
-    } else {
-      await this.page.mouse.move(x, y);
-      await this.page.mouse.down();
-      await this.page.waitForTimeout(holdMs);
-      await this.page.mouse.up();
     }
     await this.page.waitForTimeout(110);
   }
   async tapRegion(id: string, opts: TapOptions = {}): Promise<void> {
     const region = await this.findRegion(id, opts.path, opts.timeoutMs ?? 4500);
     const { x, y } = await this.pointFor(region);
-    await this.tapAt(x, y, opts.transport ?? this.transport, opts.holdMs ?? 75);
+    await this.tapAt(x, y, opts.holdMs ?? 75);
   }
   async waitFor(pred: (s: NativeState) => boolean, label: string, timeoutMs = 9000): Promise<NativeState> {
     const end = Date.now() + timeoutMs;
@@ -237,18 +246,20 @@ export class NativeDriver {
     }
     return s;
   }
-  /** Drag from a free canvas center by a world-space direction (right/up positive); holds and releases real pointer/touch. */
+  /** Drag from a free canvas center by desired W direction (right/down positive): the finger follows the
+   * same direction on screen and the simulation must move the player that way. Releases real touch. */
   async dragJoystick(o: DragOptions): Promise<void> {
     const g = await this.geometry();
     const len = Math.hypot(o.dx, o.dy) || 1;
     const ux = o.dx / len, uy = o.dy / len;
     const mag = o.magCss ?? Math.max(48, 90 * g.scale);
     const sx = g.box.x + g.box.width / 2, sy = g.box.y + g.box.height / 2;
-    const ex = sx + ux * mag, ey = sy - uy * mag;
+    const ex = sx + ux * mag, ey = sy + uy * mag;
     const moveMs = o.moveMs ?? 140, holdMs = o.holdMs ?? 360;
     const steps = 5;
-    if (this.transport === 'touch') {
-      await this.touch('touchStart', [await this.touchPoint(sx, sy)]);
+    await this.touch('touchStart', [await this.touchPoint(sx, sy)]);
+    let released = false;
+    try {
       await this.page.waitForTimeout(25);
       for (let i = 1; i <= steps; i++) {
         const t = i / steps;
@@ -256,23 +267,36 @@ export class NativeDriver {
         await this.page.waitForTimeout(moveMs / steps);
       }
       await this.page.waitForTimeout(holdMs);
-      if (o.release !== false) await this.touch('touchEnd', []);
-    } else {
-      await this.page.mouse.move(sx, sy);
-      await this.page.mouse.down();
-      await this.page.waitForTimeout(25);
+    } finally {
+      if (o.release !== false) {
+        await this.touch('touchEnd', []);
+        released = true;
+      }
+    }
+    if (!released) await this.page.waitForTimeout(0);
+  }
+  async releaseJoystick(): Promise<void> {
+    await this.touch('touchEnd', []);
+  }
+  /** Generic real-touch pan in logical px (used for ScrollView swipes, never for gameplay input). */
+  async panLogical(from: { x: number; y: number }, to: { x: number; y: number }, opts: PanOptions = {}): Promise<void> {
+    const g = await this.geometry();
+    const sx = g.box.x + from.x * g.scaleX, sy = g.box.y + from.y * g.scaleY;
+    const ex = g.box.x + to.x * g.scaleX, ey = g.box.y + to.y * g.scaleY;
+    const steps = Math.max(2, opts.steps ?? 8), moveMs = Math.max(20, opts.moveMs ?? 240), holdMs = Math.max(0, opts.holdMs ?? 40);
+    await this.touch('touchStart', [await this.touchPoint(sx, sy)]);
+    try {
+      await this.page.waitForTimeout(18);
       for (let i = 1; i <= steps; i++) {
         const t = i / steps;
-        await this.page.mouse.move(sx + (ex - sx) * t, sy + (ey - sy) * t);
+        await this.touch('touchMove', [await this.touchPoint(sx + (ex - sx) * t, sy + (ey - sy) * t)]);
         await this.page.waitForTimeout(moveMs / steps);
       }
       await this.page.waitForTimeout(holdMs);
-      if (o.release !== false) await this.page.mouse.up();
+    } finally {
+      await this.touch('touchEnd', []);
     }
-  }
-  async releaseJoystick(): Promise<void> {
-    if (this.transport === 'touch') await this.touch('touchEnd', []);
-    else await this.page.mouse.up();
+    await this.page.waitForTimeout(opts.settleMs ?? 260);
   }
   async moveTowardWorld(target: { x: number; y: number }, maxDrags = 10, holdMs = 260): Promise<NativeObservation | null> {
     for (let i = 0; i < maxDrags; i++) {
@@ -292,7 +316,7 @@ export class NativeDriver {
 
 export interface OpenResult { driver: NativeDriver; errors: string[]; consoleErrors: string[]; pageErrors: string[] }
 
-export async function openNativeApp(page: Page, opts: { transport?: InputTransport; reporter?: RunReporter | null; enterHome?: boolean } = {}): Promise<OpenResult> {
+export async function openNativeApp(page: Page, opts: { reporter?: RunReporter | null; enterHome?: boolean } = {}): Promise<OpenResult> {
   const errors: string[] = [], consoleErrors: string[] = [], pageErrors: string[] = [];
   // Audit screenshots/events are opt-in so default runs do not litter reports. Every test gets
   // its own append-only directory beneath tooling/reports/autoplay when QA_NATIVE_CAPTURE=1.
@@ -308,7 +332,7 @@ export async function openNativeApp(page: Page, opts: { transport?: InputTranspo
   page.on('console', m => { if (m.type() === 'error') { consoleErrors.push(m.text()); errors.push('console: ' + m.text()); } });
   await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForFunction(() => { try { return (window as any).__TIME_SURVIVAL__?.getState().bootDone === true; } catch { return false; } }, null, { timeout: 45000 });
-  const driver = new NativeDriver(page, { transport: opts.transport || 'mouse', reporter });
+  const driver = new NativeDriver(page, { reporter });
   const s = await driver.state();
   if (s.error) throw new Error('原生启动 fatal error=' + String(s.error) + ' stack=' + String(s.stack || ''));
   if (opts.enterHome !== false) {
@@ -326,8 +350,8 @@ export async function expectNoFatal(driver: NativeDriver, errors: string[]): Pro
   expect(errors, '真实运行无 console/page 错误').toEqual([]);
 }
 
-export async function realSelectBattle(page: Page, transport: InputTransport = 'mouse', stageIdx = 0, heroIdx = 0): Promise<NativeDriver> {
-  const opened = await openNativeApp(page, { transport });
+export async function realSelectBattle(page: Page, stageIdx = 0, heroIdx = 0): Promise<NativeDriver> {
+  const opened = await openNativeApp(page);
   const d = opened.driver;
   await d.tapRegion('StartButton');
   await d.waitFor(s => s.ui === 'UI04' && s.screen === 'Stage', '开始→选关 UI04');
@@ -336,6 +360,6 @@ export async function realSelectBattle(page: Page, transport: InputTransport = '
   await d.tapRegion('HeroButton' + heroIdx);
   await d.tapRegion('ConfirmButton');
   const started = await d.waitFor(s => s.ui === 'UI13' && s.screen === 'Battle' && s.runStatus === 'running' && s.player !== null, '真实选角进入战斗 UI13', 30000);
-  expect(started.appVersion, '必须运行 v0.18 原生 Cocos 多场景构建').toBe('0.18.0-native');
+  expectSupportedNativeVersion(started.appVersion, '必须运行移动轮次的原生 Cocos 多场景构建（真实触控选角）');
   return d;
 }

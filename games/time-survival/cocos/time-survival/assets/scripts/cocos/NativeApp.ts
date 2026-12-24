@@ -10,18 +10,21 @@ import { createAudioSafe, type AudioHolder } from '../app/audioSafe';
 import { GAME_DATA } from '../data/gameData';
 import { createRunSimulation, createSimContent } from '../core/sim/index';
 import { getMetaRuntime, metaRunResources } from '../app/metaAuthority';
-import { adName, fmtClock, fmtInt, heroName, stageName } from '../app/i18n';
+import { adName, fmtClock, fmtInt, heroName, passiveName, stageName, weaponNameForHero } from '../app/i18n';
 import * as vm from '../app/viewModels';
 import { startDisplayNamesLoad, DISPLAY_NAMES_RESOURCE_PATH, type DisplayNamesPending } from '../app/displayNamesRuntime';
-import { chestResultDisplay, formatWeaponLoadout, settlementUnlockNames, upgradeCardDisplay } from '../app/runDisplayText';
+import { chestResultDisplay, settlementUnlockNames, upgradeCardDisplay } from '../app/runDisplayText';
 import { NativeAtlas } from './NativeAtlas';
 import { NativeWorld } from './NativeWorld';
 import { NativeAuxPages } from './NativeAuxPages';
 import { NativeSkin } from './NativeSkin';
-import { joystickDirection, joystickKnobOffset } from '../app/native-control';
+import { sampleJoystick } from '../app/native-joystick';
 import { friendlyStorageFailureNotice, nativeAnnouncementText, nativeButtonPalette } from '../app/native-feedback';
 import { computeNativeViewport, type NativeViewport } from './NativeViewport';
+import { readNativeViewport } from '../app/native-safe-area';
 import { layoutNativeScene } from './NativePageLayout';
+import { ToastController, detectReducedMotion, TOAST_FONT_SIZE } from '../app/native-toast';
+import { textWidth as measureToastLineWidth, buildHudSlotViews, HUD_WEAPON_SLOTS, HUD_PASSIVE_SLOTS, HUD_BACKDROP_ALPHA } from '../app/native-page-plan';
 
 export interface NativeRoots { battleLayer: Node; uiLayer: Node; modalLayer: Node }
 
@@ -126,6 +129,16 @@ export class NativeApp {
   private lastNewUnlocks: any[] = [];
   private toastUntil = 0;
   private toastText = '';
+  private toastCtl = new ToastController({ width: 720, height: 1280, safeTop: 0, safeBottom: 0 });
+  private toastBand = 112;
+  private toastReserveApplied = -1;
+  private toastModalKey: string | null = null;
+  private toastStyleKey = '';
+  private hudNodesReady = false;
+  private hudSlotKeys: Record<string, string> = {};
+  private hudIconKeys: Record<string, string> = {};
+  private desiredText = new WeakMap<Node, string>();
+  private layoutDirty = false;
   private moveX = 0;
   private moveY = 0;
   private joyId: number | null = null;
@@ -183,6 +196,8 @@ export class NativeApp {
     this.worldLayerNode = roots.battleLayer;
     this.attached = true; this.transitioning = false; this.pendingSceneKey = null; this.sceneLoadSeq += 1;
     this.bindSceneNodes();
+    // A new scene supplies a fresh authored ToastLabel; never inherit the previous label's style cache.
+    this.toastStyleKey = '';
     this.applyViewport();
     this.paintUi(true);
     this.bindButtons();
@@ -234,6 +249,7 @@ export class NativeApp {
     this.world = null;
     for (const name of ALL_PAGES) this.pages[name] = null;
     this.deathPanel = null; this.victoryChoice = null; this.reviveConfirm = null; this.toastNode = null;
+    this.hudNodesReady = false; this.hudSlotKeys = {}; this.hudIconKeys = {}; this.toastStyleKey = '';
     this.joystickRoot = null; this.joystickKnob = null; this.inputLayer = null;
   }
 
@@ -268,23 +284,33 @@ export class NativeApp {
   /** Recompute the logical W/H from the real CSS aspect, resize roots in place, then reflow + restyle. */
   public applyViewport(): void {
     if (this.disposed || !this.attached) return;
-    const vp = computeNativeViewport();
+    const vp = readNativeViewport(computeNativeViewport, globalThis);
     this.viewport = vp;
+    this.toastCtl.setViewport({ width: vp.width, height: vp.height, safeTop: vp.safeTop, safeBottom: vp.safeBottom });
+    this.toastCtl.setReducedMotion(detectReducedMotion(globalThis as any));
+    this.toastBand = this.toastCtl.getReservedBandHeight();
     try { view.setDesignResolutionSize(vp.width, vp.height, ResolutionPolicy.SHOW_ALL); } catch (_e) { /* tests */ }
-    layoutNativeScene({ uiLayer: this.roots.uiLayer, modalLayer: this.roots.modalLayer }, vp);
+    this.ensureHudBackdrop();
+    layoutNativeScene({ uiLayer: this.roots.uiLayer, modalLayer: this.roots.modalLayer }, vp, { toastBandHeight: this.toastBand });
     this.world?.setViewport(vp);
     this.paintUi(false);
-    try { this.skin?.setViewport(vp, { top: 0, bottom: 0 }); } catch (_e) { /* */ }
+    this.paintHudBars();
+    this.applyToastVisual();
+    try { this.skin?.setViewport(vp); } catch (_e) { /* */ }
   }
 
   private installSkin(): void {
     if (!this.atlas || !this.atlas.ready) return;
     try { this.skin?.dispose(); } catch (_e) { /* */ }
-    const vp = this.viewport ?? computeNativeViewport();
+    const vp = this.viewport ?? readNativeViewport(computeNativeViewport, globalThis);
+    this.hudIconKeys = {};
     try {
       this.skin = new NativeSkin(this.atlas, { uiLayer: this.roots.uiLayer, modalLayer: this.roots.modalLayer, auxHost: this.auxHost }, vp);
       this.skin.apply();
     } catch (e) { console.warn('[TimeSurvival] skin apply failed: ' + errText(e)); this.skin = null; }
+    // Icons become live children after apply; relayout once so labels reserve their icon slots.
+    this.layoutDirty = true;
+    this.relayoutCurrent(false);
   }
 
   /** After a fresh scene node tree has attached, repaint the screen state onto its widgets. */
@@ -293,7 +319,8 @@ export class NativeApp {
       const wanted = this.auxPage ?? 'growth'; this.auxPage = wanted;
       if (this.auxHost) this.auxHost.active = true;
       if (this.aux) { try { this.aux.open(wanted); } catch (e) { console.warn('[TimeSurvival] aux restore failed: ' + errText(e)); } }
-      for (const n of [this.deathPanel, this.victoryChoice, this.reviveConfirm, this.toastNode]) if (n) n.active = false;
+      for (const n of [this.deathPanel, this.victoryChoice, this.reviveConfirm]) if (n) n.active = false;
+      this.syncToastScope();
       return;
     }
     switch (this.screen) {
@@ -332,6 +359,8 @@ export class NativeApp {
 
   private onAuxNavigate(page: string): void {
     this.auxPage = page;
+    // Each auxiliary page is its own toast scope; queued toasts from the previous page must not leak.
+    this.syncToastScope();
     const target = auxSceneFor(page);
     if (target !== this.sceneKey) this.requestScene(target);
   }
@@ -457,6 +486,7 @@ export class NativeApp {
     if (this.victoryChoice) this.victoryChoice.active = false;
     if (this.reviveConfirm) this.reviveConfirm.active = false;
     if (this.auxHost) this.auxHost.active = false;
+    this.syncToastScope();
     this.requestScene(auxSceneFor(page));
   }
 
@@ -464,15 +494,33 @@ export class NativeApp {
   private page(name: string): Node | null { return this.pages[name] ?? null; }
   private child(pageName: string, child: string): Node | null { return this.page(pageName)?.getChildByName(child) ?? null; }
   private labelOf(pageName: string, child: string): Label | null { return this.child(pageName, child)?.getComponent(Label) ?? null; }
-  private setText(pageName: string, child: string, text: string): void { const l = this.labelOf(pageName, child); if (l) l.string = text; }
-  private setPanelText(panel: Node | null, child: string, text: string): void { const l = panel?.getChildByName(child)?.getComponent(Label) ?? null; if (l) l.string = text; }
+  /** Assign authored Label text and remember that geometry must be measured again. */
+  private setLabelString(l: Label | null, text: string): void {
+    if (!l) return;
+    const value = String(text ?? '');
+    const node = l.node;
+    // Same copy must not overwrite the wrapped Label.string written by layout.
+    if (this.desiredText.get(node) === value) return;
+    this.desiredText.set(node, value);
+    (node as any).__nativeRawText = value;
+    l.string = value;
+    this.layoutDirty = true;
+  }
+  private setText(pageName: string, child: string, text: string): void { this.setLabelString(this.labelOf(pageName, child), text); }
+  private setPanelText(panel: Node | null, child: string, text: string): void { this.setLabelString(panel?.getChildByName(child)?.getComponent(Label) ?? null, text); }
   private setPanelButton(panel: Node | null, button: string, text: string, on: boolean): void {
     const n = panel?.getChildByName(button); if (!n) return;
-    const l = n.getChildByName('Label')?.getComponent(Label) ?? null; if (l) l.string = text;
+    const l = n.getChildByName('Label')?.getComponent(Label) ?? null; this.setLabelString(l, text);
     const b = n.getComponent(Button); if (b) b.interactable = on;
     this.paintNativeButton(n);
   }
-  private setButtonLabel(pageName: string, button: string, text: string): void { const l = this.child(pageName, button)?.getChildByName('Label')?.getComponent(Label) ?? null; if (l) l.string = text; }
+  private setButtonLabel(pageName: string, button: string, text: string): void { this.setLabelString(this.child(pageName, button)?.getChildByName('Label')?.getComponent(Label) ?? null, text); }
+  /** Re-measure labels whose strings changed since the last paint, including loading/error states. */
+  private flushLayout(): void {
+    if (!this.attached || !this.viewport || this.disposed || !this.layoutDirty) return;
+    this.layoutDirty = false;
+    this.relayoutCurrent(false);
+  }
   private setInteractable(pageName: string, button: string, on: boolean): void {
     const n = this.child(pageName, button); const b = n?.getComponent(Button); if (!n || !b) return;
     b.interactable = on;
@@ -494,11 +542,71 @@ export class NativeApp {
     if (this.reviveConfirm) this.reviveConfirm.active = false;
     const target = SCREEN_SCENE[next];
     if (this.attached && target !== this.sceneKey) this.requestScene(target);
+    this.syncToastScope();
   }
 
-  private toast(text: string, ms = 2600): void {
-    this.toastText = text; this.toastUntil = nowMs() + ms;
-    if (this.toastNode) { const l = this.toastNode.getComponent(Label); if (l) l.string = text; this.toastNode.active = true; }
+  /** Keep the native modal/route scopes in step with the actual active nodes. */
+  private syncToastScope(): void {
+    if (this.disposed) return;
+    const route = this.screen === 'Aux' ? 'Aux:' + (this.auxPage ?? '') : (this.screen ?? '');
+    if (this.toastCtl.getBaseScope() !== route) { this.toastCtl.setRouteScope(route, nowMs()); this.toastModalKey = null; }
+    const modal = this.reviveConfirm?.active ? 'reviveConfirm' : this.victoryChoice?.active ? 'victoryChoice' : this.deathPanel?.active ? 'deathOffer' : null;
+    if (modal) {
+      if (this.toastModalKey !== modal) { this.toastCtl.openModalScope(modal); this.toastModalKey = modal; }
+    } else if (this.toastModalKey) {
+      this.toastCtl.closeModalScope(this.toastModalKey); this.toastModalKey = null;
+    }
+  }
+
+  private toast(text: string, ms?: number): void {
+    const clean = String(text ?? '').trim(); if (!clean) return;
+    // Capture the user-visible scope synchronously; async work validates this ticket later.
+    this.syncToastScope();
+    this.toastCtl.enqueue(clean, nowMs(), { ticket: this.toastCtl.captureTicket(), ...(ms !== undefined ? { holdMs: ms} : {}) });
+    this.applyToastVisual();
+  }
+
+  /** Paint the controlled toast on its dedicated, non-interactive ModalLayer node. */
+  private applyToastVisual(): void {
+    const node = this.toastNode;
+    const visual = this.toastCtl.getVisual();
+    const band = this.toastCtl.getReservedBandHeight();
+    if (band !== this.toastBand) { this.toastBand = band; if (this.viewport) this.relayoutCurrent(false); }
+    const reserve = visual.visible ? this.toastBand : 0;
+    if (reserve !== this.toastReserveApplied) {
+      this.toastReserveApplied = reserve;
+      try { this.skin?.setToastReserve(reserve); } catch (_e) { /* */ }
+    }
+    this.toastText = visual.visible ? visual.rawText : '';
+    if (!node) return;
+    node.active = visual.visible;
+    if (!visual.visible) { this.toastStyleKey = ''; return; }
+    const l = node.getComponent(Label), u = node.getComponent(UITransform);
+    if (l) {
+      const key = visual.rawText + '|' + visual.width + '|' + visual.height + '|' + visual.fontSize;
+      if (key !== this.toastStyleKey) {
+        l.string = visual.text; l.fontSize = visual.fontSize || TOAST_FONT_SIZE; l.lineHeight = visual.lineHeight;
+        l.enableWrapText = false; l.overflow = Label.Overflow.CLAMP; l.horizontalAlign = Label.HorizontalAlign.CENTER; l.verticalAlign = Label.VerticalAlign.CENTER;
+        this.toastStyleKey = key;
+      }
+      l.color = new Color(l.color.r, l.color.g, l.color.b, Math.round(255 * Math.max(0, Math.min(1, visual.opacity))));
+    }
+    if (u) u.setContentSize(Math.max(visual.width, visual.lines.reduce((m, s) => Math.max(m, measureToastLineWidth(s, visual.fontSize)), 0) + 24), visual.height);
+    node.setPosition(visual.x, visual.y, 0);
+  }
+
+  /** Re-run the active screen's geometry after text or toast-band changes; no visibility reset. */
+  private relayoutCurrent(resetVisibility = false): void {
+    if (!this.attached || !this.viewport || this.disposed) return;
+    this.ensureHudBackdrop();
+    layoutNativeScene({ uiLayer: this.roots.uiLayer, modalLayer: this.roots.modalLayer }, this.viewport, { toastBandHeight: this.toastBand });
+    this.paintUi(resetVisibility);
+    this.paintHudBars();
+    try {
+      this.skin?.setViewport(this.viewport);
+      this.toastReserveApplied = this.toastCtl.getVisual().visible ? this.toastBand : 0;
+      this.skin?.setToastReserve(this.toastReserveApplied);
+    } catch (_e) { /* */ }
   }
 
   /** Repaint on every interactability change so disabled controls are visibly muted. */
@@ -535,9 +643,20 @@ export class NativeApp {
     }
     const hud = this.page('BattleHud');
     if (hud) {
+      this.ensureHudBackdrop();
+      this.paintHudBackdrop();
       let g = hud.getComponent(Graphics); if (!g) g = hud.addComponent(Graphics);
       g.clear(); g.fillColor = new Color(8, 12, 16, 130);
-      const hd = dims(hud); g.rect(-hd.w / 2, hd.h / 2 - 240, hd.w, 240); g.fill();
+      const hd = dims(hud);
+      let bgH = 240;
+      for (const child of hud.children) {
+        if (!child.activeInHierarchy) continue;
+        const cu = child.getComponent(UITransform); if (!cu) continue;
+        const bottom = hd.h / 2 - child.position.y + cu.height / 2;
+        if (Number.isFinite(bottom)) bgH = Math.max(bgH, bottom + 14);
+      }
+      bgH = Math.min(hd.h, Math.ceil(bgH));
+      g.rect(-hd.w / 2, hd.h / 2 - bgH, hd.w, bgH); g.fill();
     }
     for (const modal of [this.deathPanel, this.victoryChoice, this.reviveConfirm]) {
       if (!modal) continue;
@@ -572,7 +691,6 @@ export class NativeApp {
       if (kg) { kg.clear(); kg.fillColor = new Color(255, 214, 150, 210); kg.circle(0, 0, 28); kg.fill(); }
       if (resetVisibility) this.joystickRoot.active = false;
     }
-    if (this.toastNode && resetVisibility) this.toastNode.active = false;
   }
 
   private bindButtons(): void {
@@ -640,6 +758,7 @@ export class NativeApp {
     this.setText('HomePage', 'GoldLabel', '金币 ' + fmtInt(Number(s.gold) || 0) + ' · 已通关 ' + (Number(s.clears) || 0) + ' 次');
     this.setText('HomePage', 'HeroLabel', '上次出战：' + heroName(String(s.lastHeroId || 'C01')) + ' · ' + stageName(String(s.lastStageId || 'S01')));
     this.setText('HomePage', 'Subtitle', '单指拖动 · 自动战斗 · 20 分钟生存');
+    this.setText('HomePage', 'Footer', '离线可玩 · 移动端原生场景');
   }
 
   private openStage(): void {
@@ -674,7 +793,9 @@ export class NativeApp {
       const node = this.child('HeroPage', 'HeroButton' + i); const c = cards[i];
       if (node) node.active = Boolean(c);
       if (!c) continue;
-      this.setButtonLabel('HeroPage', 'HeroButton' + i, c.name + '  ·  ' + c.statusLabel + '\n' + c.buttonLabel + (c.selected ? '  ✓' : ''));
+      // Each authored line is a semantic sentence (name / state + action); wrap/shrink keeps each phrase intact.
+    const state = c.statusLabel + (c.buttonLabel ? ' · ' + c.buttonLabel : '') + (c.selected ? ' ✓' : '');
+    this.setButtonLabel('HeroPage', 'HeroButton' + i, c.name + '\n' + state);
       this.setInteractable('HeroPage', 'HeroButton' + i, c.enabled);
     }
     const sel = cards.find((c: any) => c.id === this.selectedHeroId) ?? null;
@@ -803,21 +924,54 @@ export class NativeApp {
     this.world?.sync(this.snap, this.screen === 'Battle' || this.screen === 'Upgrade' || this.screen === 'Chest' || this.screen === 'Pause', this.runHeroId);
   }
 
+  /** Separate measured slots on an upgrade card; never concatenate tag, title, level and effect into one label. */
+  private ensureCardSlot(button: Node, name: string, template: Label | null): Label {
+    let n = button.getChildByName(name);
+    const created = !n;
+    if (!n) { n = new Node(name); button.addChild(n); }
+    // Dynamic children inherit the authored card's UI_2D layer; DEFAULT-layer nodes are never rendered.
+    n.layer = button.layer;
+    let l = n.getComponent(Label);
+    if (!l) l = n.addComponent(Label);
+    if (!n.getComponent(UITransform)) n.addComponent(UITransform);
+    if (created) {
+      l.fontSize = 28; l.lineHeight = 38;
+      l.color = template?.color ?? Color.WHITE.clone();
+      l.horizontalAlign = Label.HorizontalAlign.LEFT; l.verticalAlign = Label.VerticalAlign.TOP;
+      l.enableWrapText = false; l.overflow = Label.Overflow.CLAMP;
+    }
+    return l;
+  }
+
   private showUpgrade(): void {
     const cards: any[] = Array.isArray(this.snap?.cards) ? this.snap.cards : [];
     for (let i = 0; i < 3; i += 1) {
       const node = this.child('UpgradePage', 'CardButton' + i); const c = cards[i];
       if (node) node.active = Boolean(c);
-      if (!c) continue;
+      if (!c || !node) continue;
       const tag = c.tag === 'new' ? '【新】' : c.tag === 'upgrade' ? '【升级】' : '【补给】';
       const display = upgradeCardDisplay(c, this.runHeroId, this.snap);
-      this.setButtonLabel('UpgradePage', 'CardButton' + i, tag + ' ' + display.title + '\n' + (display.subtitle ? display.subtitle + ' · ' : '') + display.description);
-      this.setInteractable('UpgradePage', 'CardButton' + i, true);
+      const buttonName = 'CardButton' + i;
+      const template = node.getChildByName('Label')?.getComponent(Label) ?? null;
+      this.setButtonLabel('UpgradePage', buttonName, display.title);
+      this.setLabelString(this.ensureCardSlot(node, 'UpgradeTagLabel', template), tag);
+      this.setLabelString(this.ensureCardSlot(node, 'UpgradeLevelLabel', template), display.subtitle ?? '');
+      this.setLabelString(this.ensureCardSlot(node, 'UpgradeDescLabel', template), display.description ?? '');
+      this.setInteractable('UpgradePage', buttonName, true);
     }
-    this.setButtonLabel('UpgradePage', 'RerollButton', '刷新强化（' + (this.snap?.rerollCost ?? 0) + '）');
-    this.setButtonLabel('UpgradePage', 'SkipButton', '跳过（+' + (this.snap?.skipRefund ?? 0) + ' 经验）');
     const res = this.snap?.player?.resources ?? {};
-    this.setText('UpgradePage', 'Hint', '选择一张强化  ·  剩余刷新 ' + (res.reroll ?? 0) + ' / 跳过 ' + (res.skip ?? 0) + ' / 放逐 ' + (res.banish ?? 0));
+    const count = (value: unknown): number => Math.max(0, Math.floor(Number(value ?? 0) || 0));
+    const rerollCost = count(this.snap?.rerollCost), rerollLeft = count(res.reroll);
+    const skipRefund = count(this.snap?.skipRefund), skipLeft = count(res.skip), banishLeft = count(res.banish);
+    // Affordance follows the same resource gate as the simulator. A zero-balance
+    // control stays readable but muted and non-interactable instead of silently doing nothing.
+    const canReroll = rerollLeft >= rerollCost;
+    const canSkip = skipLeft > 0;
+    this.setButtonLabel('UpgradePage', 'RerollButton', canReroll ? '刷新强化（消耗 ' + rerollCost + '）' : '刷新强化（次数不足）');
+    this.setButtonLabel('UpgradePage', 'SkipButton', canSkip ? '跳过（获得 +' + skipRefund + ' 经验）' : '跳过（次数不足）');
+    this.setInteractable('UpgradePage', 'RerollButton', canReroll);
+    this.setInteractable('UpgradePage', 'SkipButton', canSkip);
+    this.setText('UpgradePage', 'Hint', '选择一张强化  ·  可用：刷新 ' + rerollLeft + ' / 跳过 ' + skipLeft + ' / 放逐 ' + banishLeft);
     this.setScreen('Upgrade');
   }
 
@@ -829,12 +983,16 @@ export class NativeApp {
 
   private onReroll(): void {
     if (!this.sim) return;
+    const res = this.snap?.player?.resources ?? {};
+    if (Math.max(0, Math.floor(Number(res.reroll ?? 0) || 0)) < Math.max(0, Math.floor(Number(this.snap?.rerollCost ?? 0) || 0))) { this.toast('刷新次数不足'); return; }
     try { this.sim.reroll(); } catch (e) { console.warn('[TimeSurvival] reroll failed', e); this.toast('操作未能完成，请稍后重试。'); return; }
     this.afterAction();
   }
 
   private onSkip(): void {
     if (!this.sim) return;
+    const res = this.snap?.player?.resources ?? {};
+    if (Math.max(0, Math.floor(Number(res.skip ?? 0) || 0)) <= 0) { this.toast('跳过次数不足'); return; }
     try { this.sim.skip(); } catch (e) { console.warn('[TimeSurvival] skip failed', e); this.toast('操作未能完成，请稍后重试。'); return; }
     this.afterAction();
   }
@@ -1287,11 +1445,13 @@ export class NativeApp {
   }
 
   private localTouch(e: EventTouch): { x: number; y: number } {
+    const ui = e.getUILocation();
     try {
-      const ui = e.getUILocation();
-      const ut = this.roots.battleLayer.getComponent(UITransform);
-      if (ut) { const v = ut.convertToNodeSpaceAR(new Vec3(ui.x, ui.y, 0)); return { x: v.x, y: v.y }; }
-      return { x: ui.x - 360, y: ui.y - 640 };
+      const ut = this.roots.battleLayer.getComponent(UITransform) as any;
+      // UI world coordinates have +y up. Express the touch in the live battle layer's centre-origin space.
+      if (ut && typeof ut.convertToNodeSpaceAR === 'function') { const v = ut.convertToNodeSpaceAR(new Vec3(ui.x, ui.y, 0)); return { x: v.x, y: v.y }; }
+      const vp = this.viewport ?? readNativeViewport(computeNativeViewport, globalThis);
+      return { x: ui.x - vp.width / 2, y: ui.y - vp.height / 2 };
     } catch (_e) { return { x: 0, y: 0 }; }
   }
 
@@ -1307,16 +1467,10 @@ export class NativeApp {
 
   private onTouchMove(e: EventTouch): void {
     if (this.joyId === null || e.getID() !== this.joyId) return;
-    const p = this.localTouch(e);
-    let dx = p.x - this.joyOx; let dy = p.y - this.joyOy;
-    const len = Math.hypot(dx, dy);
-    if (len <= 8) { this.moveX = 0; this.moveY = 0; if (this.joystickKnob) this.joystickKnob.setPosition(0, 0, 0); return; }
-    const angle = Math.atan2(-dy, dx);
-    const k = Math.round(angle / (Math.PI / 4));
-    const a = k * Math.PI / 4;
-    this.moveX = Math.cos(a); this.moveY = -Math.sin(a);
-    const cap = Math.min(len, 70);
-    if (this.joystickKnob) this.joystickKnob.setPosition(dx / len * cap, dy / len * cap, 0);
+    // localTouch() is UI-space (y up); sampleJoystick maps it once to sim space (y down).
+    const frame = sampleJoystick({ x: this.joyOx, y: this.joyOy }, this.localTouch(e));
+    this.moveX = frame.move.x; this.moveY = frame.move.y;
+    if (this.joystickKnob) this.joystickKnob.setPosition(frame.knob.x, frame.knob.y, 0);
   }
 
   private onTouchEnd(e: EventTouch): void {
@@ -1334,7 +1488,10 @@ export class NativeApp {
   update(dt: number): void {
     if (this.disposed || !this.bootDone) return;
     const delta = Math.max(0, Math.min(0.1, dt || 0));
-    if (this.toastUntil > 0 && nowMs() > this.toastUntil) { this.toastUntil = 0; this.toastText = ''; if (this.toastNode) this.toastNode.active = false; }
+    this.syncToastScope();
+    this.toastCtl.setReducedMotion(detectReducedMotion(globalThis as any));
+    this.toastCtl.tick(Math.max(0, dt || 0) * 1000);
+    this.applyToastVisual();
     if (this.screen === 'Loading') {
       this.loadElapsed += delta * 1000;
       if (!this.loadPrepared && this.loadElapsed >= 40) {
@@ -1348,6 +1505,7 @@ export class NativeApp {
           this.loadElapsed = 0; this.loadPrepared = false;
         } else if (this.sim) this.enterBattle();
       }
+      this.flushLayout();
       return;
     }
     if (this.screen === 'Battle' && this.sim && this.snap?.status === 'running') {
@@ -1368,20 +1526,131 @@ export class NativeApp {
       this.refreshHud();
     }
     try { this.audio?.tick(); } catch (_e) { /* optional audio */ }
+    this.flushLayout();
+  }
+
+  /** Create the independent HUD slots and meter nodes once per attached scene. */
+  /** Dedicated bottom-most, non-interactive BattleHud scrim (never a Button or input blocker). */
+  private ensureHudBackdrop(): Node | null {
+    const hud = this.page('BattleHud'); if (!hud) return null;
+    let n = hud.getChildByName('HudBackdrop');
+    if (!n) {
+      n = new Node('HudBackdrop');
+      const layer = (hud as any).layer; if (layer !== undefined) (n as any).layer = layer;
+      hud.addChild(n);
+    }
+    try { if ((hud as any).layer !== undefined) (n as any).layer = (hud as any).layer; } catch (_e) { /* test doubles */ }
+    if (!n.getComponent(UITransform)) n.addComponent(UITransform);
+    const kids: any = (hud as any).children;
+    if (Array.isArray(kids) && kids[0] !== n && typeof (n as any).setSiblingIndex === 'function') {
+      try { (n as any).setSiblingIndex(0); } catch (_e) { /* test doubles */ }
+    }
+    // If created after a layout pass, adopt its recorded plan immediately.
+    const plan: any = (hud as any).__hudBackdropPlan; const vp = this.viewport; const u = n.getComponent(UITransform);
+    if (plan && vp && u) {
+      const w = Math.max(0, Number(plan.width) || 0), h = Math.max(0, Number(plan.height) || 0);
+      u.setContentSize(w, h);
+      try { n.setPosition((Number(plan.x) || 0) + w / 2 - vp.width / 2, vp.height / 2 - ((Number(plan.y) || 0) + h / 2), 0); (n as any).active = h > 0; } catch (_e) { /* test doubles */ }
+    }
+    return n;
+  }
+
+  /** Opaque-enough deep scrim below all HUD siblings; non-interactive Graphics only. */
+  private paintHudBackdrop(): void {
+    const hud = this.page('BattleHud'); if (!hud) return;
+    const n = hud.getChildByName('HudBackdrop'); if (!n) return;
+    const u = n.getComponent(UITransform); const g = n.getComponent(Graphics) ?? n.addComponent(Graphics); if (!g) return;
+    g.clear(); if (!u) return;
+    const w = Number(u.contentSize?.width ?? 0), h = Number(u.contentSize?.height ?? 0);
+    if (!(w > 0) || !(h > 0)) return;
+    g.fillColor = new Color(8, 12, 16, HUD_BACKDROP_ALPHA);
+    g.rect(-w / 2, -h / 2, w, h); g.fill();
+  }
+
+  private ensureHudNodes(): void {
+    if (this.hudNodesReady) return; const hud = this.page('BattleHud'); if (!hud) return;
+    this.ensureHudBackdrop();
+    const layer = (hud as any).layer;
+    const ensure = (name: string, kind: 'label' | 'bar'): Node => {
+      let n = hud.getChildByName(name);
+      if (!n) { n = new Node(name); if (layer !== undefined) n.layer = layer; hud.addChild(n); }
+      if (!n.getComponent(UITransform)) n.addComponent(UITransform);
+      if (kind === 'label' && !n.getComponent(Label)) n.addComponent(Label);
+      if (kind === 'bar' && !n.getComponent(Graphics)) n.addComponent(Graphics);
+      return n;
+    };
+    for (let i = 0; i < HUD_WEAPON_SLOTS; i += 1) ensure('HudWeaponSlot' + i + 'Label', 'label');
+    for (let i = 0; i < HUD_PASSIVE_SLOTS; i += 1) ensure('HudPassiveSlot' + i + 'Label', 'label');
+    ensure('HudHpBar', 'bar'); ensure('HudXpBar', 'bar');
+    this.hudNodesReady = true;
+  }
+
+  private setHudBarRatio(name: string, ratio: number): void {
+    const n = this.child('BattleHud', name); if (!n) return;
+    const next = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+    if ((n as any).__hudBarRatio === next) return;
+    (n as any).__hudBarRatio = next; this.layoutDirty = true;
+  }
+
+  /** Draw live HP/XP meters into their own Graphics nodes (never into labels). */
+  private paintHudBars(): void {
+    const hud = this.page('BattleHud'); if (!hud) return;
+    const bars: Array<[string, number, number, number]> = [['HudHpBar', 196, 76, 72], ['HudXpBar', 214, 158, 72]];
+    for (const [name, r, g, b] of bars) {
+      const n = hud.getChildByName(name); if (!n) continue; const u = n.getComponent(UITransform); const gfx = n.getComponent(Graphics); if (!u || !gfx) continue;
+      const w = u.contentSize.width, h = u.contentSize.height; if (!(w > 0) || !(h > 0)) continue;
+      const ratio = Math.max(0, Math.min(1, Number((n as any).__hudBarRatio) || 0));
+      try {
+        gfx.clear(); gfx.fillColor = new Color(24, 33, 43, 230); gfx.roundRect(-w / 2, -h / 2, w, h, h / 2); gfx.fill();
+        const fw = w * ratio; if (fw > 0.5) { gfx.fillColor = new Color(r, g, b, 245); gfx.roundRect(-w / 2, -h / 2, fw, h, Math.min(h / 2, fw / 2)); gfx.fill(); }
+      } catch (_e) { /* headless doubles need no rasterizer */ }
+    }
+  }
+
+  private syncHudIcon(slot: string, node: Node, frame: string): void {
+    if (this.hudIconKeys[slot] === frame || !this.skin) return;
+    try { this.skin.setNodeIcon(node, frame, { role: 'hud-' + slot, size: 32 }); } catch (_e) { return; }
+    this.hudIconKeys[slot] = frame; this.layoutDirty = true;
+  }
+
+  /** Five weapon and four passive slots are individual icon + name/level Labels; never one concatenated summary. */
+  private syncHudSlots(p: any): void {
+    const groups: Array<{ kind: 'weapon' | 'passive'; items: any[]; count: number; prefix: string; nameOf: (id: string) => string }> = [
+      { kind: 'weapon', items: Array.isArray(p.weapons) ? p.weapons : [], count: HUD_WEAPON_SLOTS, prefix: 'HudWeaponSlot', nameOf: (id: string) => weaponNameForHero(id, this.runHeroId) },
+      { kind: 'passive', items: Array.isArray(p.passives) ? p.passives : [], count: HUD_PASSIVE_SLOTS, prefix: 'HudPassiveSlot', nameOf: (id: string) => passiveName(id) },
+    ];
+    for (const group of groups) {
+      const views = buildHudSlotViews(group.kind, group.items, group.count, group.nameOf);
+      for (const view of views) {
+        const node = this.child('BattleHud', group.prefix + view.index + 'Label'); if (!node) continue;
+        const slot = group.prefix + view.index; const key = view.text + '|' + (view.empty ? '1' : '0');
+        if (this.hudSlotKeys[slot] !== key) {
+          this.hudSlotKeys[slot] = key; const l = node.getComponent(Label);
+          this.setLabelString(l, view.text);
+          if (l && (l as any).color) { try { l.color = view.empty ? new Color(142, 154, 168, 210) : new Color(242, 234, 214, 255); } catch (_e) { /* doubles */ } }
+        }
+        this.syncHudIcon(slot, node, view.iconFrame);
+      }
+    }
   }
 
   private refreshHud(): void {
-    const s = this.snap; if (!s || !s.player) return;
-    const p = s.player;
+    const s = this.snap; if (!s || !s.player) return; const p = s.player;
+    this.ensureHudNodes();
     this.setText('BattleHud', 'HpLabel', '生命 ' + Math.max(0, Math.ceil(Number(p.hp) || 0)) + ' / ' + Math.ceil(Number(p.maxHp) || 0));
     this.setText('BattleHud', 'TimerLabel', fmtClock(Math.floor(Number(s.time) || 0)));
     this.setText('BattleHud', 'KillsLabel', '击杀 ' + fmtInt(Number(p.kills) || 0));
     this.setText('BattleHud', 'LevelLabel', 'Lv.' + String(p.level ?? 1) + '  ·  经验 ' + Math.floor(Number(p.xp) || 0) + '/' + Math.floor(Number(p.xpNeed) || 0));
     this.setText('BattleHud', 'GoldLabel', '金币 ' + fmtInt(Number(p.gold) || 0));
-    const ws = Array.isArray(p.weapons) ? p.weapons : [];
-    const weaponSummary = formatWeaponLoadout(ws, this.runHeroId);
-    this.setText('BattleHud', 'WeaponLabel', weaponSummary ? '武器  ' + weaponSummary : '');
-    this.setText('BattleHud', 'AnnounceLabel', nativeAnnouncementText(s.announcement));
+    // Retire the authored single-string summary node; the five slot Labels and icons replace it.
+    const legacy = this.child('BattleHud', 'WeaponLabel');
+    if (legacy && legacy.active) { legacy.active = false; this.layoutDirty = true; }
+    const announce = nativeAnnouncementText(s.announcement); const annNode = this.child('BattleHud', 'AnnounceLabel');
+    if (annNode) { const want = Boolean(announce); if (annNode.active !== want) { annNode.active = want; this.layoutDirty = true; } }
+    this.setText('BattleHud', 'AnnounceLabel', announce);
+    this.syncHudSlots(p);
+    const maxHp = Number(p.maxHp) || 0; this.setHudBarRatio('HudHpBar', maxHp > 0 ? (Number(p.hp) || 0) / maxHp : 0);
+    const need = Number(p.xpNeed) || 0; this.setHudBarRatio('HudXpBar', need > 0 ? (Number(p.xp) || 0) / need : 0);
   }
 
   // ------------------------------------------------------------------ dev hook (QA)
@@ -1391,6 +1660,16 @@ export class NativeApp {
     const reviveConfirmOn = Boolean(this.reviveConfirm?.active);
     const auxModalOn = this.screen === 'Aux' && Boolean(this.auxHost?.getChildByName('AuxModal')?.active);
     const uiId = this.screen === 'Aux' ? (AUX_PAGE_UI[this.auxPage ?? ''] ?? 'UI06') : (UI_SCREEN[this.screen as MainScreen] ?? 'UI01');
+    const viewport = this.viewport ? { ...this.viewport } : { ...readNativeViewport(computeNativeViewport, globalThis) };
+    const tv = this.toastCtl.getVisual();
+    const toastRect = tv.visible ? { x: viewport.width / 2 + tv.x - tv.width / 2, y: viewport.height / 2 - tv.y - tv.height / 2, w: tv.width, h: tv.height, opacity: tv.opacity, phase: tv.phase, offsetY: tv.offsetY } : null;
+    const hudNode = this.page('BattleHud'); const hudPlan: any = (hudNode as any)?.__hudBackdropPlan ?? null;
+    const hudScrim = hudNode?.getChildByName('HudBackdrop') ?? null;
+    const hudBackdrop = hudNode && hudPlan && hudScrim ? {
+      ...hudPlan, siblingIndex: Array.isArray(hudNode.children) ? hudNode.children.indexOf(hudScrim) : -1,
+      nodeActive: Boolean(hudScrim.active), layer: (hudScrim as any).layer ?? null,
+      hasButton: Boolean(hudScrim.getComponent(Button)), hasGraphics: Boolean(hudScrim.getComponent(Graphics)),
+    } : null;
     return {
       bootDone: this.bootDone, ready: this.ready, ui: uiId, mode: 'native', simAlive: Boolean(this.sim),
       auxOpen: Boolean(this.aux?.isOpen()), auxPage: this.auxPage, auxModal: auxModalOn,
@@ -1402,10 +1681,11 @@ export class NativeApp {
       gold: Number(s.gold ?? 0), level: p?.level ?? 0, kills: p?.kills ?? 0, achCount: Object.keys(s.achievements ?? {}).length,
       error: this.fatalError, stack: '', savePhase: this.backend?.getSaveStatus().phase ?? 'clean', save: this.backend?.getSaveStatus() ?? null,
       audio: null, deathOffer: Boolean(this.deathPanel?.active || reviveConfirmOn), adState: this.adService ? this.adService.getView() : null, chest: this.snap?.status === 'chest', cards: this.snap?.cards?.length ?? 0,
-      loading: this.screen === 'Loading', toast: this.toastText, settings: settingsOrDefaults(s), revision: this.backend?.getPersistedRevision() ?? 0,
-      viewport: this.viewport ? { ...this.viewport } : { ...computeNativeViewport() }, stageId: this.runStageId, heroId: this.runHeroId, appVersion: '0.18.0-native', screen: this.screen,
+      loading: this.screen === 'Loading', toast: this.toastText, toastState: this.toastCtl.getDebugState(), toastRect, settings: settingsOrDefaults(s), revision: this.backend?.getPersistedRevision() ?? 0,
+      viewport, stageId: this.runStageId, heroId: this.runHeroId, appVersion: '0.19.0-native', screen: this.screen,
       scene: this.sceneKey, sceneKey: this.sceneKey, transitioning: this.transitioning, pendingScene: this.pendingSceneKey, nativePages: Object.keys(this.pages).filter((k) => Boolean(this.pages[k])),
       nativeSkin: this.skin ? this.skin.stats() : null,
+      hudBackdrop,
       graphics: this.graphicsDebug(),
     };
   }

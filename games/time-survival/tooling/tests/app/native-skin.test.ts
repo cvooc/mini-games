@@ -45,6 +45,7 @@ const cc = vi.hoisted(() => {
     spriteFrame: unknown = null;
     sizeMode = 0; type = 0; color: FakeColor | null = null;
   }
+  class FakeLabel { string = ''; }
   class FakeNode {
     name: string; parent: FakeNode | null = null; children: FakeNode[] = [];
     active = true; destroyed = false; components: unknown[] = [];
@@ -77,18 +78,64 @@ const cc = vi.hoisted(() => {
     }
     destroy() { this.destroyed = true; this.removeFromParent(); return true; }
   }
-  return { FakeColor, FakeRect, FakeSize, FakeVec2, FakeTexture2D, FakeSpriteFrame, FakeUITransform, FakeSprite, FakeNode };
+  /** Mirrors Cocos 3.8 ScrollView's positive, top-down vertical offsets. */
+  class FakeScrollView {
+    node: FakeNode | null = null;
+    enabled = true; horizontal = true; vertical = true; inertia = true; elastic = true; cancelInnerEvents = true;
+    private _content: FakeNode | null = null;
+    private contentUI(): FakeUITransform | null | undefined { return this._content?.getComponent(FakeUITransform) as FakeUITransform | null | undefined; }
+    get content() { return this._content; }
+    set content(value: FakeNode | null) { this._content = value; this._calculateBoundary(); }
+    getMaxScrollOffset() {
+      const view = this.node?.getComponent(FakeUITransform) as FakeUITransform | null | undefined;
+      const content = this.contentUI();
+      if (!view || !content) return new FakeVec2(0, 0);
+      return new FakeVec2(Math.max(0, content.width - view.width), Math.max(0, content.height - view.height));
+    }
+    // Like Cocos 3.8, read the offset from live content/view boundaries after anchors.
+    // Moving content.position directly (as a reflow/placeLocal does) therefore changes it.
+    getScrollOffset() {
+      const view = this.node?.getComponent(FakeUITransform) as FakeUITransform | null | undefined;
+      const content = this.contentUI();
+      if (!view || !this._content || !content) return new FakeVec2(0, 0);
+      const contentTop = this._content.position.y + (1 - content.anchorY) * content.height;
+      const viewTop = view.height * (1 - view.anchorY);
+      return new FakeVec2(0, contentTop - viewTop);
+    }
+    scrollToOffset(offset: FakeVec2, _time?: number, _attenuated?: boolean) {
+      const max = this.getMaxScrollOffset().y;
+      this.place(Math.max(0, Math.min(max, Number(offset?.y) || 0)));
+    }
+    stopAutoScroll() {}
+    _calculateBoundary() {
+      const max = this.getMaxScrollOffset().y;
+      this.place(Math.max(0, Math.min(max, this.getScrollOffset().y)));
+    }
+    private place(offsetY: number) {
+      const view = this.node?.getComponent(FakeUITransform) as FakeUITransform | null | undefined;
+      const content = this.contentUI();
+      if (!view || !this._content || !content) return;
+      const viewTop = view.height * (1 - view.anchorY);
+      // Larger Cocos local Y is up-screen: scrolling down moves the content upward.
+      this._content.setPosition(0, viewTop + offsetY - (1 - content.anchorY) * content.height, 0);
+    }
+  }
+  return { FakeColor, FakeRect, FakeSize, FakeVec2, FakeTexture2D, FakeSpriteFrame, FakeUITransform, FakeSprite, FakeLabel, FakeNode, FakeScrollView };
 });
 
 vi.mock('cc', () => ({
-  Color: cc.FakeColor, Node: cc.FakeNode, Sprite: cc.FakeSprite, UITransform: cc.FakeUITransform,
+  Color: cc.FakeColor, Node: cc.FakeNode, Sprite: cc.FakeSprite, UITransform: cc.FakeUITransform, Label: cc.FakeLabel,
   Rect: cc.FakeRect, Size: cc.FakeSize, Vec2: cc.FakeVec2, Texture2D: cc.FakeTexture2D, SpriteFrame: cc.FakeSpriteFrame,
+  ScrollView: cc.FakeScrollView,
 }));
 
 import type { ImageAsset, Node } from 'cc';
 import { NativeAtlas } from '../../../cocos/time-survival/assets/scripts/cocos/NativeAtlas';
-import { NativeSkin, type NativeSkinRootsInput, type SkinStats } from '../../../cocos/time-survival/assets/scripts/cocos/NativeSkin';
+import { NativeSkin, semanticAuxRowIcon, type NativeSkinRootsInput, type SkinStats } from '../../../cocos/time-survival/assets/scripts/cocos/NativeSkin';
 import { computeNativeViewport, computePageLayout, type NativeViewport, type Rect } from '../../../cocos/time-survival/assets/scripts/app/native-layout';
+import { achievementName, enemyName, heroName, mapObjectName, passiveName, skinVariantsForWeapon, upgradeName, weaponName } from '../../../cocos/time-survival/assets/scripts/app/i18n';
+import { achievementCfgList, enemySlotIds, heroCfgList, mapObjectSlotIds, passiveSlotIds, upgradeCfgList } from '../../../cocos/time-survival/assets/scripts/app/viewModels';
+import { iconQueryIdForAchievement, iconQueryIdForEnemy, iconQueryIdForHero, iconQueryIdForLandmark, iconQueryIdForPassive, iconQueryIdForUpgrade, iconQueryIdForWeapon } from '../../../cocos/time-survival/assets/scripts/graphics/icons';
 
 const ATLAS_PATH = resolve(process.cwd(), 'cocos/time-survival/assets/resources/graphics/pixel-atlas.json');
 const runtimeAtlas = JSON.parse(readFileSync(ATLAS_PATH, 'utf8')) as { sprites: Record<string, unknown> };
@@ -118,8 +165,12 @@ function makeAtlas() {
 
 function add(parent: FNode, name: string, w = 0, h = 0, x = 0, y = 0): FNode {
   const n = new cc.FakeNode(name, 33554432); parent.addChild(n);
-  const ui = n.addComponent(cc.FakeUITransform) as FUI; ui.setContentSize(w, h); n.setPosition(x, y, 0); return n;
+  const ui = n.addComponent(cc.FakeUITransform) as FUI; ui.setContentSize(w, h); n.setPosition(x, y, 0);
+  if (name === 'Label' || name.endsWith('Label')) n.addComponent(cc.FakeLabel);
+  return n;
 }
+type FLabel = InstanceType<typeof cc.FakeLabel>;
+function setText(node: FNode, text: string): FNode { (node.getComponent(cc.FakeLabel) as FLabel).string = text; return node; }
 function find(root: FNode, name: string): FNode | null {
   const q: FNode[] = [root];
   while (q.length) { const n = q.shift()!; if (n.name === name) return n; for (const c of n.children) q.push(c); }
@@ -129,7 +180,13 @@ function must(root: FNode, name: string): FNode { const n = find(root, name); if
 function ui(n: FNode): FUI { return n.getComponent(cc.FakeUITransform) as FUI; }
 function spriteOf(n: FNode): FSprite | null { return n.getComponent(cc.FakeSprite) as FSprite | null; }
 function wh(n: FNode) { const u = ui(n); return { width: u.width, height: u.height }; }
-function rectOf(n: FNode, vp: NativeViewport): Rect { const { width, height } = wh(n); return { x: n.position.x + vp.width / 2 - width / 2, y: vp.height / 2 - n.position.y - height / 2, width, height }; }
+function rectOf(n: FNode, vp: NativeViewport): Rect {
+  // Accumulate ancestor anchors: cards/body content now live inside clipped scroll viewports.
+  let wx = 0; let wy = 0; let at: FNode | null = n;
+  while (at) { wx += at.position.x; wy += at.position.y; at = at.parent; }
+  const u = ui(n); const { width, height } = u;
+  return { x: vp.width / 2 + wx - width * u.anchorX, y: vp.height / 2 - wy - height * (1 - u.anchorY), width, height };
+}
 function localRect(n: FNode, hostW: number, hostH: number): Rect { const { width, height } = wh(n); return { x: n.position.x - width / 2 + hostW / 2, y: hostH / 2 - n.position.y - height / 2, width, height }; }
 function inside(inner: Rect, outer: Rect, eps = 0.02): boolean {
   return inner.x >= outer.x - eps && inner.y >= outer.y - eps && inner.x + inner.width <= outer.x + outer.width + eps && inner.y + inner.height <= outer.y + outer.height + eps;
@@ -150,6 +207,37 @@ function buildAuxItem(item: FNode, designedH: number) {
   const p = add(item, 'PrimaryButton', 190, 30, -95, -38); add(p, 'Label', 160, 24);
   const s = add(item, 'SecondaryButton', 190, 30, 115, -38); add(s, 'Label', 160, 24);
   if (designedH < 0) throw new Error('bad fixture');
+}
+
+function configureAuxTexts(uiLayer: FNode, modalLayer: FNode): void {
+  const titles: Record<string, string> = { GrowthPanel: '成长', SettingsPanel: '设置', ProfilePanel: '个人档案', CodexPanel: '图鉴', AchievementsPanel: '成就', HowToPanel: '玩法说明', EarlyUnlockPanel: '提前解锁' };
+  const tabTexts = ['● 武器 5/34', '○ 被动 2/12', '○ 敌人 3/14', '○ 地图物件 0/2'];
+  for (const name of AUX) {
+    const panel = must(uiLayer, name);
+    setText(must(panel, 'TitleLabel'), titles[name]);
+    setText(must(panel, 'SummaryLabel'), '金币 1280 · 已强化 2/12 · 每日额外金币 今日剩余 3/5（每次 30 金币） · 开发模拟广告（非真实平台）');
+    for (let i = 0; i < 4; i += 1) setText(must(must(panel, 'Tab' + i), 'Label'), tabTexts[i]);
+    const list = must(panel, 'ListRoot');
+    for (let i = 0; i < 6; i += 1) {
+      const item = must(list, 'Item' + i);
+      setText(must(item, 'NameLabel'), i === 0 ? '额外灯火与余烬增益强化' : '强化条目 ' + (i + 1));
+      setText(must(item, 'MetaLabel'), 'L' + (i + 1) + '/6 · 已启用 · 本地进度');
+      setText(must(item, 'BodyLabel'), '当前：灯火伤害 +12% | 下级：160 金币 · 灯火伤害 +18% | 第 2 阶 · 开 · 公告与加成在下一局生效');
+      setText(must(item, 'StateLabel'), '金币差额 ' + (80 + i * 7));
+      setText(must(must(item, 'PrimaryButton'), 'Label'), i === 0 ? '购买 L3 · 160 金币' : '购买下一级');
+      setText(must(must(item, 'SecondaryButton'), 'Label'), '关闭或重置强化');
+    }
+    setText(must(must(panel, 'PrevButton'), 'Label'), '上一页');
+    setText(must(must(panel, 'NextButton'), 'Label'), '下一页');
+    setText(must(must(panel, 'BackButton'), 'Label'), '返回');
+    setText(must(must(panel, 'ConfirmButton'), 'Label'), '每日额外金币（开发模拟）');
+    setText(must(must(panel, 'CancelButton'), 'Label'), '取消');
+  }
+  const modal = must(modalLayer, 'AuxModal');
+  setText(must(modal, 'TitleLabel'), '确认购买强化');
+  setText(must(modal, 'BodyLabel'), '将花费 160 金币，把「额外灯火与余烬增益强化」提升到 L3。\n效果：灯火伤害 +18%，下一局生效。\n确认后才会扣款并立即存档；取消不会扣减金币。\n'.repeat(18));
+  setText(must(must(modal, 'PrimaryButton'), 'Label'), '确认购买');
+  setText(must(must(modal, 'SecondaryButton'), 'Label'), '取消');
 }
 
 function buildScene() {
@@ -202,6 +290,7 @@ function buildScene() {
     const panel = add(modalLayer, name, 720, 1280); add(panel, 'TitleLabel', 520, 64); add(add(panel, 'PrimaryButton', 420, 88, 0, -80), 'Label', 340, 50);
     for (const [bi, buttonName] of ['ReviveButton', 'ConfirmRevive', 'CancelRevive'].entries()) add(add(panel, buttonName, 300, 72, -320 + bi * 320, -220), 'Label', 220, 46);
   }
+  configureAuxTexts(uiLayer, modalLayer);
   return { uiLayer, modalLayer, auxHost, roots: { uiLayer, modalLayer, auxHost } };
 }
 
@@ -220,76 +309,113 @@ function expectDecoNodes(root: FNode) {
   return deco;
 }
 
+function childLabel(host: FNode): FNode {
+  const label = host.children.find((c) => c.name === 'Label');
+  if (!label) throw new Error('missing button label for ' + host.name);
+  return label;
+}
+function expectLabelInsideButton(button: FNode): void {
+  const shape = wh(button); const inner = localRect(childLabel(button), shape.width, shape.height);
+  expect(inner.width).toBeGreaterThan(0); expect(inner.height).toBeGreaterThan(0);
+  expect(inside(inner, { x: 0, y: 0, width: shape.width, height: shape.height })).toBe(true);
+}
 function expectPanelLayout(skin: NativeSkin, scene: ReturnType<typeof buildScene>, vp: NativeViewport) {
-  const page = computePageLayout(vp);
+  void skin;
+  const safe: Rect = { x: 0, y: vp.safeTop, width: vp.width, height: vp.height - vp.safeTop - vp.safeBottom };
   for (const name of AUX) {
     const panel = must(scene.uiLayer, name);
     expect(rectOf(panel, vp)).toEqual({ x: 0, y: 0, width: vp.width, height: vp.height });
-    const title = rectOf(must(panel, 'TitleLabel'), vp); const summary = rectOf(must(panel, 'SummaryLabel'), vp);
-    expect(inside(title, page.header)).toBe(true); expect(inside(summary, page.header)).toBe(true);
+    const titleNode = must(panel, 'TitleLabel'); const title = rectOf(titleNode, vp);
+    const summaryNode = must(panel, 'SummaryLabel'); const summary = rectOf(summaryNode, vp);
+    expect(inside(title, safe)).toBe(true); expect(inside(summary, safe)).toBe(true);
+    expect(title.width).toBeGreaterThan(0); expect(title.height).toBeGreaterThan(0);
+    expect(title.width).toBeGreaterThan(vp.width * 0.5); // a wide text slot, not the old centred box
     expect(overlaps(title, summary)).toBe(false);
-    const tabs = ['Tab0', 'Tab1', 'Tab2', 'Tab3'].map((n) => rectOf(must(panel, n), vp));
-    for (let i = 0; i < tabs.length; i += 1) {
-      expect(inside(tabs[i], page.header)).toBe(true); expect(overlaps(tabs[i], title)).toBe(false); expect(overlaps(tabs[i], summary)).toBe(false);
-      if (i > 0) { expect(overlaps(tabs[i - 1], tabs[i])).toBe(false); expect(tabs[i].x).toBeGreaterThan(tabs[i - 1].x + tabs[i - 1].width - 0.02); }
+    // The title icon owns a dedicated left slot; the label starts after it and they never share pixels.
+    const titleIconNode = titleNode.children.find((c) => c.name.startsWith('SkinIcon_'));
+    expect(titleIconNode, name + ' deduplicated title icon').toBeTruthy();
+    const titleIcon = rectOf(titleIconNode!, vp);
+    expect(titleIcon.width).toBe(48); expect(inside(titleIcon, safe)).toBe(true);
+    expect(overlaps(title, titleIcon)).toBe(false); expect(titleIcon.x + titleIcon.width + 2).toBeLessThanOrEqual(title.x);
+    const tabs = ['Tab0', 'Tab1', 'Tab2', 'Tab3'].map((n) => must(panel, n)).filter((n) => n.active !== false);
+    const tabRects = tabs.map((n) => rectOf(n, vp));
+    for (const [i, tab] of tabs.entries()) {
+      const r = tabRects[i];
+      expect(inside(r, safe)).toBe(true); expect(r.width).toBeGreaterThanOrEqual(88); expect(r.height).toBeGreaterThanOrEqual(88);
+      expect(overlaps(r, title)).toBe(false); expect(overlaps(r, summary)).toBe(false);
+      expectLabelInsideButton(tab);
+      for (let j = 0; j < i; j += 1) expect(overlaps(tabRects[j], r)).toBe(false);
     }
-    const list = must(panel, 'ListRoot'); const listRect = rectOf(list, vp);
-    expect(listRect).toEqual({ x: 0, y: 0, width: vp.width, height: vp.height });
+    if (tabRects.length) expect(tabRects[0].y).toBeGreaterThanOrEqual(summary.y + summary.height - 0.02);
+    // The scroll viewport is inside the safe area and below all fixed header content.
+    const list = must(panel, 'ListRoot'); expect(rectOf(list, vp)).toEqual({ x: 0, y: 0, width: vp.width, height: vp.height });
+    const view = must(panel, 'AuxLayout_ListViewport_' + name); const viewRect = rectOf(view, vp);
+    const content = must(view, 'AuxLayout_ListViewContent'); const contentRect = rectOf(content, vp);
+    expect(viewRect.width).toBeGreaterThan(0); expect(viewRect.height).toBeGreaterThan(0); expect(inside(viewRect, safe)).toBe(true);
+    for (const r of [title, summary, ...tabRects]) expect(overlaps(viewRect, r)).toBe(false);
+    expect(viewRect.y).toBeGreaterThanOrEqual(summary.y + summary.height - 0.02);
+    expect(contentRect.width).toBeCloseTo(viewRect.width, 2); expect(contentRect.x).toBeCloseTo(viewRect.x, 2); expect(contentRect.y).toBeCloseTo(viewRect.y, 2);
+    expect(contentRect.height).toBeGreaterThan(viewRect.height);
+    expect(wh(content).height).toBeGreaterThan(wh(view).height);
     const cells: Rect[] = [];
     for (let i = 0; i < 6; i += 1) {
-      const item = must(list, 'Item' + i); const cell = rectOf(item, vp); cells.push(cell);
-      expect(inside(cell, page.body)).toBe(true);
+      const item = must(content, 'Item' + i); const cell = rectOf(item, vp); cells.push(cell);
+      // Scrolled content is clipped by the viewport, so cards below the fold live inside content (not the safe viewport) by design.
+      expect(inside(cell, contentRect)).toBe(true);
       for (let j = 0; j < i; j += 1) expect(overlaps(cells[j], cell)).toBe(false);
       const { width: w, height: h } = wh(item);
-      const icon = must(item, 'SkinItem_' + name + '_' + i); const ir = localRect(icon, w, h);
-      expect(inside(ir, { x: 0, y: 0, width: w, height: h })).toBe(true);
-      const padX = Math.min(18, Math.max(10, w * 0.03));
-      expect(ir.x).toBeLessThan(w / 2); expect(ir.x).toBeGreaterThanOrEqual(padX - 0.02); expect(ir.x).toBeLessThanOrEqual(padX + 0.02); expect([16, 32, 48].includes(ir.width)).toBe(true);
-      const nameNode = must(item, 'NameLabel'); const nr = localRect(nameNode, w, h);
-      expect(overlaps(nr, ir)).toBe(false);
-      const names = ['NameLabel', 'MetaLabel', 'BodyLabel', 'StateLabel', 'PrimaryButton', 'SecondaryButton'];
-      const rects = names.map((n) => localRect(must(item, n), w, h));
       const box = { x: 0, y: 0, width: w, height: h };
-      for (const r of rects) { expect(inside(r, box)).toBe(true); expect(r.width).toBeGreaterThan(0); expect(r.height).toBeGreaterThan(0); }
-      expect(nr.x).toBeGreaterThanOrEqual(padX - 0.02);
-      // Labels/buttons are compact, have gaps at the icon rail, and never collide.
-      expect(overlaps(rects[0], rects[1])).toBe(false); expect(overlaps(rects[2], rects[3])).toBe(false); expect(overlaps(rects[4], rects[5])).toBe(false);
-      expect(rects[1].x).toBeGreaterThan(nr.x + nr.width - 0.02);
-      expect(rects[3].x).toBeGreaterThan(rects[2].x + rects[2].width - 0.02);
-      expect(rects[5].x).toBeGreaterThan(rects[4].x + rects[4].width - 0.02);
-      expect(overlaps(rects[0], rects[2])).toBe(false); expect(overlaps(rects[2], rects[4])).toBe(false);
-      // Inner labels remain inside enlarged hit buttons.
-      const pl = rectOf(must(must(item, 'PrimaryButton'), 'Label'), vp); const pb = rects[4];
-      // localRect instead of viewport coordinates for nested buttons.
-      const pbut = must(item, 'PrimaryButton'); const pui = wh(pbut);
-      const innerP = localRect(must(pbut, 'Label'), pui.width, pui.height);
-      expect(inside(innerP, { x: 0, y: 0, width: pui.width, height: pui.height })).toBe(true);
-      expect(pl.width).toBeGreaterThan(0);
-      expect(overlaps(rects[4], rects[0])).toBe(false); expect(overlaps(rects[4], rects[2])).toBe(false);
+      const icon = must(item, 'SkinItem_' + name + '_' + i); const ir = localRect(icon, w, h);
+      expect(ir.width).toBe(48); expect(ir.height).toBe(48); expect(inside(ir, box)).toBe(true);
+      expect(Math.abs(ir.x - 16)).toBeLessThanOrEqual(0.02); // fixed iconSlot inset, text never starts inside it
+      const names = ['NameLabel', 'MetaLabel', 'BodyLabel', 'StateLabel', 'PrimaryButton', 'SecondaryButton'];
+      const fieldRects = names.map((n) => localRect(must(item, n), w, h));
+      for (const [k, r] of fieldRects.entries()) {
+        expect(r.width).toBeGreaterThan(0); expect(r.height).toBeGreaterThan(0);
+        expect(inside(r, box)).toBe(true); expect(overlaps(r, ir)).toBe(false);
+        expect(r.x).toBeGreaterThanOrEqual(ir.x + ir.width + 8);
+        for (let j = 0; j < k; j += 1) expect(overlaps(fieldRects[j], r), name + ' card field collision ' + names[j] + '/' + names[k]).toBe(false);
+      }
+      expect(fieldRects[4].height).toBeGreaterThanOrEqual(96);
+      expect(fieldRects[5].height).toBeGreaterThanOrEqual(88);
+      expect(fieldRects[4].width).toBeGreaterThanOrEqual(88); expect(fieldRects[5].width).toBeGreaterThanOrEqual(88);
+      expectLabelInsideButton(must(item, 'PrimaryButton')); expectLabelInsideButton(must(item, 'SecondaryButton'));
     }
-    for (const [i, n] of ['PrevButton', 'NextButton', 'BackButton', 'ConfirmButton', 'CancelButton'].entries()) {
-      const r = rectOf(must(panel, n), vp); expect(inside(r, page.footer)).toBe(true);
-      expect(r.width).toBeGreaterThanOrEqual(48); expect(r.height).toBeGreaterThanOrEqual(48);
-      void i;
+    expect(cells[5].y + cells[5].height).toBeGreaterThan(viewRect.y + viewRect.height); // last card reachable by scrolling
+    expect(cells[5].y + cells[5].height).toBeLessThanOrEqual(contentRect.y + contentRect.height + 0.02);
+    const footerButtons = ['BackButton', 'PrevButton', 'NextButton', 'ConfirmButton', 'CancelButton'].map((n) => must(panel, n)).filter((n) => n.active !== false);
+    const footerRects = footerButtons.map((n) => rectOf(n, vp));
+    for (const [i, b] of footerButtons.entries()) {
+      const r = footerRects[i]; expect(inside(r, safe)).toBe(true);
+      expect(r.width).toBeGreaterThanOrEqual(88); expect(r.height).toBeGreaterThanOrEqual(88);
+      if (b.name === 'ConfirmButton') expect(r.height).toBeGreaterThanOrEqual(96);
+      expect(overlaps(r, viewRect)).toBe(false); expect(r.y).toBeGreaterThanOrEqual(viewRect.y + viewRect.height - 0.02);
+      expectLabelInsideButton(b);
+      for (let j = 0; j < i; j += 1) expect(overlaps(footerRects[j], r)).toBe(false);
     }
-    const back = rectOf(must(panel, 'BackButton'), vp); const confirm = rectOf(must(panel, 'ConfirmButton'), vp); const cancel = rectOf(must(panel, 'CancelButton'), vp);
-    expect(overlaps(back, confirm)).toBe(false); expect(overlaps(confirm, cancel)).toBe(false);
-    const prev = rectOf(must(panel, 'PrevButton'), vp); const next = rectOf(must(panel, 'NextButton'), vp);
-    expect(overlaps(prev, next)).toBe(false);
-    for (const b of [back, confirm, cancel]) { expect(overlaps(b, prev)).toBe(false); expect(overlaps(b, next)).toBe(false); }
-    const titleParts = title; const summaryParts = summary;
-    expect(overlaps(titleParts, tabs[0])).toBe(false); expect(overlaps(summaryParts, tabs[0])).toBe(false);
   }
-  const modal = must(scene.modalLayer, 'AuxModal');
-  expect(rectOf(modal, vp)).toEqual({ x: 0, y: 0, width: vp.width, height: vp.height });
-  const safe = { x: 0, y: page.safeTop, width: vp.width, height: vp.height - page.safeTop - page.safeBottom };
-  const mNames = ['TitleLabel', 'BodyLabel', 'PrimaryButton', 'SecondaryButton'];
-  const mRects = mNames.map((n) => rectOf(must(modal, n), vp));
-  for (const r of mRects) { expect(inside(r, safe)).toBe(true); expect(r.width).toBeGreaterThan(0); expect(r.height).toBeGreaterThan(0); }
-  for (let i = 0; i < mRects.length; i += 1) for (let j = i + 1; j < mRects.length; j += 1) expect(overlaps(mRects[i], mRects[j])).toBe(false);
-  expect(mRects[0].y).toBeLessThan(mRects[1].y); expect(mRects[1].y).toBeLessThan(mRects[2].y); expect(mRects[2].y).toBeLessThan(mRects[3].y);
-  for (const n of ['PrimaryButton', 'SecondaryButton']) { const node = must(modal, n); const p = wh(node); const inner = localRect(must(node, 'Label'), p.width, p.height); expect(inside(inner, { x: 0, y: 0, width: p.width, height: p.height })).toBe(true); }
-  void skin;
+  const modal = must(scene.modalLayer, 'AuxModal'); expect(rectOf(modal, vp)).toEqual({ x: 0, y: 0, width: vp.width, height: vp.height });
+  const mTitleNode = must(modal, 'TitleLabel'); const mTitle = rectOf(mTitleNode, vp);
+  const mBody = must(modal, 'BodyLabel'); const mBodyRect = rectOf(mBody, vp);
+  const mViewport = must(modal, 'AuxLayout_ModalBodyViewport'); const mViewRect = rectOf(mViewport, vp);
+  const mContent = must(mViewport, 'AuxLayout_ModalBodyContent'); const mContentRect = rectOf(mContent, vp);
+  const mPrimary = must(modal, 'PrimaryButton'); const mPrimaryRect = rectOf(mPrimary, vp);
+  const mSecondary = must(modal, 'SecondaryButton'); const mSecondaryRect = rectOf(mSecondary, vp);
+  const modalTitleIcon = mTitleNode.children.find((c) => c.name.startsWith('SkinIcon_'));
+  expect(modalTitleIcon, 'deduplicated modal title icon').toBeTruthy();
+  const modalTitleIconRect = rectOf(modalTitleIcon!, vp);
+  for (const r of [mTitle, mViewRect, mPrimaryRect, mSecondaryRect, modalTitleIconRect]) { expect(inside(r, safe)).toBe(true); expect(r.width).toBeGreaterThan(0); expect(r.height).toBeGreaterThan(0); }
+  expect(overlaps(mTitle, mViewRect)).toBe(false); expect(overlaps(mTitle, mPrimaryRect)).toBe(false); expect(overlaps(mTitle, mSecondaryRect)).toBe(false);
+  expect(overlaps(mViewRect, mPrimaryRect)).toBe(false); expect(overlaps(mViewRect, mSecondaryRect)).toBe(false);
+  expect(overlaps(mPrimaryRect, mSecondaryRect)).toBe(false); expect(overlaps(mTitle, modalTitleIconRect)).toBe(false);
+  expect(mPrimaryRect.height).toBeGreaterThanOrEqual(96); expect(mSecondaryRect.height).toBeGreaterThanOrEqual(88);
+  expect(mPrimaryRect.width).toBeGreaterThanOrEqual(88); expect(mSecondaryRect.width).toBeGreaterThanOrEqual(88);
+  expectLabelInsideButton(mPrimary); expectLabelInsideButton(mSecondary);
+  expect(inside(mBodyRect, mContentRect)).toBe(true); // the complete body text lives in scrollable content
+  expect(mContentRect.height).toBeGreaterThan(mViewRect.height); // long modal body is scrollable, not clipped in a fixed box
+  expect(mContentRect.y).toBeCloseTo(mViewRect.y, 2); expect(mContentRect.width).toBeCloseTo(mViewRect.width, 2);
+  expect(mPrimaryRect.y).toBeGreaterThanOrEqual(mViewRect.y + mViewRect.height - 0.02);
+  expect(mSecondaryRect.y).toBeGreaterThan(mPrimaryRect.y + mPrimaryRect.height - 0.02);
 }
 
 describe('NativeSkin responsive real-atlas decorations', () => {
@@ -354,6 +480,88 @@ describe('NativeSkin responsive real-atlas decorations', () => {
     for (const n of deco) expect(n.children.length).toBe(0);
   });
 
+  it('uses a lock icon for undiscovered Codex and hidden achievement rows', () => {
+    const scene = buildScene(); const { atlas, native } = makeAtlas();
+    const codex = must(scene.uiLayer, 'CodexPanel');
+    setText(must(must(must(codex, 'ListRoot'), 'Item0'), 'NameLabel'), '???');
+    setText(must(must(must(codex, 'ListRoot'), 'Item2'), 'NameLabel'), '???');
+    const achievements = must(scene.uiLayer, 'AchievementsPanel');
+    setText(must(must(must(achievements, 'ListRoot'), 'Item0'), 'NameLabel'), '???');
+    const skin = new NativeSkin(atlas, asRoots(scene.roots), computeNativeViewport(360, 740, 2, { top: 24, bottom: 16 }));
+    expect(skin.apply().missing).toBe(0);
+    const lock = native.frame('ui_lock'); expect(lock).not.toBeNull();
+    for (const name of ['SkinItem_CodexPanel_0', 'SkinItem_CodexPanel_2', 'SkinItem_AchievementsPanel_0']) {
+      const icon = must(scene.uiLayer, name);
+      expect(spriteOf(icon)!.spriteFrame, name + ' must not reveal a real reward icon').toBe(lock);
+    }
+    expect(spriteOf(must(scene.uiLayer, 'SkinItem_CodexPanel_1'))!.spriteFrame).not.toBe(lock);
+  });
+
+  it('scrolls each list and long modal body to its real end with positive top-down offsets', () => {
+    type FScroll = InstanceType<typeof cc.FakeScrollView>;
+    const scrollOf = (node: FNode): FScroll => {
+      const view = node.getComponent(cc.FakeScrollView) as FScroll | null;
+      if (!view) throw new Error('missing ScrollView on ' + node.name);
+      return view;
+    };
+    const scene = buildScene(); const { atlas } = makeAtlas();
+    const vp = computeNativeViewport(390, 844, 3, { top: 47, bottom: 34 });
+    const skin = new NativeSkin(atlas, asRoots(scene.roots), vp); expect(skin.apply().missing).toBe(0);
+    for (const panelName of AUX) {
+      const panel = must(scene.uiLayer, panelName);
+      const viewport = must(panel, 'AuxLayout_ListViewport_' + panelName);
+      const content = must(viewport, 'AuxLayout_ListViewContent');
+      const sv = scrollOf(viewport);
+      expect(sv.content).toBe(content);
+      expect(sv.horizontal).toBe(false); expect(sv.vertical).toBe(true);
+      expect(sv.inertia).toBe(false); expect(sv.elastic).toBe(false);
+      const viewRect = rectOf(viewport, vp); const contentRect = rectOf(content, vp);
+      expect(contentRect.y).toBeCloseTo(viewRect.y, 2);
+      expect(contentRect.height).toBeGreaterThan(viewRect.height);
+      const max = sv.getMaxScrollOffset().y;
+      expect(max).toBeGreaterThan(0);
+      expect(max).toBeCloseTo(contentRect.height - viewRect.height, 2);
+      expect(sv.getScrollOffset().y).toBe(0);
+      // Drive the engine API rather than assuming content outside the Mask is reachable.
+      sv.scrollToOffset(new cc.FakeVec2(0, max), 0, false);
+      expect(sv.getScrollOffset().y).toBeCloseTo(max, 3);
+      expect(rectOf(content, vp).y).toBeCloseTo(viewRect.y - max, 2);
+      const last = must(content, 'Item5');
+      expect(inside(rectOf(last, vp), viewRect)).toBe(true);
+      expect(inside(rectOf(must(last, 'PrimaryButton'), vp), viewRect)).toBe(true);
+      expect(inside(rectOf(must(last, 'SecondaryButton'), vp), viewRect)).toBe(true);
+      // Same-page reflow re-measures boundaries but keeps the user's scrolled position.
+      skin.setViewport(vp);
+      expect(scrollOf(viewport).getScrollOffset().y).toBeCloseTo(max, 2);
+      expect(inside(rectOf(must(content, 'Item5'), vp), rectOf(viewport, vp))).toBe(true);
+    }
+    const modal = must(scene.modalLayer, 'AuxModal');
+    const viewport = must(modal, 'AuxLayout_ModalBodyViewport');
+    const content = must(viewport, 'AuxLayout_ModalBodyContent');
+    const body = must(content, 'BodyLabel');
+    const sv = scrollOf(viewport);
+    const max = sv.getMaxScrollOffset().y; expect(max).toBeGreaterThan(0);
+    const viewBefore = rectOf(viewport, vp);
+    const clippedBody = rectOf(body, vp);
+    expect(clippedBody.y + clippedBody.height).toBeGreaterThan(viewBefore.y + viewBefore.height + 100);
+    sv.scrollToOffset(new cc.FakeVec2(0, max), 0, false);
+    expect(sv.getScrollOffset().y).toBeCloseTo(max, 3);
+    const viewAfter = rectOf(viewport, vp);
+    expect(rectOf(content, vp).y).toBeCloseTo(viewAfter.y - max, 2);
+    // The full 3,644px body cannot fit in a 1,068px viewport; at the real end its bottom edge aligns with the viewport.
+    const bottomBody = rectOf(body, vp);
+    expect(bottomBody.y + bottomBody.height).toBeCloseTo(viewAfter.y + viewAfter.height, 2);
+    expect(bottomBody.x).toBeGreaterThanOrEqual(viewAfter.x - 0.02);
+    expect(bottomBody.x + bottomBody.width).toBeLessThanOrEqual(viewAfter.x + viewAfter.width + 0.02);
+    const safe: Rect = { x: 0, y: vp.safeTop, width: vp.width, height: vp.height - vp.safeTop - vp.safeBottom };
+    expect(inside(rectOf(must(modal, 'PrimaryButton'), vp), safe)).toBe(true);
+    expect(inside(rectOf(must(modal, 'SecondaryButton'), vp), safe)).toBe(true);
+    skin.setViewport(vp);
+    expect(scrollOf(viewport).getScrollOffset().y).toBeCloseTo(max, 2);
+    const bottomAfterReflow = rectOf(body, vp); const viewportAfterReflow = rectOf(viewport, vp);
+    expect(bottomAfterReflow.y + bottomAfterReflow.height).toBeCloseTo(viewportAfterReflow.y + viewportAfterReflow.height, 2);
+  });
+
   it('is idempotent across repeated apply calls and only reflows existing decorations', () => {
     const scene = buildScene(); const { atlas, requests } = makeAtlas();
     const skin = new NativeSkin(atlas, asRoots(scene.roots), computeNativeViewport(390, 844, 2, { top: 47, bottom: 34 }));
@@ -372,9 +580,11 @@ describe('NativeSkin responsive real-atlas decorations', () => {
     const growth = must(scene.uiLayer, 'GrowthPanel'); const a = rectOf(must(growth, 'Item0'), vp); const b = rectOf(must(growth, 'Item1'), vp);
     expect(b.y).toBeGreaterThan(a.y + a.height); expect(Math.abs(a.x - b.x)).toBeLessThan(0.02);
     expect(a.width).toBeGreaterThan(300);
-    // Panel title/summary are centered in the current logical width.
-    expect(Math.abs(must(growth, 'TitleLabel').position.x)).toBeLessThan(0.02);
-    expect(Math.abs(must(growth, 'TitleLabel').position.y - (vp.height / 2 - (computePageLayout(vp).header.y + computePageLayout(vp).header.height * 0.21)))).toBeLessThan(1);
+    // The title uses a wide left-aligned text slot after its dedicated icon rail (not the old centred box).
+    const titleRect = rectOf(must(growth, 'TitleLabel'), vp);
+    expect(titleRect.x).toBeGreaterThanOrEqual(96); expect(titleRect.x).toBeLessThan(112);
+    expect(titleRect.width).toBeGreaterThan(500);
+    expect(titleRect.y).toBeGreaterThanOrEqual(vp.safeTop);
   });
 
   it('reflows all content on tall, short and landscape viewports without stale 720x1280 assumptions', () => {
@@ -435,10 +645,14 @@ describe('NativeSkin responsive real-atlas decorations', () => {
     expect(r2.missing).toBe(0); expect(r2.pages).toBe(2);
     expect(wh(bareModal)).toEqual({ width: vp.width, height: vp.height }); expect(bareModal.position).toEqual({ x: 0, y: 0, z: 0 });
     const sec = rectOf(must(bareModal, 'SecondaryButton'), vp); expect(inside(sec, { x: 0, y: vp.safeTop, width: vp.width, height: vp.height - vp.safeTop - vp.safeBottom })).toBe(true);
-    // Missing atlas is reported, never silently claimed ready.
-    const unavailable = new NativeSkin(null, asRoots({ uiLayer: aux }), vp); const r3 = unavailable.apply();
+    // Missing atlas is reported by a tree that actually needs decoration, never silently claimed ready.
+    const unavailable = new NativeSkin(null, asRoots({ uiLayer: hudOnly }), vp); const r3 = unavailable.apply();
     expect(r3.ready).toBe(false); expect(r3.sprites).toBe(0); expect(r3.missing).toBeGreaterThan(0);
     expect(() => unavailable.setViewport(vp)).not.toThrow(); expect(() => unavailable.dispose()).not.toThrow();
+    // A tree with no renderable page-root icons (the old bug injected a phantom icon into ListRoot) now needs no frame.
+    const emptyAtlas = new NativeSkin(null, asRoots({ uiLayer: aux }), vp); const r4 = emptyAtlas.apply();
+    expect(r4.ready).toBe(false); expect(r4.sprites).toBe(0); expect(r4.missing).toBe(0);
+    emptyAtlas.dispose();
   });
 
   it('supports live node icon overrides without touching hit-node identity or leaking sprites', () => {
@@ -482,5 +696,148 @@ describe('NativeSkin responsive real-atlas decorations', () => {
     // A fresh skin instance can decorate the same authored tree again.
     const second = new NativeSkin(atlas, asRoots(scene.roots), vp); const stats2 = second.apply(); expect(stats2.sprites).toBe(stats.sprites); expect(stats2.missing).toBe(0);
     expect(stats2.pages).toBe(21);
+  });
+
+  it("reserves the live Toast band above auxiliary pages and restores the original safe area on clear", () => {
+    const skin = new NativeSkin(null, asRoots(buildScene().roots), { width: 720, height: 1558, safeTop: 47, safeBottom: 34 });
+    const before = (skin as unknown as { pageLayout(): { safeTop: number; header: { y: number; height: number } } }).pageLayout();
+    skin.setToastReserve(112);
+    const during = (skin as unknown as { pageLayout(): { safeTop: number; header: { y: number; height: number } } }).pageLayout();
+    expect(during.safeTop).toBe(159);
+    expect(during.header.y).toBeGreaterThan(before.header.y);
+    expect(during.header.height).toBeLessThanOrEqual(before.header.height);
+    skin.setToastReserve(Number.NaN);
+    const after = (skin as unknown as { pageLayout(): { safeTop: number; header: { y: number; height: number } } }).pageLayout();
+    expect(after).toEqual(before);
+    skin.setToastReserve(100000); // never steals more than the layout's usable top band
+    expect((skin as unknown as { pageLayout(): { safeTop: number } }).pageLayout().safeTop).toBeLessThanOrEqual(47 + 1558 * 0.3 + 0.001);
+    skin.setToastReserve(0);
+    expect((skin as unknown as { pageLayout(): unknown }).pageLayout()).toEqual(before);
+    skin.dispose();
+  });
+
+  it('maps every real Growth, EarlyUnlock, Codex and achievement row from canonical identity, not its slot index', () => {
+    // Pinned atlas keys prove the published names resolve to the intended art, not merely to some valid sprite.
+    const growth: Array<[string, string]> = [
+      ['长明灯油', 'upgrade01_eternal_lamp_oil'], ['回春诀', 'upgrade02_spring_revival'], ['护身符', 'upgrade03_paper_talisman'], ['夜行靴', 'upgrade04_night_walking_boots'],
+      ['引火术', 'ach_a03_spark_on_wick'], ['广照灯罩', 'upgrade06_wide_paper_lampshade'], ['顺风耳', 'upgrade07_wind_listening_ear'], ['凝神香', 'upgrade08_calming_incense'],
+      ['福缘聚魂', 'upgrade09_fate_spark_ring'], ['勤修聚财', 'upgrade10_coin_lamp_bowl'], ['续灯', 'upgrade11_wick_continuation'], ['苦夜', 'upgrade12_bitter_night_tea'],
+    ];
+    expect(upgradeCfgList()).toHaveLength(12);
+    for (const [i, [name, key]] of growth.entries()) {
+      expect(semanticAuxRowIcon('GrowthPanel', name, 11 - i), name).toBe(key);
+      expect(REAL_IDS.has(key), key).toBe(true);
+    }
+    for (const row of upgradeCfgList()) {
+      const id = String(row.id);
+      expect(semanticAuxRowIcon('GrowthPanel', upgradeName(id), 11), id).toBe(id === 'U05' ? 'ach_a03_spark_on_wick' : iconQueryIdForUpgrade(id));
+    }
+    expect(semanticAuxRowIcon('GrowthPanel', '不存在的强化', 0)).toBe('ui_growth');
+    expect(semanticAuxRowIcon('GrowthPanel', '  长明灯油  ', 3)).toBe('upgrade01_eternal_lamp_oil');
+
+    const earlyWeapons: Array<[string, string]> = [
+      ['镇魂铃', 'weapon_w03_soul_bell'], ['桃木剑', 'weapon_w04_peach_sword'], ['香炉', 'weapon_w05_censer'],
+      ['纸鹤', 'weapon_w06_paper_crane'], ['墨障', 'weapon_w07_ink_ward'], ['爆竹', 'weapon_w08_firecracker'],
+    ];
+    for (const [i, [name, key]] of earlyWeapons.entries()) {
+      expect(semanticAuxRowIcon('EarlyUnlockPanel', name, i, '● 共享基础武器 6'), name).toBe(key);
+      expect(REAL_IDS.has(key), key).toBe(true);
+      // The hero tab must not resolve a weapon name to either its old index icon or a hero icon.
+      expect(semanticAuxRowIcon('EarlyUnlockPanel', name, i, '● 英雄 6'), name + ' on wrong tab').toBe('ui_new_unlock');
+    }
+    const heroes = heroCfgList(); expect(heroes).toHaveLength(6);
+    for (const [i, row] of heroes.entries()) {
+      const id = String(row.id), key = iconQueryIdForHero(id); expect(key, id).not.toBeNull(); expect(REAL_IDS.has(key!), id).toBe(true);
+      expect(semanticAuxRowIcon('EarlyUnlockPanel', heroName(id), i, '● 英雄 6'), id).toBe(key);
+      expect(semanticAuxRowIcon('EarlyUnlockPanel', heroName(id), i, '● 共享基础武器 6'), id + ' on wrong tab').toBe('ui_new_unlock');
+    }
+    expect(semanticAuxRowIcon('EarlyUnlockPanel', '香炉', 3)).toBe('weapon_w05_censer');
+    expect(semanticAuxRowIcon('EarlyUnlockPanel', '不存在的解锁项', 3, '● 共享基础武器 6')).toBe('ui_new_unlock');
+
+    // Codex: seen item resolves through the selected category, while ??? never leaks colour or art.
+    for (const [name, key] of earlyWeapons) {
+      expect(semanticAuxRowIcon('CodexPanel', name, 0, '● 武器 34/34'), name).toBe(key);
+      expect(semanticAuxRowIcon('CodexPanel', name, 0, '● 敌人 14/14'), name + ' must not resolve in another category tab').toBe('ui_codex');
+    }
+    const variants = skinVariantsForWeapon('W10'); expect(variants.length).toBe(2);
+    const variantKeys = variants.map(skin => iconQueryIdForWeapon('W10', skin));
+    expect(new Set(variantKeys).size).toBe(2);
+    for (const [i, skin] of variants.entries()) {
+      expect(semanticAuxRowIcon('CodexPanel', weaponName('W10', skin), i, '● 武器 34/34'), skin).toBe(variantKeys[i]);
+      expect(REAL_IDS.has(String(variantKeys[i])), skin).toBe(true);
+    }
+    const passiveSeen = passiveSlotIds().filter(id => !!iconQueryIdForPassive(id));
+    const enemySeen = enemySlotIds().filter(id => !!iconQueryIdForEnemy(id));
+    const mapsSeen = mapObjectSlotIds().filter(id => !!iconQueryIdForLandmark(id));
+    expect(passiveSeen.length).toBeGreaterThanOrEqual(8); expect(enemySeen.length).toBeGreaterThanOrEqual(12); expect(mapsSeen.length).toBe(4);
+    for (const id of passiveSeen) { const key = iconQueryIdForPassive(id)!; expect(semanticAuxRowIcon('CodexPanel', passiveName(id), 0, '○ 被动 12/12'), id).toBe(key); expect(REAL_IDS.has(key), key).toBe(true); }
+    for (const id of enemySeen) { const key = iconQueryIdForEnemy(id)!; expect(semanticAuxRowIcon('CodexPanel', enemyName(id), 0, '○ 敌人 15/15'), id).toBe(key); expect(REAL_IDS.has(key), key).toBe(true); }
+    for (const id of mapsSeen) { const key = iconQueryIdForLandmark(id)!; expect(semanticAuxRowIcon('CodexPanel', mapObjectName(id), 0, '○ 地图物件 4/4'), id).toBe(key); expect(REAL_IDS.has(key), key).toBe(true); }
+    for (const tab of ['● 武器 0/34', '○ 被动 0/12', '○ 敌人 0/15', '○ 地图物件 0/4']) expect(semanticAuxRowIcon('CodexPanel', '???', 0, tab)).toBe('ui_lock');
+    expect(semanticAuxRowIcon('CodexPanel', '还未见到的条目', 0, '● 武器 0/34')).toBe('ui_codex');
+    expect(semanticAuxRowIcon('CodexPanel', '香炉', 0, '● 武器 1/34')).toBe('weapon_w05_censer');
+
+    const achievements = achievementCfgList(); expect(achievements).toHaveLength(36);
+    const names = new Set<string>();
+    for (const [i, row] of achievements.entries()) {
+      const id = String(row.id), name = achievementName(id), key = iconQueryIdForAchievement(id);
+      expect(name, id).not.toBe(''); expect(key, id).not.toBeNull(); expect(REAL_IDS.has(String(key)), id).toBe(true);
+      names.add(name);
+      expect(semanticAuxRowIcon('AchievementsPanel', name, (i + 17) % 36), id).toBe(key);
+    }
+    expect(names.size).toBe(36);
+    expect(semanticAuxRowIcon('AchievementsPanel', '???', 0)).toBe('ui_lock');
+    expect(semanticAuxRowIcon('AchievementsPanel', '还未完成', 0)).toBe('ui_achievement_trophy');
+  });
+
+  it('updates visible row sprites when real names and the selected unlock tab change', () => {
+    const scene = buildScene(); const { atlas, native } = makeAtlas();
+    const growth = must(scene.uiLayer, 'GrowthPanel');
+    const growthIds = ['U07', 'U08', 'U09', 'U10', 'U11', 'U12'];
+    growthIds.forEach((id, i) => setText(must(must(must(growth, 'ListRoot'), 'Item' + i), 'NameLabel'), upgradeName(id)));
+    const early = must(scene.uiLayer, 'EarlyUnlockPanel');
+    setText(must(must(early, 'Tab0'), 'Label'), '● 共享基础武器 6'); setText(must(must(early, 'Tab1'), 'Label'), '○ 英雄 6');
+    const weaponIds = ['W03', 'W04', 'W05', 'W06', 'W07', 'W08'];
+    weaponIds.forEach((id, i) => setText(must(must(must(early, 'ListRoot'), 'Item' + i), 'NameLabel'), weaponName(id)));
+    const codex = must(scene.uiLayer, 'CodexPanel');
+    setText(must(must(codex, 'Tab0'), 'Label'), '● 武器 6/34');
+    const seenIds = ['W05', 'W06', 'W07', 'W08', 'W03', 'W04'];
+    seenIds.forEach((id, i) => setText(must(must(must(codex, 'ListRoot'), 'Item' + i), 'NameLabel'), weaponName(id)));
+    const achievements = must(scene.uiLayer, 'AchievementsPanel');
+    const achievementIds = achievementCfgList().slice(0, 6).map(row => String(row.id));
+    achievementIds.forEach((id, i) => setText(must(must(must(achievements, 'ListRoot'), 'Item' + i), 'NameLabel'), achievementName(id)));
+    const skin = new NativeSkin(atlas, asRoots(scene.roots), computeNativeViewport(360, 740, 2, { top: 24, bottom: 16 }));
+    expect(skin.apply().missing).toBe(0);
+    const frame = (key: string | null | undefined) => { expect(key).toBeTruthy(); return native.frame(String(key)); };
+    growthIds.forEach((id, i) => expect(spriteOf(must(scene.uiLayer, 'SkinItem_GrowthPanel_' + i))!.spriteFrame, id).toBe(frame(iconQueryIdForUpgrade(id))));
+    weaponIds.forEach((id, i) => expect(spriteOf(must(scene.uiLayer, 'SkinItem_EarlyUnlockPanel_' + i))!.spriteFrame, id).toBe(frame(iconQueryIdForWeapon(id))));
+    seenIds.forEach((id, i) => expect(spriteOf(must(scene.uiLayer, 'SkinItem_CodexPanel_' + i))!.spriteFrame, id).toBe(frame(iconQueryIdForWeapon(id))));
+    achievementIds.forEach((id, i) => expect(spriteOf(must(scene.uiLayer, 'SkinItem_AchievementsPanel_' + i))!.spriteFrame, id).toBe(frame(iconQueryIdForAchievement(id))));
+    // Switching the active EarlyUnlock tab re-reads the same names as heroes without rebuilding the scene.
+    setText(must(must(early, 'Tab0'), 'Label'), '○ 共享基础武器 6'); setText(must(must(early, 'Tab1'), 'Label'), '● 英雄 6');
+    const heroIds = heroCfgList().map(row => String(row.id));
+    heroIds.forEach((id, i) => setText(must(must(must(early, 'ListRoot'), 'Item' + i), 'NameLabel'), heroName(id)));
+    expect(skin.apply().missing).toBe(0);
+    heroIds.forEach((id, i) => expect(spriteOf(must(scene.uiLayer, 'SkinItem_EarlyUnlockPanel_' + i))!.spriteFrame, id).toBe(frame(iconQueryIdForHero(id))));
+    skin.dispose();
+  });
+
+  it('rebinds footer icons from semantic action labels on initial layout and live relayout', () => {
+    const scene = buildScene(); const { atlas, native } = makeAtlas();
+    const growth = must(scene.uiLayer, 'GrowthPanel'); setText(must(must(growth, 'ConfirmButton'), 'Label'), '每日额外金币（开发模拟）');
+    const codex = must(scene.uiLayer, 'CodexPanel'); setText(must(must(codex, 'ConfirmButton'), 'Label'), '子筛：基础');
+    const achievements = must(scene.uiLayer, 'AchievementsPanel'); setText(must(must(achievements, 'ConfirmButton'), 'Label'), '确认');
+    const skin = new NativeSkin(atlas, asRoots(scene.roots), computeNativeViewport(360, 740, 2, { top: 24, bottom: 16 }));
+    expect(skin.apply().missing).toBe(0);
+    const frameAt = (panel: FNode, icon: string) => spriteOf(must(must(panel, 'ConfirmButton'), 'SkinIcon_' + icon))!.spriteFrame;
+    expect(frameAt(growth, 'ui_confirm')).toBe(native.frame('ui_coin'));
+    expect(frameAt(codex, 'ui_confirm')).toBe(native.frame('ui_codex'));
+    expect(frameAt(achievements, 'ui_confirm')).toBe(native.frame('ui_confirm'));
+    // A real text refresh followed by layout updates the same decorative node, no rebuild or duplicate icon.
+    setText(must(must(achievements, 'ConfirmButton'), 'Label'), '打开图鉴');
+    skin.setViewport({ width: 390, height: 844, safeTop: 24, safeBottom: 16 });
+    expect(frameAt(achievements, 'ui_confirm')).toBe(native.frame('ui_codex'));
+    expect(walk(achievements).filter(n => n.name === 'SkinIcon_ui_confirm')).toHaveLength(1);
+    skin.dispose();
   });
 });

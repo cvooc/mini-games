@@ -6,24 +6,26 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 
 const mocks = vi.hoisted(() => {
   class FakeLabel { string = ''; }
+  class FakeButton { interactable = true; }
   class FakeNode {
-    name: string; active = true; children: any[] = []; private label: any = null; private listeners: Map<string, Array<() => void>> = new Map();
+    name: string; active = true; children: any[] = []; private label: any = null; private button: any = null; private listeners: Map<string, Array<() => void>> = new Map();
     constructor(name = '') { this.name = name; }
     add(child: any): any { this.children.push(child); return child; }
     addLabel(name: string, text = ''): any { const n = new FakeNode(name); n.label = new FakeLabel(); n.label.string = text; this.children.push(n); return n; }
-    addButton(name: string, text = ''): any { const n = new FakeNode(name); const l = n.addLabel('Label', text); n.children.push(l); this.children.push(n); return n; }
+    addButton(name: string, text = ''): any { const n = new FakeNode(name); n.button = new FakeButton(); const l = n.addLabel('Label', text); n.children.push(l); this.children.push(n); return n; }
     getChildByName(name: string): any { return this.children.find(c => c.name === name) || null; }
-    getComponent(ctor: any): any { return ctor === FakeLabel && this.label ? this.label : null; }
+    getComponent(ctor: any): any { if (ctor === FakeLabel) return this.label; if (ctor === FakeButton) return this.button; return null; }
     on(ev: string, fn: () => void, _target?: any): void { const a = this.listeners.get(ev) || []; a.push(fn); this.listeners.set(ev, a); }
     off(ev: string, fn: () => void, _target?: any): void { const a = this.listeners.get(ev) || []; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); }
     click(): void { for (const fn of Array.from(this.listeners.get('click') || [])) fn(); }
   }
-  return { FakeLabel, FakeNode };
+  return { FakeLabel, FakeButton, FakeNode };
 });
 vi.mock('cc', () => ({
   _decorator: { ccclass: (_name: string) => (ctor: any) => ctor },
   Component: class { node: any = null; },
   Label: mocks.FakeLabel,
+  Button: mocks.FakeButton,
   Node: mocks.FakeNode,
 }));
 
@@ -54,6 +56,7 @@ function nodeAt(root: any, ...path: string[]): any { let n = root; for (const p 
 function panel(root: any, name: string): any { return nodeAt(root, name); }
 function labelAt(root: any, ...path: string[]): string { return nodeAt(root, ...path).getComponent(mocks.FakeLabel).string; }
 function click(root: any, ...path: string[]): void { nodeAt(root, ...path).click(); }
+function buttonAt(root: any, ...path: string[]): any { return nodeAt(root, ...path).getComponent(mocks.FakeButton); }
 async function waitFor(check: () => boolean, message = 'condition'): Promise<void> {
   const started = Date.now();
   while (Date.now() - started < 2500) { if (check()) return; await new Promise(resolve => setTimeout(resolve, 5)); }
@@ -94,8 +97,16 @@ describe('NativeAuxPages shell, navigation and reference data', () => {
     expect(labelAt(panel(root, 'ProfilePanel'), 'ListRoot', 'Item0', 'NameLabel')).toBe('离线玩家');
     expect(ctrl.getPresentation()!.items[0].body).toContain('离线模式');
     expect(ctrl.getPresentation()!.items.map(i => i.name)).toContain('成就进度');
+    const profile = ctrl.getPresentation()!;
+    expect(profile.summary).toMatch(/本地档案 · 成就 \d+\/\d+ · 图鉴 \d+\/\d+/);
+    expect(profile.items[0].meta).toBe('本机档案');
+    expect(profile.items[0].state).toBe('');
+    expect(profile.items.every(i => i.state !== i.meta)).toBe(true);
 
     ctrl.open('codex');
+    expect(nodeAt(root, 'CodexPanel', 'PrevButton').active).toBe(true);
+    expect(buttonAt(root, 'CodexPanel', 'PrevButton').interactable).toBe(false);
+    expect(labelAt(root, 'CodexPanel', 'PrevButton', 'Label')).toBe('上一页');
     expect(ctrl.getPresentation()!.tabs.map(t => t.label)).toEqual(['● 武器 0/34', '○ 被动 0/12', '○ 敌人 0/14', '○ 地图物件 0/2']);
     expect(ctrl.getPresentation()!.items.every(i => i.name === '???')).toBe(true);
     expect(ctrl.getPresentation()!.items.every(i => i.body === '')).toBe(true);
@@ -107,6 +118,7 @@ describe('NativeAuxPages shell, navigation and reference data', () => {
     expect(ctrl.getPresentation()!.tabs[2].selected).toBe(true);
     click(root, 'CodexPanel', 'NextButton');
     expect(ctrl.getPresentation()!.summary).toContain('第 2/3 页');
+    expect(buttonAt(root, 'CodexPanel', 'PrevButton').interactable).toBe(true);
   });
 
   it('shows accurate HowTo content and fixed offline footer across paging', async () => {
@@ -189,12 +201,24 @@ describe('Growth, Settings, reset safety with real LocalAccountBackend', () => {
     expect(ctrl.getPresentation()!.summary).toContain('已退款');
   });
 
-  it('rejects an unaffordable purchase without opening confirmation', async () => {
-    const { ctrl, root, backend } = await setup();
+  it('keeps an unaffordable Growth action visible but disabled without opening confirmation', async () => {
+    const { ctrl, root, backend, calls } = await setup();
     ctrl.open('growth');
-    click(root, 'GrowthPanel', 'ListRoot', 'Item0', 'PrimaryButton');
+    const item = ctrl.getPresentation()!.items[0];
+    expect(item.primary).toContain('购买 L1');
+    expect(item.primaryEnabled).toBe(false);
+    expect(item.state).toContain('金币差额');
+    expect(item.body).toMatch(/^效果：.+/);
+    const button = nodeAt(root, 'GrowthPanel', 'ListRoot', 'Item0', 'PrimaryButton');
+    expect(button.active).toBe(true);
+    expect(labelAt(button, 'Label')).toBe(item.primary);
+    expect(button.getComponent(mocks.FakeButton).interactable).toBe(false);
+    button.click();
     expect(ctrl.getPresentation()!.modal).toBeNull();
-    expect(ctrl.getPresentation()!.summary).toContain('金币不足');
+    expect(button.active).toBe(true);
+    expect(labelAt(button, 'Label')).toBe(item.primary);
+    expect(button.getComponent(mocks.FakeButton).interactable).toBe(false);
+    expect(calls.toast).not.toHaveBeenCalled();
     expect(backend.getSnapshot().upgrades.U01).toBeUndefined();
   });
 
@@ -225,6 +249,8 @@ describe('Growth, Settings, reset safety with real LocalAccountBackend', () => {
     ctrl.open('settings');
     expect(ctrl.getPresentation()!.summary).toContain('设置即时保存在本机');
     expect(ctrl.getPresentation()!.items[0].meta).toBe('当前：已开启');
+    expect(ctrl.getPresentation()!.items[0].state).toBe('');
+    expect(labelAt(root, 'SettingsPanel', 'ListRoot', 'Item0', 'StateLabel')).toBe('');
     click(root, 'SettingsPanel', 'ListRoot', 'Item0', 'PrimaryButton');
     await waitFor(() => backend.getSnapshot().settings.music === false, 'music off');
     await waitFor(() => ctrl.getPresentation()!.items[0].meta === '当前：已关闭', 'music label off');
@@ -276,6 +302,9 @@ describe('Achievements and EarlyUnlock ads', () => {
     ctrl.open('achievements');
     const p = ctrl.getPresentation()!;
     expect(p.items[0].name.length).toBeGreaterThan(0);
+    expect(p.items[0].meta).toBe('已解锁');
+    expect(p.items[0].state).toBe('可装备');
+    expect(p.items[0].body).not.toMatch(/\|\s*$|\|\s*\|/);
     expect(p.items[0].primary).toBe('装备称号');
     click(root, 'AchievementsPanel', 'ListRoot', 'Item0', 'PrimaryButton');
     expect(ctrl.getPresentation()!.modal!.title).toBe('装备称号');
@@ -296,6 +325,9 @@ describe('Achievements and EarlyUnlock ads', () => {
     ctrl.open('earlyUnlock');
     const p0 = ctrl.getPresentation()!;
     expect(p0.summary).toContain('开发模拟广告（非真实平台）');
+    expect(p0.summary).toContain('共 6 张 · 上下滑动查看全部');
+    // Six cards fit the 6-row page cap but not the viewport, so this must not claim a static 1/1 page.
+    expect(p0.summary).not.toMatch(/第\s*\d+\/\d+\s*页/);
     expect(p0.tabs[0].label).toContain('共享武器');
     expect(p0.tabs[1].label).toContain('英雄');
     const first = p0.items.findIndex(i => i.primaryEnabled);
@@ -317,6 +349,17 @@ describe('Achievements and EarlyUnlock ads', () => {
     expect(backend.getSnapshot().ad.grants.weapons.length + backend.getSnapshot().ad.grants.heroes.length).toBe(beforeW + beforeH + 1);
     click(root, 'AuxModal', 'PrimaryButton');
     expect(ctrl.getPresentation()!.modal).toBeNull();
+    const granted = ctrl.getPresentation()!.items[first];
+    expect(granted.primaryEnabled).toBe(false);
+    expect(granted.primary).not.toBe('看广告解锁');
+    expect(granted.state).toBe('');
+    const grantedButton = nodeAt(root, 'EarlyUnlockPanel', 'ListRoot', 'Item' + first, 'PrimaryButton');
+    expect(grantedButton.active).toBe(true);
+    expect(labelAt(grantedButton, 'Label')).toBe(granted.primary);
+    expect(grantedButton.getComponent(mocks.FakeButton).interactable).toBe(false);
+    // A disabled row is still visible with its label, but tapping it does not reopen an ad modal.
+    click(root, 'EarlyUnlockPanel', 'ListRoot', 'Item' + first, 'PrimaryButton');
+    expect(ctrl.getPresentation()!.modal).toBeNull();
   });
 
   it('EarlyUnlock switches to the hero tab and never offers an already-granted target again', async () => {
@@ -328,5 +371,71 @@ describe('Achievements and EarlyUnlock ads', () => {
     expect(p.items.length).toBeGreaterThan(0);
     expect(p.items.some(i => /阿|[一-鿿]/.test(i.name))).toBe(true);
     expect(p.items.every(i => i.primary === '看广告解锁')).toBe(true);
+    expect(p.summary).toContain('上下滑动查看全部');
+  });
+});
+
+describe('Auxiliary copy hygiene', () => {
+  it('shows config-backed Growth effects and distinct metadata and status on every card', async () => {
+    const { ctrl } = await setup();
+    ctrl.open('growth');
+    const items = ctrl.getPresentation()!.items;
+    expect(items.length).toBeGreaterThan(5);
+    for (const item of items) {
+      expect(item.body).toMatch(/^效果：.+/);
+      expect(item.body).not.toMatch(/undefined|NaN|当前：|下级：|—|\|\s*$|\|\s*\||\n\s*\n/);
+      expect(item.meta).not.toBe(item.state);
+      expect(item.meta).toMatch(/^L\d+\/\d+ · /);
+      expect(item.state.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('does not repeat status fields in Settings, Profile, Codex or Achievements', async () => {
+    const { ctrl } = await setup();
+    ctrl.open('settings');
+    let p = ctrl.getPresentation()!;
+    expect(p.items[0].meta).toContain('当前：');
+    for (const item of p.items) expect(item.meta).not.toBe(item.state);
+    expect(p.items.slice(0, -1).every(item => item.state === '')).toBe(true);
+    expect(p.items[p.items.length - 1].state).toBe('谨慎操作');
+
+    ctrl.open('profile');
+    p = ctrl.getPresentation()!;
+    expect(p.items[0].meta).toBe('本机档案');
+    expect(p.items[0].state).toBe('');
+    expect(p.items[1].name).toBe('称号');
+    expect(p.items[1].body).toContain('还没有装备称号');
+    expect(p.items[1].state).toBe('');
+    for (const item of p.items) expect(item.body).not.toMatch(/undefined|NaN|\|\s*$|\|\s*\|/);
+
+    ctrl.open('codex');
+    p = ctrl.getPresentation()!;
+    expect(p.items.every(item => item.name === '???')).toBe(true);
+    expect(p.items.every(item => item.meta === '' && item.body === '')).toBe(true);
+    expect(p.items.every(item => item.state === '尚未遇到')).toBe(true);
+
+    ctrl.open('achievements');
+    p = ctrl.getPresentation()!;
+    const visible = p.items.filter(item => item.name !== '???');
+    expect(visible.length).toBeGreaterThan(0);
+    for (const item of visible) {
+      expect(item.meta).toBe('未解锁');
+      expect(item.state).toBe('');
+      expect(item.body).not.toMatch(/undefined|NaN|\|\s*$|\|\s*\||进度：未达成/);
+      expect(item.body.length).toBeGreaterThan(0);
+    }
+    for (const item of p.items.filter(i => i.name === '???')) {
+      expect(item.body).toBe('达成条件后揭晓');
+      expect(item.state).toBe('');
+    }
+
+    ctrl.open('earlyUnlock');
+    p = ctrl.getPresentation()!;
+    for (const item of p.items) {
+      expect(['共享基础武器', '英雄资格']).toContain(item.meta);
+      expect(item.body).not.toMatch(/undefined|NaN|ad_|already_|invalid_|\|\s*$|\|\s*\||\n\s*\n/);
+      if (item.primaryEnabled) expect(item.state).toBe('可提前解锁');
+      else { expect(item.state).toBe(''); expect(item.primary).not.toBe('看广告解锁'); }
+    }
   });
 });

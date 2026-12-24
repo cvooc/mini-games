@@ -471,13 +471,16 @@ describe('player-visible UI uses display names, not raw content codes', () => {
 
   it('native Cocos run screens resolve upgrade, chest, settlement and HUD names via the presentation layer', () => {
     const native = readFileSync(path.join(packageRoot, 'cocos', 'time-survival', 'assets', 'scripts', 'cocos', 'NativeApp.ts'), 'utf8');
-    expect(native).toContain("import { chestResultDisplay, formatWeaponLoadout, settlementUnlockNames, upgradeCardDisplay } from '../app/runDisplayText'");
+    expect(native).toContain("import { chestResultDisplay, settlementUnlockNames, upgradeCardDisplay } from '../app/runDisplayText'");
     expect(native).toContain('const display = upgradeCardDisplay(c, this.runHeroId, this.snap)');
-    expect(native).toContain("display.subtitle ? display.subtitle + ' · ' : ''");
-    expect(native).toContain('display.description');
+    expect(native).toContain("display.subtitle ?? ''");
+    expect(native).toContain("display.description ?? ''");
     expect(native).toContain('chestResultDisplay(cr, this.runHeroId)');
     expect(native).toContain('settlementUnlockNames(this.lastNewUnlocks)');
-    expect(native).toContain('formatWeaponLoadout(ws, this.runHeroId)');
+    // HUD names come from the shared presentation layer for each independent weapon/passive slot.
+    expect(native).toContain('buildHudSlotViews(group.kind, group.items, group.count, group.nameOf)');
+    expect(native).toContain('weaponNameForHero(id, this.runHeroId)');
+    expect(native).toContain('passiveName(id)');
     expect(native).not.toContain("String(w.id) + ' Lv.'");
     expect(native).not.toContain("tag + ' ' + c.title + lvl");
     expect(native).not.toContain('const names = (arr: any)');
