@@ -1,21 +1,44 @@
 {
-  "schemaVersion": 1,
-  "locale": "zh-CN",
+  "schemaVersion": 2,
   "id": "time-survival-display-names",
-  "authority": "docs/12-题材与命名参考.md",
-  "updatedAt": "2026-12-24",
-  "placeholder": "未收录内容",
-  "description": "唯一显示名设计源（DEC-29）。所有玩家可见名称均在 Cocos 工程外本文件维护；修改后运行 node tooling/scripts/build-names.mjs 重新生成 names.ts 与 assets/resources/data/display-names.json。不得手改生成物。",
+  "locale": "zh-CN",
+  "namingVersion": "v0.22.0",
+  "updatedAt": "2026-12-25",
+  "authority": "design/display-names.json",
+  "description": "《守卫新年大作战》玩家可见显示名的唯一结构化设计信源（schemaVersion 2）。docs/12 只保留稳定 ID、语义说明与来源边界，不内嵌本文件的玩家可见显示文本；运行时在完成迁移前仍走旧 v0.20 生成链，不能据本文件宣称已接入。",
   "notes": [
-    "groups 为类别 → 稳定 ID → 显示文本。英雄/武器/进化/被动/强化/敌人/首领/拾取物/宝匣/地图物件/地图/关卡/外观/属性/资源/状态/英雄特性/成就分类齐全。",
-    "achievements 条目是 {name,title,category,appearance}：name 为成就名，title 为可装备称号（多数与 name 相同；A30=守灯旧人，A36=长明守夜人），category 取 achievement_categories 的键，appearance 指向 cosmetics 的 ID 或 null。",
-    "weapons.W10 与 weapon_evolutions.WE10 按皮肤家族 SKIN_W10_A/B 取名称；游戏必须按英雄皮肤家族解析（C06→A，C01–C04→B），无 skin 时用 A 家族默认名。",
-    "skins 记录皮肤家族 label、family、baseWeapon、evolvedWeapon、baseName、evolvedName、heroes；family 用于皮肤代号与图标族。",
-    "terms 是 docs/12 §9 的展示术语；terms.vulnerable=破煞 对应 STATUS_VULNERABLE。ATTR_GREED 依 docs/12 §9 使用展示说法「灯油加成」。",
-    "隐藏成就 A30 的真名与称号同其他成就保存在此设计源；是否显示真名由解锁状态与隐藏规则（hidden_before_unlock）决定，本表与 names.ts 不做自动遮蔽或泄密。",
-    "schemaVersion=1；新增内容请先改 docs/12 与 config 校验，再同步本表；ID 一经发布不复用。",
-    "ads 为四类激励视频的玩家可见名称（AD01 失败前复活、AD02 提前解锁共享基础武器、AD03 提前获得英雄、AD04 每日额外金币）；terms.adGeneric 是未知广告类别的中性兜底。",
-    "training 为通用属性训练卡的全量展示文案：titleTemplate 使用 {name}（取 attributes 类别对应属性名），subtitleTemplate 使用 {level}（当前已修行层数），descriptions 必须与 attributes 的 18 项键完全一致；UI 统一通过 names.ts 的 formatTrainingTitle / formatTrainingSubtitle / getTrainingDescription 或 i18n 包装获取。"
+    "schemaVersion 2 对应 v0.22.0 新春主题命名；与 schemaVersion 1 的旧 v0.20 生成物不兼容。旧 names.ts、resources/data/display-names.json 与 config 文案在运行时迁移前保持原样，不得用本文件直接覆盖；迁移边界见 docs/12 §8。",
+    "groups 是类别 → 稳定 ID → {name, description, …}；按 groupOrder 的 19 个类别共 166 条命名条目；条目是否在某个模式、地图或界面启用由对应机制文档决定，本文件不定义规则或启用状态。ID 一经发布不复用。",
+    "enemies 合并现役 E01–E12（kind=minor）、EL01（elite）、B01（boss）共 14 条；退役 EL02、EL03、B02、B03 及调试保留 ITEM04–ITEM06 只在 history，不进入现役图鉴、抽选池、成就条件或默认文案。",
+    "MO01–MO04 只是主题命名素材与图鉴短描述，不是现役机关、拾取物、障碍、刷怪点或数值来源；其短描述只作氛围，不建立或暗示 gameplay 规则，是否启用及任何机制归上游机制文档。",
+    "weapons.W10 / weapon_evolutions.WE10 的主名是 A 皮默认名；B 皮与其并列保留在 skins。按英雄皮肤家族取 A（C06）或 B（C01–C04），无皮肤时用 A；不得合并或另起第三名。",
+    "achievements 条目为 {name,title,category,description,appearance}；A30 另有 hiddenBeforeUnlock=true（解锁前不显示名称、称号与条件）；A36 的 appearance=COS01。title 已对「同名称」展开，与 name 相同的标题不再省略。",
+    "terms 为 {text,usage}（24 键）：enemyGeneric、eliteGeneric、bossGeneric 是敌人、精英、首领的类别称呼（EL01、B01 的类别列只引用键）；skinFamily 文本由 skins 的 A/B 名称组合；adGeneric 为首版不启用的历史兜底文案。labels 为 12 个页面/行动/引导标题的稳定键（page 3、action 8、guide 1）；由本表首次分配稳定 ID，docs/13 只引用这些键。",
+    "training 以 18 个 ATTR_* 属性键为键（不另造 ID）：titleTemplate/subtitleTemplate 使用 {name}/{level}，cards 给题名与短描述。",
+    "history 仅作稳定 ID 映射、旧存档回退与将来显式恢复：lifecycle 标 retired_definition_only / debug_only_retained_definition；ads 为 firstReleaseEnabled=false 的历史广告位，首版无广告、登录、内购入口；adGeneric 在 terms 中同标历史兜底。",
+    "玩家可见显示文本只取本文件；docs/12 的 ID 语义说明、其他 docs 的规则与数值说明不是文案源。修改名称先改本文件并保证 ID 稳定，再运行 tooling/scripts/check-display-names.mjs。",
+    "旧 v0.20 名称不再保留为映射；历史证据只存在 docs/10 §历史台账。旧运行时生成物 names.ts / resources/data/display-names.json / config 文案尚未迁移，任何对外结论必须区分「设计 JSON 已更新」与「运行时已迁移」。"
+  ],
+  "groupOrder": [
+    "heroes",
+    "weapons",
+    "weapon_evolutions",
+    "passives",
+    "exclusive_passives",
+    "upgrades",
+    "enemies",
+    "items",
+    "chests",
+    "map_objects",
+    "maps",
+    "stages",
+    "cosmetics",
+    "attributes",
+    "resources",
+    "statuses",
+    "traits",
+    "achievement_categories",
+    "achievements"
   ],
   "groupLabels": {
     "heroes": "英雄",
@@ -25,9 +48,7 @@
     "exclusive_passives": "专属被动",
     "upgrades": "永久强化",
     "achievements": "成就",
-    "enemies": "普通敌人",
-    "elites": "精英",
-    "bosses": "首领",
+    "enemies": "敌人",
     "items": "拾取物",
     "chests": "宝匣",
     "map_objects": "地图物件",
@@ -38,491 +59,1170 @@
     "resources": "局内资源",
     "statuses": "状态",
     "traits": "英雄特性",
-    "achievement_categories": "成就分类",
-    "ads": "激励视频"
+    "achievement_categories": "成就分类"
   },
   "groups": {
     "heroes": {
-      "C01": "闻灯",
-      "C02": "石三",
-      "C03": "青禾",
-      "C04": "阿纸",
-      "C05": "炼气期小弟子",
-      "C06": "法外狂徒"
-    },
-    "passives": {
-      "P01": "灯芯",
-      "P02": "风铃",
-      "P03": "定音锤",
-      "P04": "朱砂",
-      "P05": "长香",
-      "P06": "纸引",
-      "P07": "砚台",
-      "P08": "灯油壶"
-    },
-    "exclusive_passives": {
-      "SI01": "剑势",
-      "SI02": "剑域",
-      "SI03": "剑速",
-      "SI04": "剑心"
-    },
-    "upgrades": {
-      "U01": "长明灯油",
-      "U02": "回春诀",
-      "U03": "护身符",
-      "U04": "夜行靴",
-      "U05": "引火术",
-      "U06": "广照灯罩",
-      "U07": "顺风耳",
-      "U08": "凝神香",
-      "U09": "福缘聚魂",
-      "U10": "勤修聚财",
-      "U11": "续灯",
-      "U12": "苦夜"
-    },
-    "enemies": {
-      "E01": "游魂",
-      "E02": "飞蛾",
-      "E03": "纸人",
-      "E04": "石俑",
-      "E05": "泥偶",
-      "E06": "傩面",
-      "E07": "尸花",
-      "E08": "怨影",
-      "E09": "铜铃傀",
-      "E10": "烛泪怪",
-      "E11": "铁傩",
-      "E12": "影魅"
-    },
-    "elites": {
-      "EL01": "打更鬼",
-      "EL02": "抬棺煞",
-      "EL03": "钟楼司晨"
-    },
-    "bosses": {
-      "B01": "百目灯影",
-      "B02": "山魈",
-      "B03": "无面更夫"
-    },
-    "items": {
-      "ITEM01": "微光",
-      "ITEM02": "灯油",
-      "ITEM03": "热汤",
-      "ITEM04": "引魂铃",
-      "ITEM05": "惊雷符",
-      "ITEM06": "宝匣"
-    },
-    "chests": {
-      "CHEST01": "还愿匣",
-      "CHEST02": "天灯宝匣"
-    },
-    "map_objects": {
-      "MO01": "路灯",
-      "MO02": "鬼火",
-      "MO03": "铜钟",
-      "MO04": "旧灯"
-    },
-    "maps": {
-      "M01": "无灯巷",
-      "M02": "乱葬岗",
-      "M03": "沉钟楼"
-    },
-    "stages": {
-      "S01": "无灯巷",
-      "S02": "乱葬岗",
-      "S03": "沉钟楼"
-    },
-    "cosmetics": {
-      "COS01": "长明"
+      "C01": {
+        "name": "福羊",
+        "description": "卷角云毛的小领队，走一路，亮一路。"
+      },
+      "C02": {
+        "name": "石墩墩",
+        "description": "稳稳当当的青石墩，往那儿一站，大家心里就踏实。"
+      },
+      "C03": {
+        "name": "小春燕",
+        "description": "剪尾的小春燕衔着春天来，她飞过的地方，春风就铺开了。"
+      },
+      "C04": {
+        "name": "年年",
+        "description": "年画里蹦出来的小娃娃，抱着胖锦鲤来凑热闹，最会呼朋唤友。"
+      },
+      "C05": {
+        "name": "剪春",
+        "description": "剪纸小匠手真巧，剪刀一转，剪下满园春。"
+      },
+      "C06": {
+        "name": "小掌柜",
+        "description": "年货摊的小机灵，算盘一响，点子就来，手脚可麻利。"
+      }
     },
     "weapons": {
-      "W01": "灯火",
-      "W02": "铜钱镖",
-      "W03": "镇魂铃",
-      "W04": "桃木剑",
-      "W05": "香炉",
-      "W06": "纸鹤",
-      "W07": "墨障",
-      "W08": "爆竹",
-      "W09": "飞剑",
-      "W10": {
-        "SKIN_W10_A": "机关枪",
-        "SKIN_W10_B": "飞针"
+      "W01": {
+        "name": "红绸扇",
+        "description": "红绸一展，暖风拂面，顺手扇出满街喜气。"
       },
-      "W11": "霰弹枪",
-      "W12": "狙击长枪",
-      "W13": "大炮",
-      "W14": "激光枪",
-      "W15": "钩枪",
-      "W16": "机枪塔",
-      "W17": "导弹发射器"
+      "W02": {
+        "name": "糖葫芦",
+        "description": "一串亮晶晶的糖葫芦，滴溜溜转着，弹了又弹。"
+      },
+      "W03": {
+        "name": "小灯笼",
+        "description": "小灯笼提在手边，绕成一圈暖光，挨着就暖。"
+      },
+      "W04": {
+        "name": "拜年帖",
+        "description": "红帖一撒，「新年好」顺着路一路递过去。"
+      },
+      "W05": {
+        "name": "糖霜雨",
+        "description": "糖霜从天而降，落成一片甜丝丝的小天地。"
+      },
+      "W06": {
+        "name": "小鞭炮",
+        "description": "小鞭炮一点，噼啪一声，自己认路去找小热闹。"
+      },
+      "W07": {
+        "name": "暖手炉",
+        "description": "小手炉抱在怀里，走到哪儿，暖到哪儿。"
+      },
+      "W08": {
+        "name": "大爆竹",
+        "description": "大爆竹往那儿一放，碰一下就是一声响亮的大炮仗。"
+      },
+      "W09": {
+        "name": "小剪刀",
+        "description": "小剪刀咔嚓咔嚓，近身一转，纸花就飞起来了。"
+      },
+      "W10": {
+        "name": "连珠炮",
+        "description": "噼里啪啦，小糖豆似的炮珠连成一串飞出去。"
+      },
+      "W11": {
+        "name": "鸡毛掸子",
+        "description": "大掸子一抡，扫开好大一片，连灰都成了金粉。"
+      },
+      "W12": {
+        "name": "春联笔",
+        "description": "饱蘸金墨的春联笔，一笔出去，直直写到底。"
+      },
+      "W13": {
+        "name": "跳跳糖",
+        "description": "一颗跳跳糖丢出去，咕噜咕噜，弹到哪儿炸到哪儿。"
+      },
+      "W14": {
+        "name": "仙女棒",
+        "description": "仙女棒轻轻一转，星花顺着光绕成一圈。"
+      },
+      "W15": {
+        "name": "团圆勺",
+        "description": "大汤勺一伸一收，把热热闹闹都捞回身边。"
+      },
+      "W16": {
+        "name": "小门神",
+        "description": "小门神往门口一站，谁经过都得先接个福。"
+      },
+      "W17": {
+        "name": "许愿灯",
+        "description": "放一盏小灯，慢悠悠飘去找小热闹。"
+      }
     },
     "weapon_evolutions": {
-      "WE01": "长明灯",
-      "WE02": "千钱雨",
-      "WE03": "无尘钟",
-      "WE04": "斩夜",
-      "WE05": "十里香",
-      "WE06": "鹤归",
-      "WE07": "墨海",
-      "WE08": "雷火劫",
-      "WE09": "万剑归宗",
+      "WE01": {
+        "name": "满堂红",
+        "description": "红绸扇一展，满堂都是红彤彤的喜气，一波接一波。"
+      },
+      "WE02": {
+        "name": "欢喜串",
+        "description": "糖葫芦串成串，弹来弹去一串接一串，甜得停不下。"
+      },
+      "WE03": {
+        "name": "花灯阵",
+        "description": "一圈花灯排成阵，步步亮，处处暖。"
+      },
+      "WE04": {
+        "name": "双福帖",
+        "description": "福帖成双飞出去，福气成双来。"
+      },
+      "WE05": {
+        "name": "蜜糖阵",
+        "description": "糖霜铺成蜜糖阵，甜香久久不散，小热闹也舍不得走。"
+      },
+      "WE06": {
+        "name": "报春炮",
+        "description": "大炮小炮齐响：第一声春雷就是它，报春，也报喜！"
+      },
+      "WE07": {
+        "name": "围炉暖",
+        "description": "暖成一个会走的小火炉，围着你转，久久不散场。"
+      },
+      "WE08": {
+        "name": "满堂彩",
+        "description": "一炮炸开满堂彩，红纸金屑落了一身。"
+      },
+      "WE09": {
+        "name": "万剪春",
+        "description": "剪刀转成风，剪出满园春色，纸花绕身纷飞。"
+      },
       "WE10": {
-        "SKIN_W10_A": "弹幕风暴",
-        "SKIN_W10_B": "暴雨梨花针"
+        "name": "万花筒",
+        "description": "一转一世界，五光十色的花样转个不停。"
       },
-      "WE11": "风暴霰弹",
-      "WE12": "贯星射线",
-      "WE13": "连环重炮",
-      "WE14": "旋转光轮",
-      "WE15": "连锁牵引",
-      "WE16": "重装炮台",
-      "WE17": "饱和打击"
+      "WE11": {
+        "name": "掸尘花",
+        "description": "一掸扫出一条花路，年尘扫净，满场添彩。"
+      },
+      "WE12": {
+        "name": "三笔春",
+        "description": "三笔挥毫，墨香铺成满街春联。"
+      },
+      "WE13": {
+        "name": "回响糖",
+        "description": "跳跳糖落地回响，一浪接一浪，越跳越欢。"
+      },
+      "WE14": {
+        "name": "双旋花",
+        "description": "两朵星花相向而旋，旋出一个亮闪闪的大圈。"
+      },
+      "WE15": {
+        "name": "大团圆",
+        "description": "大勺一舀，把大家都拢来，团团圆圆围成一桌。"
+      },
+      "WE16": {
+        "name": "双门神",
+        "description": "左右各站一位小门神，一左一右把门守得严严实实。"
+      },
+      "WE17": {
+        "name": "满天愿",
+        "description": "一盏心愿飞上天，散成满天亮晶晶。"
+      }
     },
-    "achievements": {
-      "A01": {
-        "name": "初见天光",
-        "title": "初见天光",
-        "category": "start",
-        "appearance": null
+    "passives": {
+      "P01": {
+        "name": "红火苗",
+        "description": "一小簇红火苗，把每一下都烘得更旺。"
       },
-      "A02": {
-        "name": "百目尽灭",
-        "title": "百目尽灭",
-        "category": "start",
-        "appearance": null
+      "P02": {
+        "name": "春风哨",
+        "description": "吹一声春风哨，手里的年味宝贝飞得更快。"
       },
-      "A03": {
-        "name": "一点灵光",
-        "title": "一点灵光",
-        "category": "start",
-        "appearance": null
+      "P03": {
+        "name": "大花伞",
+        "description": "大花伞一撑开，场子就大了一圈。"
       },
-      "A04": {
-        "name": "三更不寐",
-        "title": "三更不寐",
-        "category": "start",
-        "appearance": null
+      "P04": {
+        "name": "灶糖",
+        "description": "黏黏甜甜的灶糖，把好手气粘在身边。"
       },
-      "A05": {
-        "name": "乱葬中段",
-        "title": "乱葬中段",
-        "category": "start",
-        "appearance": null
+      "P05": {
+        "name": "小砂锅",
+        "description": "小砂锅咕嘟咕嘟，宝贝在场上待得更久。"
       },
-      "A06": {
-        "name": "山魈伏诛",
-        "title": "山魈伏诛",
-        "category": "start",
-        "appearance": null
+      "P06": {
+        "name": "鞭炮引",
+        "description": "一根鞭炮引，一点就多几响。"
       },
-      "A07": {
-        "name": "连破三煞",
-        "title": "连破三煞",
-        "category": "start",
-        "appearance": null
+      "P07": {
+        "name": "拨浪鼓",
+        "description": "拨浪鼓咚咚响，手里的活儿转得更快。"
       },
-      "A08": {
-        "name": "乱葬天明",
-        "title": "乱葬天明",
-        "category": "start",
-        "appearance": null
+      "P08": {
+        "name": "聚福袋",
+        "description": "聚福袋一兜，福气和喜气都多装一点。"
+      }
+    },
+    "exclusive_passives": {
+      "SI01": {
+        "name": "巧手",
+        "description": "一双巧手，小剪刀更带劲。"
       },
-      "A09": {
-        "name": "双灯并明",
-        "title": "双灯并明",
-        "category": "start",
-        "appearance": null
+      "SI02": {
+        "name": "花边",
+        "description": "剪出一圈花边，场子也跟着铺开。"
       },
-      "A10": {
-        "name": "五器随身",
-        "title": "五器随身",
-        "category": "start",
-        "appearance": null
+      "SI03": {
+        "name": "快剪",
+        "description": "手起剪落，咔嚓咔嚓不停歇。"
       },
-      "A11": {
-        "name": "无伤守夜",
-        "title": "无伤守夜",
-        "category": "challenge",
-        "appearance": null
+      "SI04": {
+        "name": "回锋",
+        "description": "一剪回头，漂亮的回马枪。"
+      }
+    },
+    "upgrades": {
+      "U01": {
+        "name": "新棉袄",
+        "description": "添件新棉袄，元气更厚实。"
       },
-      "A12": {
-        "name": "灯尽复明",
-        "title": "灯尽复明",
-        "category": "challenge",
-        "appearance": null
+      "U02": {
+        "name": "热汤小灶",
+        "description": "自家小灶天天开火，热汤一喝，元气回得更快。"
       },
-      "A13": {
-        "name": "一线天光",
-        "title": "一线天光",
-        "category": "challenge",
-        "appearance": null
+      "U03": {
+        "name": "平安结",
+        "description": "编个平安结，护甲更结实。"
       },
-      "A14": {
-        "name": "灯影尽散",
-        "title": "灯影尽散",
-        "category": "challenge",
-        "appearance": null
+      "U04": {
+        "name": "踏春靴",
+        "description": "换上轻快的踏春靴，脚程更利索。"
       },
-      "A15": {
-        "name": "山魈不惊",
-        "title": "山魈不惊",
-        "category": "challenge",
-        "appearance": null
+      "U05": {
+        "name": "旺火把",
+        "description": "旺火把一点，出手更带劲。"
       },
-      "A16": {
-        "name": "无面可见",
-        "title": "无面可见",
-        "category": "challenge",
-        "appearance": null
+      "U06": {
+        "name": "大圆桌",
+        "description": "桌子越大，摆开的场面越大。"
       },
-      "A17": {
-        "name": "铜钟连鸣",
-        "title": "铜钟连鸣",
-        "category": "challenge",
-        "appearance": null
+      "U07": {
+        "name": "顺风燕",
+        "description": "顺风的小燕子，帮着把年味送得更快。"
       },
-      "A18": {
-        "name": "三印归心",
-        "title": "三印归心",
-        "category": "challenge",
-        "appearance": null
+      "U08": {
+        "name": "快板儿",
+        "description": "快板儿一打，歇息的工夫都省下来。"
       },
-      "A19": {
-        "name": "千邪辟易",
-        "title": "千邪辟易",
-        "category": "challenge",
-        "appearance": null
+      "U09": {
+        "name": "聚宝盆",
+        "description": "聚宝盆一摆，好东西来得更勤。"
       },
-      "A20": {
-        "name": "素灯守夜",
-        "title": "素灯守夜",
-        "category": "challenge",
-        "appearance": null
+      "U10": {
+        "name": "红账本",
+        "description": "红账本记喜气，也记福气收入。"
       },
-      "A21": {
-        "name": "一器之极",
-        "title": "一器之极",
-        "category": "build",
-        "appearance": null
+      "U11": {
+        "name": "续灯火",
+        "description": "再添一盏灯，濒危时自动续一程，不必另外按键确认。"
       },
-      "A22": {
-        "name": "香火鼎盛",
-        "title": "香火鼎盛",
-        "category": "build",
-        "appearance": null
+      "U12": {
+        "name": "大场面",
+        "description": "场面铺大，换一换、歇一歇、请走开的本局额度各多一份，从容多选几回。"
+      }
+    },
+    "enemies": {
+      "E01": {
+        "kind": "minor",
+        "name": "糯米团",
+        "description": "白白糯糯的糯米团，滚过来就想讨个抱抱。"
       },
-      "A23": {
-        "name": "三灯同明",
-        "title": "三灯同明",
-        "category": "build",
-        "appearance": null
+      "E02": {
+        "kind": "minor",
+        "name": "蹦蹦豆",
+        "description": "蹦蹦跳跳的小豆子，一刻也闲不住。"
       },
-      "A24": {
-        "name": "钟楼天明",
-        "title": "钟楼天明",
-        "category": "build",
-        "appearance": null
+      "E03": {
+        "kind": "minor",
+        "name": "小陀螺",
+        "description": "滴溜溜转个不停的小陀螺，转晕了也不肯歇。"
       },
-      "A25": {
-        "name": "三器登峰",
-        "title": "三器登峰",
-        "category": "build",
-        "appearance": null
+      "E04": {
+        "kind": "minor",
+        "name": "大年糕",
+        "description": "方方正正的大年糕，黏黏糯糯，最经得住拍。"
       },
-      "A26": {
-        "name": "取舍有道",
-        "title": "取舍有道",
-        "category": "build",
-        "appearance": null
+      "E05": {
+        "kind": "minor",
+        "name": "金桔瓣",
+        "description": "一瓣一瓣的金桔，蹦开就是一小家子。"
       },
-      "A27": {
-        "name": "百怪辟易",
-        "title": "清巷客",
-        "category": "exploration",
-        "appearance": null
+      "E06": {
+        "kind": "minor",
+        "name": "纸弹弓",
+        "description": "纸折的小弹弓，隔着老远也要递来一颗小纸团。"
       },
-      "A28": {
-        "name": "四宝归囊",
-        "title": "开匣人",
-        "category": "exploration",
-        "appearance": null
+      "E07": {
+        "kind": "minor",
+        "name": "咕嘟锅",
+        "description": "咕嘟咕嘟冒热气的小锅，煮着满满一锅好滋味。"
       },
-      "A29": {
-        "name": "钟楼独行",
-        "title": "钟楼独行",
-        "category": "exploration",
-        "appearance": null
+      "E08": {
+        "kind": "minor",
+        "name": "小风车",
+        "description": "呼啦啦转得快的小风车，迎着春风来凑热闹。"
       },
-      "A30": {
-        "name": "旧灯重明",
-        "title": "守灯旧人",
-        "category": "exploration",
-        "appearance": null
+      "E09": {
+        "kind": "minor",
+        "name": "小唢呐",
+        "description": "嘀嘀嗒嗒吹得响，一出声就是半条街的喜气。"
       },
-      "A31": {
-        "name": "还愿有灵",
-        "title": "还愿有灵",
-        "category": "exploration",
-        "appearance": null
+      "E10": {
+        "kind": "minor",
+        "name": "黏黏糖",
+        "description": "黏糊糊的麦芽糖，走一步黏三步，甩也甩不掉。"
       },
-      "A32": {
-        "name": "天灯高悬",
-        "title": "天灯高悬",
-        "category": "exploration",
-        "appearance": null
+      "E11": {
+        "kind": "minor",
+        "name": "大铜鼓",
+        "description": "咚咚锵锵的大铜鼓，敲得震天响，皮实又耐拍。"
       },
-      "A33": {
-        "name": "万盏灯油",
-        "title": "万盏灯油",
-        "category": "exploration",
-        "appearance": null
+      "E12": {
+        "kind": "minor",
+        "name": "闪纸鸢",
+        "description": "镶着金边的纸鸢，忽高忽低，一溜烟就飞远啦。"
       },
-      "A34": {
-        "name": "五器同辉",
-        "title": "百炼成器",
-        "category": "exploration",
-        "appearance": null
+      "EL01": {
+        "kind": "elite",
+        "name": "掌勺大厨",
+        "description": "锅铲一抡，年夜饭的香味先到；掌勺大厨来考考你。"
       },
-      "A35": {
-        "name": "钟楼余音",
-        "title": "钟楼余音",
-        "category": "exploration",
-        "appearance": null
+      "B01": {
+        "kind": "boss",
+        "name": "花灯大王",
+        "description": "压轴大咖登场！领着一街花灯来考你，哄好了就是满城灯火。"
+      }
+    },
+    "items": {
+      "ITEM01": {
+        "use": "experience",
+        "name": "喜气星",
+        "description": "亮晶晶的喜气星，捡起来就长喜气。"
       },
-      "A36": {
-        "name": "长明不灭",
-        "title": "长明守夜人",
-        "category": "completion",
-        "appearance": "COS01"
+      "ITEM02": {
+        "use": "currency",
+        "name": "福气",
+        "description": "圆滚滚的福气，攒起来就能办年货。"
+      },
+      "ITEM03": {
+        "use": "heal",
+        "name": "热汤圆",
+        "description": "热腾腾的一碗汤圆，吃下去元气就回来啦。"
+      }
+    },
+    "chests": {
+      "CHEST01": {
+        "name": "年货匣",
+        "description": "打开就是一份热热闹闹的年货。"
+      },
+      "CHEST02": {
+        "name": "花灯宝匣",
+        "description": "亮闪闪的花灯宝匣，打开就有大惊喜。"
+      }
+    },
+    "map_objects": {
+      "MO01": {
+        "name": "小彩灯",
+        "description": "一碰就亮的小彩灯，照得回家的路更暖。"
+      },
+      "MO02": {
+        "name": "大礼花",
+        "description": "点开就是一蓬大礼花，噼里啪啦满天星。"
+      },
+      "MO03": {
+        "name": "迎春鼓",
+        "description": "迎春鼓一响，满街都跟着来劲儿。"
+      },
+      "MO04": {
+        "name": "藏福灯",
+        "description": "藏在角落里的藏福灯，专等有心的守岁人来找。"
+      }
+    },
+    "maps": {
+      "M01": {
+        "name": "花灯街",
+        "description": "挂满花灯的归乡第一街，红红火火，热热闹闹。"
+      },
+      "M02": {
+        "name": "年货大集",
+        "description": "蒸糕、糖画、红对联……年货大集上应有尽有，最是热闹。"
+      },
+      "M03": {
+        "name": "团圆小院",
+        "description": "归途尽头的小院，一桌团圆饭正等着一家人围坐。"
+      }
+    },
+    "stages": {
+      "S01": {
+        "name": "花灯街",
+        "description": "从花灯街出发，把第一盏灯点亮。"
+      },
+      "S02": {
+        "name": "年货大集",
+        "description": "穿过热闹的年货大集，把喜气装个满怀。"
+      },
+      "S03": {
+        "name": "团圆小院",
+        "description": "走到团圆小院，把满街灯火带回家。"
+      }
+    },
+    "cosmetics": {
+      "COS01": {
+        "name": "万家灯火",
+        "description": "满城花灯都亮起，走到哪儿都带着好光景；对应成就 A36。",
+        "achievementId": "A36"
       }
     },
     "attributes": {
-      "ATTR_MAX_HP": "生命上限",
-      "ATTR_RECOVERY": "生命回复",
-      "ATTR_ARMOR": "护甲",
-      "ATTR_MOVE_SPEED": "移动速度",
-      "ATTR_MIGHT": "威力",
-      "ATTR_AREA": "范围",
-      "ATTR_PROJECTILE_SPEED": "弹道速度",
-      "ATTR_DURATION": "持续时间",
-      "ATTR_AMOUNT": "数量",
-      "ATTR_COOLDOWN": "冷却",
-      "ATTR_LUCK": "幸运",
-      "ATTR_XP_GAIN": "经验加成",
-      "ATTR_GREED": "灯油加成",
-      "ATTR_CURSE": "诅咒",
-      "ATTR_PICKUP_RADIUS": "拾取范围",
-      "ATTR_REVIVAL": "复活",
-      "ATTR_ATTACK_RANGE": "玩家攻击范围",
-      "ATTR_ATTACK_SPEED": "攻击速度"
+      "ATTR_MAX_HP": {
+        "name": "元气上限",
+        "description": "元气能攒多厚。"
+      },
+      "ATTR_RECOVERY": {
+        "name": "元气回复",
+        "description": "歇一会儿，元气回得多快。"
+      },
+      "ATTR_ARMOR": {
+        "name": "护甲",
+        "description": "挡一挡，少掉点元气。"
+      },
+      "ATTR_MOVE_SPEED": {
+        "name": "脚程",
+        "description": "走位更轻快，躲得更利索。"
+      },
+      "ATTR_MIGHT": {
+        "name": "劲头",
+        "description": "每一下出手都更带劲。"
+      },
+      "ATTR_AREA": {
+        "name": "范围",
+        "description": "手里的活儿铺得更大。"
+      },
+      "ATTR_PROJECTILE_SPEED": {
+        "name": "飞行速度",
+        "description": "飞出去的年味宝贝走得更快。"
+      },
+      "ATTR_DURATION": {
+        "name": "留场时间",
+        "description": "宝贝在场上多待一会儿。"
+      },
+      "ATTR_AMOUNT": {
+        "name": "数量",
+        "description": "一次多出手一份。"
+      },
+      "ATTR_COOLDOWN": {
+        "name": "冷却",
+        "description": "歇息更短，出手更勤。"
+      },
+      "ATTR_LUCK": {
+        "name": "手气",
+        "description": "手气更旺，好事更容易碰上。"
+      },
+      "ATTR_XP_GAIN": {
+        "name": "喜气加成",
+        "description": "喜气星带来更多喜气。"
+      },
+      "ATTR_GREED": {
+        "name": "福气加成",
+        "description": "福气收得更多。"
+      },
+      "ATTR_CURSE": {
+        "name": "加码",
+        "description": "场面更热闹，收获也更丰——量力而行。"
+      },
+      "ATTR_PICKUP_RADIUS": {
+        "name": "拾福范围",
+        "description": "更远一点的福气也能拢到手边。"
+      },
+      "ATTR_REVIVAL": {
+        "name": "再出发",
+        "description": "元气见底时自动点亮、续上一程；不用选，也不用确认。"
+      },
+      "ATTR_ATTACK_RANGE": {
+        "name": "出手距离",
+        "description": "更远就能出手。"
+      },
+      "ATTR_ATTACK_SPEED": {
+        "name": "出手速度",
+        "description": "出手的间隔更短。"
+      }
     },
     "resources": {
-      "RES_REROLL": "重选",
-      "RES_SKIP": "跳过",
-      "RES_BANISH": "放逐"
+      "RES_REROLL": {
+        "name": "换一换",
+        "description": "这次的选择不合心意？换一换。"
+      },
+      "RES_SKIP": {
+        "name": "歇一歇",
+        "description": "先不拿，留点余力。"
+      },
+      "RES_BANISH": {
+        "name": "请走开",
+        "description": "把不想见到的选项请走。"
+      }
     },
     "statuses": {
-      "STATUS_SLOW": "减速",
-      "STATUS_STUN": "定身",
-      "STATUS_VULNERABLE": "破煞",
-      "STATUS_KNOCKBACK": "击退"
+      "STATUS_SLOW": {
+        "name": "慢半拍",
+        "description": "小热闹们慢半拍。"
+      },
+      "STATUS_STUN": {
+        "name": "看呆了",
+        "description": "看呆了，站着不动。"
+      },
+      "STATUS_VULNERABLE": {
+        "name": "喜气加倍",
+        "description": "喜气加倍，这回更好哄。"
+      },
+      "STATUS_KNOCKBACK": {
+        "name": "退两步",
+        "description": "被轻轻推退两步。"
+      }
     },
     "traits": {
-      "TRAIT_C01": "经验加成 +10%",
-      "TRAIT_C02": "生命上限+20已计入初始生命120；护甲+1",
-      "TRAIT_C03": "范围+10%、持续时间+10%",
-      "TRAIT_C04": "数量+1；初始生命固定为90",
-      "TRAIT_C05": "W09武器线伤害×1.15（局部）；初始生命固定为95",
-      "TRAIT_C06": "GUN标签武器冷却×0.90（局部）；初始生命固定为110"
+      "TRAIT_C01": {
+        "name": "会带路",
+        "description": "福羊认得归乡路，跟着它走，总有好福气。"
+      },
+      "TRAIT_C02": {
+        "name": "稳稳当当",
+        "description": "石墩墩往那儿一站，天大的热闹也晃不动它。"
+      },
+      "TRAIT_C03": {
+        "name": "春风铺得开",
+        "description": "小春燕飞过的地方，春风都多绕一圈。"
+      },
+      "TRAIT_C04": {
+        "name": "呼朋唤友",
+        "description": "年年一招手，小伙伴就都来凑热闹。"
+      },
+      "TRAIT_C05": {
+        "name": "剪下生风",
+        "description": "剪春的剪刀一转，纸花就飞满天。"
+      },
+      "TRAIT_C06": {
+        "name": "手脚麻利",
+        "description": "小掌柜算盘一响，手脚比谁都快。"
+      }
     },
     "achievement_categories": {
-      "start": "启程",
-      "challenge": "挑战",
-      "build": "构筑",
-      "exploration": "探索",
-      "completion": "圆满"
+      "start": {
+        "name": "启程篇",
+        "description": "第一程：出发、试手气。"
+      },
+      "challenge": {
+        "name": "拿手篇",
+        "description": "把拿手好戏练到漂亮。"
+      },
+      "build": {
+        "name": "巧手篇",
+        "description": "搭出一套顺手的年味班底。"
+      },
+      "exploration": {
+        "name": "寻福篇",
+        "description": "边走边找，把藏起来的福气收齐。"
+      },
+      "completion": {
+        "name": "团圆篇",
+        "description": "把一路的灯都点亮，热热闹闹团圆。"
+      }
     },
-    "ads": {
-      "AD01": "失败前复活",
-      "AD02": "提前解锁共享基础武器",
-      "AD03": "提前获得英雄",
-      "AD04": "每日额外金币"
+    "achievements": {
+      "A01": {
+        "name": "开门见喜",
+        "title": "开门见喜",
+        "category": "start",
+        "description": "守岁局一次稳稳通关，新年第一声好！",
+        "appearance": null
+      },
+      "A02": {
+        "name": "灯王点赞",
+        "title": "灯王点赞",
+        "category": "start",
+        "description": "任意一局击败压轴大咖 B01 至少一次。",
+        "appearance": null
+      },
+      "A03": {
+        "name": "花样翻新",
+        "title": "花样翻新",
+        "category": "start",
+        "description": "任意一局第一次让一件基础武器完成进化，亮出新花样。",
+        "appearance": null
+      },
+      "A04": {
+        "name": "越守越亮",
+        "title": "越守越亮",
+        "category": "start",
+        "description": "六位同行伙伴，各自都至少稳稳通关一次（累计）。",
+        "appearance": null
+      },
+      "A05": {
+        "name": "赶集正当时",
+        "title": "赶集正当时",
+        "category": "start",
+        "description": "守岁局通关，而且这一局元气从未因敌方效果下降。",
+        "appearance": null
+      },
+      "A06": {
+        "name": "好事成双",
+        "title": "好事成双",
+        "category": "start",
+        "description": "同一局击败普通精英和强化精英各至少一次。",
+        "appearance": null
+      },
+      "A07": {
+        "name": "三遇大忙人",
+        "title": "三遇大忙人",
+        "category": "start",
+        "description": "守岁局通关，而且这一局没有用掉任何再出发。",
+        "appearance": null
+      },
+      "A08": {
+        "name": "集市也亮了",
+        "title": "集市也亮了",
+        "category": "start",
+        "description": "任意模式同一局走进终段收束；首章与岁章回绕均按模板相位判定。",
+        "appearance": null
+      },
+      "A09": {
+        "name": "双喜临门",
+        "title": "双喜临门",
+        "category": "start",
+        "description": "同一局让两条不同基础武器线完成进化。",
+        "appearance": null
+      },
+      "A10": {
+        "name": "五宝到手",
+        "title": "五宝到手",
+        "category": "start",
+        "description": "同一局同时带着五把武器，武器槽装得满满当当。",
+        "appearance": null
+      },
+      "A11": {
+        "name": "衣角都没脏",
+        "title": "衣角都没脏",
+        "category": "challenge",
+        "description": "守岁局通关时元气已见底，仍稳稳站到最后（阈值见 ACH.A11.hp_ratio）。",
+        "appearance": null
+      },
+      "A12": {
+        "name": "灯又亮了",
+        "title": "灯又亮了",
+        "category": "challenge",
+        "description": "同一局至少用过一次再出发，并最终取得守岁局通关。",
+        "appearance": null
+      },
+      "A13": {
+        "name": "惊险过关",
+        "title": "惊险过关",
+        "category": "challenge",
+        "description": "同一局击败 B01，而且这一局没有用掉任何再出发。",
+        "appearance": null
+      },
+      "A14": {
+        "name": "一轮就拿下",
+        "title": "一轮就拿下",
+        "category": "challenge",
+        "description": "同一局击败 B01，而且这一局元气从未因敌方效果下降。",
+        "appearance": null
+      },
+      "A15": {
+        "name": "再下一城",
+        "title": "再下一城",
+        "category": "challenge",
+        "description": "守岁局通关，而且这一局没碰过年货匣和花灯宝匣。",
+        "appearance": null
+      },
+      "A16": {
+        "name": "漂亮收官",
+        "title": "漂亮收官",
+        "category": "challenge",
+        "description": "守岁局通关，而且这一局没动用换一换、歇一歇、请走开。",
+        "appearance": null
+      },
+      "A17": {
+        "name": "迎春鼓五连响",
+        "title": "迎春鼓五连响",
+        "category": "challenge",
+        "description": "守岁局通关，而且这一局未获得初始武器线以外的基础武器（同线进化仍算同线）。",
+        "appearance": null
+      },
+      "A18": {
+        "name": "三样拿手",
+        "title": "三样拿手",
+        "category": "challenge",
+        "description": "同一局同时拥有四张 L4 被动牌（普通与专属被动均计）。",
+        "appearance": null
+      },
+      "A19": {
+        "name": "千喜临门",
+        "title": "千喜临门",
+        "category": "challenge",
+        "description": "同一局五个武器槽全是进化后的武器。",
+        "appearance": null
+      },
+      "A20": {
+        "name": "两袖清风",
+        "title": "两袖清风",
+        "category": "challenge",
+        "description": "同一局击败强化精英，而且这一局没有用掉任何再出发。",
+        "appearance": null
+      },
+      "A21": {
+        "name": "一把玩到家",
+        "title": "一把玩到家",
+        "category": "build",
+        "description": "任意一局把任意一条基础武器线升到 L6（已进化仍计原线）。",
+        "appearance": null
+      },
+      "A22": {
+        "name": "四样齐全",
+        "title": "四样齐全",
+        "category": "build",
+        "description": "同一局把任意一项训练叠到该卡规定的层数上限。",
+        "appearance": null
+      },
+      "A23": {
+        "name": "三宝焕新",
+        "title": "三宝焕新",
+        "category": "build",
+        "description": "同一局同时带着三把进化后的武器。",
+        "appearance": null
+      },
+      "A24": {
+        "name": "团圆灯全亮",
+        "title": "团圆灯全亮",
+        "category": "build",
+        "description": "同一局换一换、歇一歇、请走开各至少用过一次。",
+        "appearance": null
+      },
+      "A25": {
+        "name": "三把都到家",
+        "title": "三把都到家",
+        "category": "build",
+        "description": "同一局三条不同基础武器线都达到 L6（进化后仍计原线）。",
+        "appearance": null
+      },
+      "A26": {
+        "name": "有舍有得",
+        "title": "有舍有得",
+        "category": "build",
+        "description": "无尽守岁同一局抵达 H 里程碑时仍存活；只记里程碑，不要求清场、击败大咖或通关。",
+        "appearance": null
+      },
+      "A27": {
+        "name": "热热闹闹",
+        "title": "热热闹闹",
+        "category": "exploration",
+        "description": "同一局累计击败的敌人达到 ACH.A27.kills；精英、大咖、召唤体与分裂体均计。",
+        "appearance": null
+      },
+      "A28": {
+        "name": "四开四喜",
+        "title": "四开四喜",
+        "category": "exploration",
+        "description": "同一局拾取并开启年货匣达到 ACH.A28.chests。",
+        "appearance": null
+      },
+      "A29": {
+        "name": "没敲一声鼓",
+        "title": "没敲一声鼓",
+        "category": "exploration",
+        "description": "任意一局击败强化精英至少一次。",
+        "appearance": null
+      },
+      "A30": {
+        "name": "灯在这里",
+        "title": "寻灯人",
+        "category": "exploration",
+        "description": "隐藏成就；解锁前只显示「???」，不展示条件、名号或暗示，解锁后才显示名称、称号与条件。",
+        "hiddenBeforeUnlock": true,
+        "appearance": null
+      },
+      "A31": {
+        "name": "连连开匣",
+        "title": "连连开匣",
+        "category": "exploration",
+        "description": "同一局拾取并开启年货匣达到 ACH.A31.chests。",
+        "appearance": null
+      },
+      "A32": {
+        "name": "花样再翻新",
+        "title": "花样再翻新",
+        "category": "exploration",
+        "description": "同一局拾取并开启花灯宝匣达到 ACH.A32.chests。",
+        "appearance": null
+      },
+      "A33": {
+        "name": "福气兜里满",
+        "title": "福气兜里满",
+        "category": "exploration",
+        "description": "账号累计实际到账的福气达到 ACH.A33.fortune；花费不扣累计。",
+        "appearance": null
+      },
+      "A34": {
+        "name": "五把都到家",
+        "title": "五把都到家",
+        "category": "exploration",
+        "description": "同一局五条不同基础武器线都达到 L6（进化后仍计原线）。",
+        "appearance": null
+      },
+      "A35": {
+        "name": "三鼓全敲响",
+        "title": "三鼓全敲响",
+        "category": "exploration",
+        "description": "同一局直接击败原生现役普通敌人 E01–E12 每种至少一次；召唤体或分裂体不替代原生计数。",
+        "appearance": null
+      },
+      "A36": {
+        "name": "岁岁皆团圆",
+        "title": "守岁大满贯",
+        "category": "completion",
+        "description": "解锁其余三十五条成就（含隐藏成就，界面不提前泄露其条件），点亮纯表现收藏「万家灯火」；不给战斗数值或资源。",
+        "appearance": "COS01"
+      }
     }
   },
   "skins": {
     "SKIN_W10_A": {
-      "label": "外观 A · 机关枪",
+      "label": "连珠炮 → 万花筒",
       "family": "A",
       "baseWeapon": "W10",
       "evolvedWeapon": "WE10",
-      "baseName": "机关枪",
-      "evolvedName": "弹幕风暴",
+      "baseName": "连珠炮",
+      "evolvedName": "万花筒",
       "heroes": [
         "C06"
-      ]
+      ],
+      "usage": "默认外观；W10 / WE10 的主名同此。"
     },
     "SKIN_W10_B": {
-      "label": "外观 B · 飞针",
+      "label": "糖豆机 → 糖豆连珠",
       "family": "B",
       "baseWeapon": "W10",
       "evolvedWeapon": "WE10",
-      "baseName": "飞针",
-      "evolvedName": "暴雨梨花针",
+      "baseName": "糖豆机",
+      "evolvedName": "糖豆连珠",
       "heroes": [
         "C01",
         "C02",
         "C03",
         "C04"
-      ]
+      ],
+      "usage": "第二套表现皮；与 A 共用同一 W10/WE10 ID，双名保留，不取消。"
     }
   },
   "terms": {
-    "heroAddress": "守夜人",
-    "playerAddress": "你／守夜人",
-    "experienceOrb": "微光",
-    "currency": "灯油",
-    "currencyBonus": "灯油加成",
-    "healPickup": "热汤",
-    "magnetPickup": "引魂铃",
-    "nukePickup": "惊雷符",
-    "dropChest": "宝匣",
-    "normalChest": "还愿匣",
-    "evolutionChest": "天灯宝匣",
-    "vulnerable": "破煞",
-    "empoweredForm": "点灯形态",
-    "empoweredElite": "点灯精英",
-    "empoweredEvent": "点灯时刻",
-    "incenseZone": "香阵",
-    "clearTitle": "守到天明／天光已至",
-    "runStart": "入夜／灯刚亮起",
-    "enemyGeneric": "邪祟",
-    "firearmGeneric": "枪械／枪炮",
-    "skinFamily": "A：机关枪→弹幕风暴；B：飞针→暴雨梨花针",
-    "adGeneric": "激励视频奖励"
+    "heroAddress": {
+      "text": "守岁人",
+      "usage": "称呼玩家本人时用。"
+    },
+    "playerAddress": {
+      "text": "你／守岁人",
+      "usage": "旁白默认称「你」；需要称呼时用「守岁人」。"
+    },
+    "experienceOrb": {
+      "text": "喜气星",
+      "usage": "局内经验拾取物；与 ITEM01 同字。"
+    },
+    "currency": {
+      "text": "福气",
+      "usage": "局内货币；与 ITEM02 同字。"
+    },
+    "currencyBonus": {
+      "text": "福气加成",
+      "usage": "ATTR_GREED 的短名。"
+    },
+    "healPickup": {
+      "text": "热汤圆",
+      "usage": "回复拾取物；与 ITEM03 同字。"
+    },
+    "magnetPickup": {
+      "text": "聚福铃",
+      "usage": "吸引拾取物的道具；与 ITEM04 历史名同字。"
+    },
+    "nukePickup": {
+      "text": "开年炮",
+      "usage": "清场道具；与 ITEM05 历史名同字。"
+    },
+    "dropChest": {
+      "text": "宝匣",
+      "usage": "宝箱泛称。"
+    },
+    "normalChest": {
+      "text": "年货匣",
+      "usage": "CHEST01。"
+    },
+    "evolutionChest": {
+      "text": "花灯宝匣",
+      "usage": "CHEST02。"
+    },
+    "vulnerable": {
+      "text": "喜气加倍",
+      "usage": "STATUS_VULNERABLE 的状态名。"
+    },
+    "empoweredForm": {
+      "text": "亮灯形态",
+      "usage": "年味宝贝进化的玩家说法。"
+    },
+    "empoweredElite": {
+      "text": "亮灯大忙人",
+      "usage": "强化后的精英。"
+    },
+    "empoweredEvent": {
+      "text": "亮灯时刻",
+      "usage": "强化时刻出现时。"
+    },
+    "incenseZone": {
+      "text": "糖霜阵",
+      "usage": "场上持续区域的短称，呼应 WE05 蜜糖阵。"
+    },
+    "clearTitle": {
+      "text": "守岁成功／新年到啦",
+      "usage": "守岁局通关时的结算标题。"
+    },
+    "runStart": {
+      "text": "出发／花灯亮起",
+      "usage": "开局提示。"
+    },
+    "enemyGeneric": {
+      "text": "小热闹",
+      "usage": "敌人泛称。"
+    },
+    "firearmGeneric": {
+      "text": "炮仗类",
+      "usage": "武器标签泛称；仅界面需要分类时使用。"
+    },
+    "skinFamily": {
+      "text": "A：连珠炮→万花筒；B：糖豆机→糖豆连珠",
+      "usage": "见 docs/12 的双表现皮 ID 与来源边界。"
+    },
+    "eliteGeneric": {
+      "text": "精英",
+      "usage": "敌方精英的类别称呼；与 EL01 关联，不替代具体敌人短名。"
+    },
+    "bossGeneric": {
+      "text": "压轴大咖",
+      "usage": "敌方首领的类别称呼；与 B01 关联，不替代具体敌人短名。"
+    },
+    "adGeneric": {
+      "text": "看短片，添份心意",
+      "usage": "历史兜底文案；首版无广告入口，不显示。"
+    }
+  },
+  "labels": {
+    "PAGE_ACHIEVEMENTS": {
+      "category": "page",
+      "name": "福印册",
+      "usage": "成就长期进度与已达成荣誉的只读页；只展示进度、条件、朱砂印与规则自动解锁的纯外观，不设领取动作或奖励数量。"
+    },
+    "PAGE_CODEX": {
+      "category": "page",
+      "name": "百宝图",
+      "usage": "已发现内容的图鉴页；不是抽卡或许愿池。"
+    },
+    "PAGE_RECORDS": {
+      "category": "page",
+      "name": "战绩帖",
+      "usage": "仅本机的守岁记录页；不是排行或社交。"
+    },
+    "ACTION_START_STANDARD": {
+      "category": "action",
+      "name": "开始守岁",
+      "usage": "首页／备战选择守岁局的主行动名。"
+    },
+    "ACTION_START_ENDLESS": {
+      "category": "action",
+      "name": "开始无尽守岁",
+      "usage": "首页／备战选择无尽守岁的主行动名。"
+    },
+    "ACTION_CONFIRM_HERO": {
+      "category": "action",
+      "name": "带TA去守岁",
+      "usage": "选角页确认同行伙伴。"
+    },
+    "ACTION_CONFIRM_STAGE": {
+      "category": "action",
+      "name": "就在这里守岁",
+      "usage": "选场景页确认本次场景。"
+    },
+    "ACTION_CLOSE_CHEST": {
+      "category": "action",
+      "name": "收下福气",
+      "usage": "开匣展示的关闭按钮。所得已在活跃 tick 结算入账；此钮只关闭已封存的只读展示，不是领取或二次入账。"
+    },
+    "ACTION_RETRY": {
+      "category": "action",
+      "name": "再试一次",
+      "usage": "加载或保存未成功后的重试动作；是否幂等只认规则。"
+    },
+    "ACTION_CONFIRM_BANISH": {
+      "category": "action",
+      "name": "请它走",
+      "usage": "「请走开」选择态的确认动作；只按规则移除所选候选。"
+    },
+    "ACTION_KEEP_CARD": {
+      "category": "action",
+      "name": "先留着",
+      "usage": "「请走开」选择态的取消动作；不消耗。"
+    },
+    "GUIDE_BANISH_TITLE": {
+      "category": "guide",
+      "name": "挑一张不再带上路",
+      "usage": "进入「请走开」选择态后的同层提示标题，不是另一动作名。"
+    }
   },
   "training": {
-    "titleTemplate": "修行 · {name}",
-    "subtitleTemplate": "已修行 {level} 层",
-    "descriptions": {
-      "ATTR_MAX_HP": "生命上限 +20；最多 120 层，上限 2500。",
-      "ATTR_RECOVERY": "生命回复 +0.15／秒；最多 100 层，不突破生命上限。",
-      "ATTR_ARMOR": "护甲 +1；最多 20 层，上限 20。",
-      "ATTR_MOVE_SPEED": "移动速度 +2 个百分点；最多 30 层，上限 160%。",
-      "ATTR_MIGHT": "威力 +4 个百分点；最多 50 层，上限 300%。",
-      "ATTR_AREA": "范围 +3 个百分点；最多 50 层，上限 250%。",
-      "ATTR_PROJECTILE_SPEED": "弹道速度 +3 个百分点；最多 40 层，上限 220%。",
-      "ATTR_DURATION": "持续时间 +3 个百分点；最多 50 层，上限 250%。",
-      "ATTR_AMOUNT": "数量 +1；最多 4 层，上限 +4。",
-      "ATTR_COOLDOWN": "冷却缩减 +3 个百分点；最多 20 层，冷却不低于 40%。",
-      "ATTR_LUCK": "幸运 +4 个百分点；最多 25 层，上限 200%。",
-      "ATTR_XP_GAIN": "经验加成 +5 个百分点；最多 80 层，上限 500%。",
-      "ATTR_GREED": "灯油加成 +5 个百分点；最多 80 层，上限 500%。",
-      "ATTR_CURSE": "诅咒 +5 个百分点，上限 150%；敌人生命、刷新量与移速提升，同时你的经验与灯油收益提高。",
-      "ATTR_PICKUP_RADIUS": "拾取范围 +12 像素；到达当前属性上限 240 像素即满。",
-      "ATTR_REVIVAL": "复活 +1 次；总上限 1 次，已有其他复活来源时不再出现。",
-      "ATTR_ATTACK_RANGE": "玩家攻击范围 +4 个百分点；到 250% 即满，仅局内成长。",
-      "ATTR_ATTACK_SPEED": "攻击速度 +3 个百分点；最多 40 层，到 220% 满，仅局内成长。"
+    "titleTemplate": "练手 · {name}",
+    "subtitleTemplate": "已练 {level} 回",
+    "cards": {
+      "ATTR_MAX_HP": {
+        "name": "元气满满",
+        "description": "多练一练，元气上限更厚实。"
+      },
+      "ATTR_RECOVERY": {
+        "name": "回气有方",
+        "description": "歇一歇，元气回得更快。"
+      },
+      "ATTR_ARMOR": {
+        "name": "护身有招",
+        "description": "多练一练，护甲更结实。"
+      },
+      "ATTR_MOVE_SPEED": {
+        "name": "脚下生风",
+        "description": "迈开步子，脚程更快。"
+      },
+      "ATTR_MIGHT": {
+        "name": "手上有劲",
+        "description": "每一下出手都更带劲。"
+      },
+      "ATTR_AREA": {
+        "name": "大开大合",
+        "description": "手里的活儿铺得更大。"
+      },
+      "ATTR_PROJECTILE_SPEED": {
+        "name": "飞得欢快",
+        "description": "年味宝贝飞得更快。"
+      },
+      "ATTR_DURATION": {
+        "name": "多待一会儿",
+        "description": "年味宝贝留得更久。"
+      },
+      "ATTR_AMOUNT": {
+        "name": "多多益善",
+        "description": "一次多出手一份。"
+      },
+      "ATTR_COOLDOWN": {
+        "name": "眼疾手快",
+        "description": "歇息更短，出手更勤。"
+      },
+      "ATTR_LUCK": {
+        "name": "手气正旺",
+        "description": "手气更旺，好事常来。"
+      },
+      "ATTR_XP_GAIN": {
+        "name": "喜气盈门",
+        "description": "喜气星带来更多喜气。"
+      },
+      "ATTR_GREED": {
+        "name": "福气满兜",
+        "description": "福气收得更多。"
+      },
+      "ATTR_CURSE": {
+        "name": "热热闹闹",
+        "description": "场面更热闹，收获也更丰；量力而行。"
+      },
+      "ATTR_PICKUP_RADIUS": {
+        "name": "手到福来",
+        "description": "更远一点的福气也能拢到手边。"
+      },
+      "ATTR_REVIVAL": {
+        "name": "再来一程",
+        "description": "累了还能再出发一次。"
+      },
+      "ATTR_ATTACK_RANGE": {
+        "name": "手到擒来",
+        "description": "更远一点也能出手。"
+      },
+      "ATTR_ATTACK_SPEED": {
+        "name": "出手如风",
+        "description": "出手的间隔更短。"
+      }
+    }
+  },
+  "history": {
+    "exposure": "非现役玩家内容；仅稳定 ID 映射、旧存档回退与显式恢复使用，不进入新手流程、图鉴、抽选池、成就条件或默认文案。",
+    "lifecycle": {
+      "EL02": "retired_definition_only",
+      "EL03": "retired_definition_only",
+      "B02": "retired_definition_only",
+      "B03": "retired_definition_only",
+      "ITEM04": "debug_only_retained_definition",
+      "ITEM05": "debug_only_retained_definition",
+      "ITEM06": "debug_only_retained_definition"
+    },
+    "retiredEnemies": {
+      "EL02": {
+        "name": "年货小车",
+        "note": "已退役精英；原「抬棺」意象不再使用。"
+      },
+      "EL03": {
+        "name": "走马灯",
+        "note": "已退役精英；灯影主题的旧命名。"
+      },
+      "B02": {
+        "name": "醒狮王",
+        "note": "已退役首领；仅历史映射。"
+      },
+      "B03": {
+        "name": "年鼓咚咚",
+        "note": "已退役首领；仅历史映射。"
+      }
+    },
+    "debugItems": {
+      "ITEM04": {
+        "name": "聚福铃",
+        "note": "调试保留定义；现役术语 magnetPickup 仍可引用此短名。"
+      },
+      "ITEM05": {
+        "name": "开年炮",
+        "note": "调试保留定义；现役术语 nukePickup 仍可引用此短名。"
+      },
+      "ITEM06": {
+        "name": "百宝匣",
+        "note": "调试保留定义；不与现役 CHEST01 年货匣、CHEST02 花灯宝匣混用。"
+      }
+    },
+    "ads": {
+      "AD01": {
+        "name": "再添一盏灯",
+        "legacyButtonOrNote": "再添一盏灯，把这一程守下去。",
+        "firstReleaseEnabled": false
+      },
+      "AD02": {
+        "name": "先领一件宝",
+        "legacyButtonOrNote": "先领一件年味宝贝，马上就能用。",
+        "firstReleaseEnabled": false
+      },
+      "AD03": {
+        "name": "先约一位伙伴",
+        "legacyButtonOrNote": "先约一位同行伙伴，一起出发。",
+        "firstReleaseEnabled": false
+      },
+      "AD04": {
+        "name": "今天多抓一把福气",
+        "legacyButtonOrNote": "今天再添一把福气，攒着办年货。",
+        "firstReleaseEnabled": false
+      }
     }
   }
 }

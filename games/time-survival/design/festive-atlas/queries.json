@@ -1,0 +1,2705 @@
+{
+  "schema": "festive-atlas-queries/v0.23",
+  "generated": "2026-12-25",
+  "note": "按导出 query_id 汇总的最终合格证据。e10/p01/p06/mo01/mo02/mo04 与 evidence_query_id 共用同一 query 与同一合格返回，不是新检索。每个保留 query 的 total 均 ≤10。",
+  "queries": [
+    {
+      "export_query_id": "h_c01_sheep",
+      "evidence_query_id": "h_c01_sheep",
+      "query": "cloud sheep curled front",
+      "total": 2,
+      "returned": 2,
+      "round": 3,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        909457
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "horns"
+        },
+        {
+          "count": 2,
+          "term": "ram"
+        },
+        {
+          "count": 2,
+          "term": "view"
+        },
+        {
+          "count": 1,
+          "term": "grazing"
+        },
+        {
+          "count": 1,
+          "term": "tiny"
+        }
+      ]
+    },
+    {
+      "export_query_id": "h_c02_golem",
+      "evidence_query_id": "h_c02_golem",
+      "query": "stone golem moss colors",
+      "total": 6,
+      "returned": 6,
+      "round": 3,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        463077
+      ],
+      "top_terms": [
+        {
+          "count": 6,
+          "term": "patches"
+        },
+        {
+          "count": 2,
+          "term": "front"
+        },
+        {
+          "count": 2,
+          "term": "giant"
+        },
+        {
+          "count": 2,
+          "term": "muted"
+        },
+        {
+          "count": 2,
+          "term": "view"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "cracked"
+        },
+        {
+          "count": 1,
+          "term": "down"
+        },
+        {
+          "count": 1,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "top"
+        },
+        {
+          "count": 1,
+          "term": "warm"
+        }
+      ]
+    },
+    {
+      "export_query_id": "h_c03_swallow",
+      "evidence_query_id": "h_c03_swallow",
+      "query": "swallow bird tiny wings",
+      "total": 5,
+      "returned": 5,
+      "round": 3,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        415416
+      ],
+      "top_terms": [
+        {
+          "count": 3,
+          "term": "back"
+        },
+        {
+          "count": 3,
+          "term": "swept"
+        },
+        {
+          "count": 2,
+          "term": "contrast"
+        },
+        {
+          "count": 2,
+          "term": "high"
+        },
+        {
+          "count": 2,
+          "term": "view"
+        },
+        {
+          "count": 1,
+          "term": "long"
+        },
+        {
+          "count": 1,
+          "term": "pointed"
+        },
+        {
+          "count": 1,
+          "term": "quarter"
+        },
+        {
+          "count": 1,
+          "term": "side"
+        },
+        {
+          "count": 1,
+          "term": "spread"
+        }
+      ]
+    },
+    {
+      "export_query_id": "h_c04_koi",
+      "evidence_query_id": "h_c04_koi",
+      "query": "koi fish chubby",
+      "total": 8,
+      "returned": 8,
+      "round": 2,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1215286
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "big"
+        },
+        {
+          "count": 2,
+          "term": "colors"
+        },
+        {
+          "count": 2,
+          "term": "fins"
+        },
+        {
+          "count": 2,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "bubbles"
+        },
+        {
+          "count": 1,
+          "term": "crown"
+        },
+        {
+          "count": 1,
+          "term": "eyes"
+        },
+        {
+          "count": 1,
+          "term": "flowing"
+        },
+        {
+          "count": 1,
+          "term": "head"
+        },
+        {
+          "count": 1,
+          "term": "long"
+        },
+        {
+          "count": 1,
+          "term": "mouth"
+        },
+        {
+          "count": 1,
+          "term": "pectoral"
+        }
+      ]
+    },
+    {
+      "export_query_id": "h_c05_tailor",
+      "evidence_query_id": "h_c05_tailor",
+      "query": "tailor sewing red",
+      "total": 5,
+      "returned": 5,
+      "round": 3,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        900200
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "colors"
+        },
+        {
+          "count": 1,
+          "term": "around"
+        },
+        {
+          "count": 1,
+          "term": "big"
+        },
+        {
+          "count": 1,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "front"
+        },
+        {
+          "count": 1,
+          "term": "neck"
+        },
+        {
+          "count": 1,
+          "term": "needle"
+        },
+        {
+          "count": 1,
+          "term": "scissors"
+        },
+        {
+          "count": 1,
+          "term": "tape"
+        },
+        {
+          "count": 1,
+          "term": "thread"
+        },
+        {
+          "count": 1,
+          "term": "view"
+        }
+      ]
+    },
+    {
+      "export_query_id": "h_c06",
+      "evidence_query_id": "h_c06",
+      "query": "merchant front stout",
+      "total": 6,
+      "returned": 6,
+      "round": 20,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1013271
+      ],
+      "top_terms": [
+        {
+          "count": 6,
+          "term": "view"
+        },
+        {
+          "count": 3,
+          "term": "colors"
+        },
+        {
+          "count": 1,
+          "term": "belt"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "cap"
+        },
+        {
+          "count": 1,
+          "term": "contrast"
+        },
+        {
+          "count": 1,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "fancy"
+        },
+        {
+          "count": 1,
+          "term": "fingers"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "hat"
+        },
+        {
+          "count": 1,
+          "term": "high"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e01",
+      "evidence_query_id": "e01",
+      "query": "mochi plump colors",
+      "total": 5,
+      "returned": 5,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1362799
+      ],
+      "top_terms": [
+        {
+          "count": 4,
+          "term": "cream"
+        },
+        {
+          "count": 4,
+          "term": "ice"
+        },
+        {
+          "count": 2,
+          "term": "flat"
+        },
+        {
+          "count": 2,
+          "term": "muted"
+        },
+        {
+          "count": 2,
+          "term": "pinched"
+        },
+        {
+          "count": 2,
+          "term": "top"
+        },
+        {
+          "count": 1,
+          "term": "leaf"
+        },
+        {
+          "count": 1,
+          "term": "pull"
+        },
+        {
+          "count": 1,
+          "term": "stretchy"
+        },
+        {
+          "count": 1,
+          "term": "warm"
+        },
+        {
+          "count": 1,
+          "term": "wrap"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e02",
+      "evidence_query_id": "e02",
+      "query": "jelly bean tiny ribbon colors",
+      "total": 4,
+      "returned": 4,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        566903
+      ],
+      "top_terms": [
+        {
+          "count": 4,
+          "term": "bow"
+        },
+        {
+          "count": 2,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "curved"
+        },
+        {
+          "count": 1,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "green"
+        },
+        {
+          "count": 1,
+          "term": "paired"
+        },
+        {
+          "count": 1,
+          "term": "plump"
+        },
+        {
+          "count": 1,
+          "term": "quarter"
+        },
+        {
+          "count": 1,
+          "term": "tilted"
+        },
+        {
+          "count": 1,
+          "term": "view"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e03",
+      "evidence_query_id": "e03",
+      "query": "spinning top wooden red",
+      "total": 9,
+      "returned": 9,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        494323
+      ],
+      "top_terms": [
+        {
+          "count": 5,
+          "term": "ribbon"
+        },
+        {
+          "count": 4,
+          "term": "trim"
+        },
+        {
+          "count": 2,
+          "term": "old"
+        },
+        {
+          "count": 1,
+          "term": "brand"
+        },
+        {
+          "count": 1,
+          "term": "colors"
+        },
+        {
+          "count": 1,
+          "term": "dusty"
+        },
+        {
+          "count": 1,
+          "term": "new"
+        },
+        {
+          "count": 1,
+          "term": "tiny"
+        },
+        {
+          "count": 1,
+          "term": "tipped"
+        },
+        {
+          "count": 1,
+          "term": "warm"
+        },
+        {
+          "count": 1,
+          "term": "wide"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e04",
+      "evidence_query_id": "e04",
+      "query": "tofu block silken colors flat",
+      "total": 3,
+      "returned": 3,
+      "round": 17,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        957696
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "bits"
+        },
+        {
+          "count": 1,
+          "term": "down"
+        },
+        {
+          "count": 1,
+          "term": "quarter"
+        },
+        {
+          "count": 1,
+          "term": "scallion"
+        },
+        {
+          "count": 1,
+          "term": "top"
+        },
+        {
+          "count": 1,
+          "term": "view"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e05",
+      "evidence_query_id": "e05",
+      "query": "orange slice peel colors rim",
+      "total": 7,
+      "returned": 7,
+      "round": 17,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        839485
+      ],
+      "top_terms": [
+        {
+          "count": 4,
+          "term": "bright"
+        },
+        {
+          "count": 2,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "chilled"
+        },
+        {
+          "count": 1,
+          "term": "half"
+        },
+        {
+          "count": 1,
+          "term": "juicy"
+        },
+        {
+          "count": 1,
+          "term": "moon"
+        },
+        {
+          "count": 1,
+          "term": "thick"
+        },
+        {
+          "count": 1,
+          "term": "thin"
+        },
+        {
+          "count": 1,
+          "term": "warm"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e06",
+      "evidence_query_id": "e06",
+      "query": "slingshot prongs colors",
+      "total": 7,
+      "returned": 7,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        520000
+      ],
+      "top_terms": [
+        {
+          "count": 5,
+          "term": "tall"
+        },
+        {
+          "count": 2,
+          "term": "bright"
+        },
+        {
+          "count": 2,
+          "term": "earthy"
+        },
+        {
+          "count": 2,
+          "term": "large"
+        },
+        {
+          "count": 2,
+          "term": "short"
+        },
+        {
+          "count": 2,
+          "term": "small"
+        },
+        {
+          "count": 1,
+          "term": "ancient"
+        },
+        {
+          "count": 1,
+          "term": "back"
+        },
+        {
+          "count": 1,
+          "term": "black"
+        },
+        {
+          "count": 1,
+          "term": "brown"
+        },
+        {
+          "count": 1,
+          "term": "dark"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e07",
+      "evidence_query_id": "e07",
+      "query": "cooking pot colors lid",
+      "total": 6,
+      "returned": 6,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1273327
+      ],
+      "top_terms": [
+        {
+          "count": 4,
+          "term": "tilted"
+        },
+        {
+          "count": 2,
+          "term": "bright"
+        },
+        {
+          "count": 2,
+          "term": "muted"
+        },
+        {
+          "count": 2,
+          "term": "side"
+        },
+        {
+          "count": 2,
+          "term": "view"
+        },
+        {
+          "count": 1,
+          "term": "bulging"
+        },
+        {
+          "count": 1,
+          "term": "domed"
+        },
+        {
+          "count": 1,
+          "term": "down"
+        },
+        {
+          "count": 1,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "green"
+        },
+        {
+          "count": 1,
+          "term": "iron"
+        },
+        {
+          "count": 1,
+          "term": "knob"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e08",
+      "evidence_query_id": "e08",
+      "query": "pinwheel blades colors bright",
+      "total": 5,
+      "returned": 5,
+      "round": 17,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        585779
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "ruffled"
+        },
+        {
+          "count": 2,
+          "term": "spinner"
+        },
+        {
+          "count": 2,
+          "term": "view"
+        },
+        {
+          "count": 2,
+          "term": "wind"
+        },
+        {
+          "count": 1,
+          "term": "curled"
+        },
+        {
+          "count": 1,
+          "term": "faded"
+        },
+        {
+          "count": 1,
+          "term": "green"
+        },
+        {
+          "count": 1,
+          "term": "old"
+        },
+        {
+          "count": 1,
+          "term": "pointed"
+        },
+        {
+          "count": 1,
+          "term": "quarter"
+        },
+        {
+          "count": 1,
+          "term": "red"
+        },
+        {
+          "count": 1,
+          "term": "side"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e09",
+      "evidence_query_id": "e09",
+      "query": "trumpet side colors warm",
+      "total": 9,
+      "returned": 9,
+      "round": 17,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        488612
+      ],
+      "top_terms": [
+        {
+          "count": 9,
+          "term": "view"
+        },
+        {
+          "count": 6,
+          "term": "piccolo"
+        },
+        {
+          "count": 4,
+          "term": "king"
+        },
+        {
+          "count": 4,
+          "term": "mushroom"
+        },
+        {
+          "count": 4,
+          "term": "vine"
+        },
+        {
+          "count": 2,
+          "term": "glory"
+        },
+        {
+          "count": 2,
+          "term": "morning"
+        },
+        {
+          "count": 2,
+          "term": "silver"
+        },
+        {
+          "count": 1,
+          "term": "blossoms"
+        },
+        {
+          "count": 1,
+          "term": "brass"
+        },
+        {
+          "count": 1,
+          "term": "cap"
+        },
+        {
+          "count": 1,
+          "term": "compact"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e10",
+      "evidence_query_id": "p04",
+      "query": "caramel candy wrapper colors",
+      "total": 3,
+      "returned": 3,
+      "round": 14,
+      "eligible": true,
+      "reused": true,
+      "selected_row_ids": [
+        1060068
+      ],
+      "top_terms": [
+        {
+          "count": 3,
+          "term": "ends"
+        },
+        {
+          "count": 3,
+          "term": "twisted"
+        },
+        {
+          "count": 2,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "half"
+        },
+        {
+          "count": 1,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "tiny"
+        },
+        {
+          "count": 1,
+          "term": "unwrapped"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e11",
+      "evidence_query_id": "e11",
+      "query": "taiko drum red colors",
+      "total": 1,
+      "returned": 1,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        684042
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "cradle"
+        },
+        {
+          "count": 1,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "stand"
+        }
+      ]
+    },
+    {
+      "export_query_id": "e12",
+      "evidence_query_id": "e12",
+      "query": "kite tail colors ribbon",
+      "total": 8,
+      "returned": 8,
+      "round": 17,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        759737
+      ],
+      "top_terms": [
+        {
+          "count": 12,
+          "term": "box"
+        },
+        {
+          "count": 3,
+          "term": "bright"
+        },
+        {
+          "count": 3,
+          "term": "warm"
+        },
+        {
+          "count": 2,
+          "term": "long"
+        },
+        {
+          "count": 1,
+          "term": "celled"
+        },
+        {
+          "count": 1,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "fish"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "flying"
+        },
+        {
+          "count": 1,
+          "term": "quarter"
+        },
+        {
+          "count": 1,
+          "term": "shaped"
+        },
+        {
+          "count": 1,
+          "term": "tall"
+        }
+      ]
+    },
+    {
+      "export_query_id": "el01_cook",
+      "evidence_query_id": "el01_cook",
+      "query": "ladle cook stirring",
+      "total": 5,
+      "returned": 5,
+      "round": 13,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        871375
+      ],
+      "top_terms": [
+        {
+          "count": 8,
+          "term": "pirate"
+        },
+        {
+          "count": 2,
+          "term": "colors"
+        },
+        {
+          "count": 2,
+          "term": "halfling"
+        },
+        {
+          "count": 1,
+          "term": "big"
+        },
+        {
+          "count": 1,
+          "term": "crimson"
+        },
+        {
+          "count": 1,
+          "term": "down"
+        },
+        {
+          "count": 1,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "top"
+        },
+        {
+          "count": 1,
+          "term": "warm"
+        }
+      ]
+    },
+    {
+      "export_query_id": "b01",
+      "evidence_query_id": "b01",
+      "query": "holiday lantern red gold",
+      "total": 3,
+      "returned": 3,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        18586,
+        1158309
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "trim"
+        },
+        {
+          "count": 1,
+          "term": "ribbon"
+        },
+        {
+          "count": 1,
+          "term": "tall"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w01",
+      "evidence_query_id": "w01",
+      "query": "paper hand fan colors patterns",
+      "total": 5,
+      "returned": 5,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        444574
+      ],
+      "top_terms": [
+        {
+          "count": 5,
+          "term": "wave"
+        },
+        {
+          "count": 3,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "front"
+        },
+        {
+          "count": 1,
+          "term": "giant"
+        },
+        {
+          "count": 1,
+          "term": "tiny"
+        },
+        {
+          "count": 1,
+          "term": "view"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w02",
+      "evidence_query_id": "w02",
+      "query": "candied fruit skewer strawberries colors view",
+      "total": 3,
+      "returned": 3,
+      "round": 12,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        510083
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "front"
+        },
+        {
+          "count": 1,
+          "term": "blue"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "side"
+        },
+        {
+          "count": 1,
+          "term": "warm"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w03",
+      "evidence_query_id": "w03",
+      "query": "paper lantern hanging gold",
+      "total": 2,
+      "returned": 2,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        875892
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "cord"
+        },
+        {
+          "count": 1,
+          "term": "oval"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w04",
+      "evidence_query_id": "w04",
+      "query": "sealed scroll paper ribbon",
+      "total": 5,
+      "returned": 5,
+      "round": 12,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        278559
+      ],
+      "top_terms": [
+        {
+          "count": 3,
+          "term": "gold"
+        },
+        {
+          "count": 2,
+          "term": "enchanted"
+        },
+        {
+          "count": 2,
+          "term": "red"
+        },
+        {
+          "count": 1,
+          "term": "crumpled"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w05",
+      "evidence_query_id": "w05",
+      "query": "cotton candy fluffy colors",
+      "total": 9,
+      "returned": 9,
+      "round": 13,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        976217
+      ],
+      "top_terms": [
+        {
+          "count": 9,
+          "term": "tufts"
+        },
+        {
+          "count": 3,
+          "term": "bright"
+        },
+        {
+          "count": 3,
+          "term": "flat"
+        },
+        {
+          "count": 3,
+          "term": "muted"
+        },
+        {
+          "count": 3,
+          "term": "view"
+        },
+        {
+          "count": 2,
+          "term": "down"
+        },
+        {
+          "count": 2,
+          "term": "quarter"
+        },
+        {
+          "count": 2,
+          "term": "round"
+        },
+        {
+          "count": 2,
+          "term": "top"
+        },
+        {
+          "count": 1,
+          "term": "front"
+        },
+        {
+          "count": 1,
+          "term": "lopsided"
+        },
+        {
+          "count": 1,
+          "term": "puffy"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w06",
+      "evidence_query_id": "w06",
+      "query": "firecracker colors gold",
+      "total": 4,
+      "returned": 4,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        438879
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "crimped"
+        },
+        {
+          "count": 2,
+          "term": "ends"
+        },
+        {
+          "count": 2,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "burnt"
+        },
+        {
+          "count": 1,
+          "term": "chained"
+        },
+        {
+          "count": 1,
+          "term": "fat"
+        },
+        {
+          "count": 1,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "tip"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w07",
+      "evidence_query_id": "w07",
+      "query": "candle flame flickering tip",
+      "total": 2,
+      "returned": 2,
+      "round": 12,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1346485
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "curved"
+        },
+        {
+          "count": 1,
+          "term": "green"
+        },
+        {
+          "count": 1,
+          "term": "pointed"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w08",
+      "evidence_query_id": "w08",
+      "query": "firework rocket gold star",
+      "total": 2,
+      "returned": 2,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        275013
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "pattern"
+        },
+        {
+          "count": 1,
+          "term": "launching"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w09",
+      "evidence_query_id": "w09",
+      "query": "pair of scissors red open",
+      "total": 4,
+      "returned": 4,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        597383
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "finger"
+        },
+        {
+          "count": 2,
+          "term": "half"
+        },
+        {
+          "count": 2,
+          "term": "loops"
+        },
+        {
+          "count": 1,
+          "term": "accent"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "colors"
+        },
+        {
+          "count": 1,
+          "term": "oval"
+        },
+        {
+          "count": 1,
+          "term": "round"
+        },
+        {
+          "count": 1,
+          "term": "yellow"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w10",
+      "evidence_query_id": "w10",
+      "query": "hand cannon gold thick",
+      "total": 3,
+      "returned": 3,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        854882
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "contrast"
+        },
+        {
+          "count": 1,
+          "term": "handle"
+        },
+        {
+          "count": 1,
+          "term": "high"
+        },
+        {
+          "count": 1,
+          "term": "long"
+        },
+        {
+          "count": 1,
+          "term": "pole"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w11",
+      "evidence_query_id": "w11",
+      "query": "feather duster red yellow",
+      "total": 1,
+      "returned": 1,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        486168
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "stripe"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w12",
+      "evidence_query_id": "w12",
+      "query": "calligraphy brush tip orange",
+      "total": 4,
+      "returned": 4,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        706287
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "chewed"
+        },
+        {
+          "count": 2,
+          "term": "sharp"
+        },
+        {
+          "count": 1,
+          "term": "contrast"
+        },
+        {
+          "count": 1,
+          "term": "high"
+        },
+        {
+          "count": 1,
+          "term": "pointed"
+        },
+        {
+          "count": 1,
+          "term": "wet"
+        },
+        {
+          "count": 1,
+          "term": "worn"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w13",
+      "evidence_query_id": "w13",
+      "query": "wrapped hard candy tiny orange",
+      "total": 2,
+      "returned": 2,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1327485
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "fringed"
+        },
+        {
+          "count": 1,
+          "term": "wrapper"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w14",
+      "evidence_query_id": "w14",
+      "query": "sparkler gold tip",
+      "total": 2,
+      "returned": 2,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1384023
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "colors"
+        },
+        {
+          "count": 2,
+          "term": "spiky"
+        },
+        {
+          "count": 2,
+          "term": "starburst"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "long"
+        },
+        {
+          "count": 1,
+          "term": "warm"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w15",
+      "evidence_query_id": "w15",
+      "query": "ladle handle steel red",
+      "total": 9,
+      "returned": 9,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        124788
+      ],
+      "top_terms": [
+        {
+          "count": 5,
+          "term": "stainless"
+        },
+        {
+          "count": 1,
+          "term": "antique"
+        },
+        {
+          "count": 1,
+          "term": "bent"
+        },
+        {
+          "count": 1,
+          "term": "brand"
+        },
+        {
+          "count": 1,
+          "term": "elegant"
+        },
+        {
+          "count": 1,
+          "term": "gleaming"
+        },
+        {
+          "count": 1,
+          "term": "handled"
+        },
+        {
+          "count": 1,
+          "term": "new"
+        },
+        {
+          "count": 1,
+          "term": "old"
+        },
+        {
+          "count": 1,
+          "term": "polished"
+        },
+        {
+          "count": 1,
+          "term": "short"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w16",
+      "evidence_query_id": "w16",
+      "query": "talisman red front",
+      "total": 1,
+      "returned": 1,
+      "round": 11,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        876315
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "bead"
+        },
+        {
+          "count": 1,
+          "term": "coin"
+        },
+        {
+          "count": 1,
+          "term": "view"
+        }
+      ]
+    },
+    {
+      "export_query_id": "w17",
+      "evidence_query_id": "w17",
+      "query": "sky lantern colors warm",
+      "total": 10,
+      "returned": 10,
+      "round": 14,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        653685
+      ],
+      "top_terms": [
+        {
+          "count": 3,
+          "term": "base"
+        },
+        {
+          "count": 3,
+          "term": "boxy"
+        },
+        {
+          "count": 3,
+          "term": "narrow"
+        },
+        {
+          "count": 2,
+          "term": "frame"
+        },
+        {
+          "count": 2,
+          "term": "front"
+        },
+        {
+          "count": 2,
+          "term": "hoop"
+        },
+        {
+          "count": 2,
+          "term": "rounded"
+        },
+        {
+          "count": 2,
+          "term": "view"
+        },
+        {
+          "count": 2,
+          "term": "white"
+        },
+        {
+          "count": 2,
+          "term": "yellow"
+        },
+        {
+          "count": 1,
+          "term": "flame"
+        },
+        {
+          "count": 1,
+          "term": "floating"
+        }
+      ]
+    },
+    {
+      "export_query_id": "p01",
+      "evidence_query_id": "w07",
+      "query": "candle flame flickering tip",
+      "total": 2,
+      "returned": 2,
+      "round": 12,
+      "eligible": true,
+      "reused": true,
+      "selected_row_ids": [
+        1346485
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "curved"
+        },
+        {
+          "count": 1,
+          "term": "green"
+        },
+        {
+          "count": 1,
+          "term": "pointed"
+        }
+      ]
+    },
+    {
+      "export_query_id": "p02",
+      "evidence_query_id": "p02",
+      "query": "tin whistle red beak",
+      "total": 1,
+      "returned": 1,
+      "round": 14,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1276351
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "colors"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "warm"
+        }
+      ]
+    },
+    {
+      "export_query_id": "p03",
+      "evidence_query_id": "p03",
+      "query": "umbrella orange stripe",
+      "total": 9,
+      "returned": 9,
+      "round": 14,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        285
+      ],
+      "top_terms": [
+        {
+          "count": 6,
+          "term": "patio"
+        },
+        {
+          "count": 2,
+          "term": "blue"
+        },
+        {
+          "count": 2,
+          "term": "red"
+        },
+        {
+          "count": 2,
+          "term": "white"
+        },
+        {
+          "count": 1,
+          "term": "battered"
+        },
+        {
+          "count": 1,
+          "term": "black"
+        },
+        {
+          "count": 1,
+          "term": "bleached"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "colors"
+        },
+        {
+          "count": 1,
+          "term": "dusty"
+        },
+        {
+          "count": 1,
+          "term": "giant"
+        },
+        {
+          "count": 1,
+          "term": "green"
+        }
+      ]
+    },
+    {
+      "export_query_id": "p04",
+      "evidence_query_id": "p04",
+      "query": "caramel candy wrapper colors",
+      "total": 3,
+      "returned": 3,
+      "round": 14,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1287614
+      ],
+      "top_terms": [
+        {
+          "count": 3,
+          "term": "ends"
+        },
+        {
+          "count": 3,
+          "term": "twisted"
+        },
+        {
+          "count": 2,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "half"
+        },
+        {
+          "count": 1,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "tiny"
+        },
+        {
+          "count": 1,
+          "term": "unwrapped"
+        }
+      ]
+    },
+    {
+      "export_query_id": "p05",
+      "evidence_query_id": "p05",
+      "query": "hot pot colors spicy bright",
+      "total": 5,
+      "returned": 5,
+      "round": 15,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        459051
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "cubes"
+        },
+        {
+          "count": 1,
+          "term": "floating"
+        },
+        {
+          "count": 1,
+          "term": "ladle"
+        },
+        {
+          "count": 1,
+          "term": "quarter"
+        },
+        {
+          "count": 1,
+          "term": "slices"
+        },
+        {
+          "count": 1,
+          "term": "tofu"
+        },
+        {
+          "count": 1,
+          "term": "view"
+        }
+      ]
+    },
+    {
+      "export_query_id": "p06",
+      "evidence_query_id": "w06",
+      "query": "firecracker colors gold",
+      "total": 4,
+      "returned": 4,
+      "round": 11,
+      "eligible": true,
+      "reused": true,
+      "selected_row_ids": [
+        965920
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "crimped"
+        },
+        {
+          "count": 2,
+          "term": "ends"
+        },
+        {
+          "count": 2,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "burnt"
+        },
+        {
+          "count": 1,
+          "term": "chained"
+        },
+        {
+          "count": 1,
+          "term": "fat"
+        },
+        {
+          "count": 1,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "tip"
+        }
+      ]
+    },
+    {
+      "export_query_id": "p07",
+      "evidence_query_id": "p07",
+      "query": "baby rattle wooden red",
+      "total": 7,
+      "returned": 7,
+      "round": 14,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        286039
+      ],
+      "top_terms": [
+        {
+          "count": 4,
+          "term": "ribbon"
+        },
+        {
+          "count": 3,
+          "term": "trim"
+        },
+        {
+          "count": 1,
+          "term": "brand"
+        },
+        {
+          "count": 1,
+          "term": "colors"
+        },
+        {
+          "count": 1,
+          "term": "dusty"
+        },
+        {
+          "count": 1,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "handled"
+        },
+        {
+          "count": 1,
+          "term": "long"
+        },
+        {
+          "count": 1,
+          "term": "new"
+        },
+        {
+          "count": 1,
+          "term": "tilted"
+        },
+        {
+          "count": 1,
+          "term": "tiny"
+        }
+      ]
+    },
+    {
+      "export_query_id": "p08",
+      "evidence_query_id": "p08",
+      "query": "coin pouch tied leather",
+      "total": 4,
+      "returned": 4,
+      "round": 14,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        298598
+      ],
+      "top_terms": [
+        {
+          "count": 3,
+          "term": "red"
+        },
+        {
+          "count": 3,
+          "term": "ribbon"
+        },
+        {
+          "count": 1,
+          "term": "bulging"
+        },
+        {
+          "count": 1,
+          "term": "enchanted"
+        },
+        {
+          "count": 1,
+          "term": "rope"
+        }
+      ]
+    },
+    {
+      "export_query_id": "item01b",
+      "evidence_query_id": "item01b",
+      "query": "star sparkle colors center",
+      "total": 7,
+      "returned": 7,
+      "round": 18,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        721274
+      ],
+      "top_terms": [
+        {
+          "count": 6,
+          "term": "diamond"
+        },
+        {
+          "count": 3,
+          "term": "bright"
+        },
+        {
+          "count": 2,
+          "term": "cyan"
+        },
+        {
+          "count": 2,
+          "term": "earthy"
+        },
+        {
+          "count": 2,
+          "term": "front"
+        },
+        {
+          "count": 2,
+          "term": "pointed"
+        },
+        {
+          "count": 2,
+          "term": "view"
+        },
+        {
+          "count": 2,
+          "term": "warm"
+        },
+        {
+          "count": 1,
+          "term": "golden"
+        },
+        {
+          "count": 1,
+          "term": "green"
+        },
+        {
+          "count": 1,
+          "term": "hollow"
+        },
+        {
+          "count": 1,
+          "term": "tilted"
+        }
+      ]
+    },
+    {
+      "export_query_id": "item02b",
+      "evidence_query_id": "item02b",
+      "query": "large coin gold emblem star",
+      "total": 2,
+      "returned": 2,
+      "round": 19,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        38425
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "cursed"
+        }
+      ]
+    },
+    {
+      "export_query_id": "item03",
+      "evidence_query_id": "item03",
+      "query": "soup dumpling bowl colors",
+      "total": 4,
+      "returned": 4,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        685781
+      ],
+      "top_terms": [
+        {
+          "count": 8,
+          "term": "chicken"
+        },
+        {
+          "count": 4,
+          "term": "ball"
+        },
+        {
+          "count": 4,
+          "term": "big"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "muted"
+        },
+        {
+          "count": 1,
+          "term": "warm"
+        }
+      ]
+    },
+    {
+      "export_query_id": "chest01",
+      "evidence_query_id": "chest01",
+      "query": "treasure chest overflowing red colors",
+      "total": 1,
+      "returned": 1,
+      "round": 16,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        584366
+      ],
+      "top_terms": [
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "gem"
+        },
+        {
+          "count": 1,
+          "term": "open"
+        },
+        {
+          "count": 1,
+          "term": "wide"
+        }
+      ]
+    },
+    {
+      "export_query_id": "chest02",
+      "evidence_query_id": "chest02",
+      "query": "gift box ribbon red wrapped",
+      "total": 2,
+      "returned": 2,
+      "round": 19,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        929710
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "half"
+        },
+        {
+          "count": 2,
+          "term": "unwrapped"
+        },
+        {
+          "count": 1,
+          "term": "colors"
+        },
+        {
+          "count": 1,
+          "term": "crossed"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "loose"
+        }
+      ]
+    },
+    {
+      "export_query_id": "chef_alt",
+      "evidence_query_id": "chef_alt",
+      "query": "chef colors cook flat",
+      "total": 4,
+      "returned": 4,
+      "round": 19,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1385568
+      ],
+      "top_terms": [
+        {
+          "count": 8,
+          "term": "halfling"
+        },
+        {
+          "count": 4,
+          "term": "hat"
+        },
+        {
+          "count": 2,
+          "term": "busy"
+        },
+        {
+          "count": 2,
+          "term": "round"
+        },
+        {
+          "count": 1,
+          "term": "green"
+        },
+        {
+          "count": 1,
+          "term": "quarter"
+        },
+        {
+          "count": 1,
+          "term": "view"
+        }
+      ]
+    },
+    {
+      "export_query_id": "mo01",
+      "evidence_query_id": "b01",
+      "query": "holiday lantern red gold",
+      "total": 3,
+      "returned": 3,
+      "round": 16,
+      "eligible": true,
+      "reused": true,
+      "selected_row_ids": [
+        227924
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "trim"
+        },
+        {
+          "count": 1,
+          "term": "ribbon"
+        },
+        {
+          "count": 1,
+          "term": "tall"
+        }
+      ]
+    },
+    {
+      "export_query_id": "mo02",
+      "evidence_query_id": "w08",
+      "query": "firework rocket gold star",
+      "total": 2,
+      "returned": 2,
+      "round": 11,
+      "eligible": true,
+      "reused": true,
+      "selected_row_ids": [
+        1377845
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "pattern"
+        },
+        {
+          "count": 1,
+          "term": "launching"
+        }
+      ]
+    },
+    {
+      "export_query_id": "mo04",
+      "evidence_query_id": "w17",
+      "query": "sky lantern colors warm",
+      "total": 10,
+      "returned": 10,
+      "round": 14,
+      "eligible": true,
+      "reused": true,
+      "selected_row_ids": [
+        1286968
+      ],
+      "top_terms": [
+        {
+          "count": 3,
+          "term": "base"
+        },
+        {
+          "count": 3,
+          "term": "boxy"
+        },
+        {
+          "count": 3,
+          "term": "narrow"
+        },
+        {
+          "count": 2,
+          "term": "frame"
+        },
+        {
+          "count": 2,
+          "term": "front"
+        },
+        {
+          "count": 2,
+          "term": "hoop"
+        },
+        {
+          "count": 2,
+          "term": "rounded"
+        },
+        {
+          "count": 2,
+          "term": "view"
+        },
+        {
+          "count": 2,
+          "term": "white"
+        },
+        {
+          "count": 2,
+          "term": "yellow"
+        },
+        {
+          "count": 1,
+          "term": "flame"
+        },
+        {
+          "count": 1,
+          "term": "floating"
+        }
+      ]
+    },
+    {
+      "export_query_id": "s_window",
+      "evidence_query_id": "s_window",
+      "query": "lattice window green frame",
+      "total": 3,
+      "returned": 3,
+      "round": 23,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        690893
+      ],
+      "top_terms": [
+        {
+          "count": 3,
+          "term": "thick"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "colors"
+        },
+        {
+          "count": 1,
+          "term": "down"
+        },
+        {
+          "count": 1,
+          "term": "front"
+        },
+        {
+          "count": 1,
+          "term": "open"
+        },
+        {
+          "count": 1,
+          "term": "tall"
+        },
+        {
+          "count": 1,
+          "term": "top"
+        },
+        {
+          "count": 1,
+          "term": "view"
+        }
+      ]
+    },
+    {
+      "export_query_id": "s_cloud",
+      "evidence_query_id": "s_cloud",
+      "query": "cloud icon outline bright",
+      "total": 10,
+      "returned": 10,
+      "round": 23,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        112713
+      ],
+      "top_terms": [
+        {
+          "count": 6,
+          "term": "black"
+        },
+        {
+          "count": 4,
+          "term": "hail"
+        },
+        {
+          "count": 4,
+          "term": "rain"
+        },
+        {
+          "count": 4,
+          "term": "storm"
+        },
+        {
+          "count": 4,
+          "term": "white"
+        },
+        {
+          "count": 2,
+          "term": "behind"
+        },
+        {
+          "count": 2,
+          "term": "snow"
+        },
+        {
+          "count": 2,
+          "term": "sun"
+        }
+      ]
+    },
+    {
+      "export_query_id": "s_snowflake",
+      "evidence_query_id": "s_snowflake",
+      "query": "snowflake icon bright",
+      "total": 10,
+      "returned": 10,
+      "round": 22,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        412835
+      ],
+      "top_terms": [
+        {
+          "count": 2,
+          "term": "center"
+        },
+        {
+          "count": 2,
+          "term": "tips"
+        },
+        {
+          "count": 1,
+          "term": "arrow"
+        },
+        {
+          "count": 1,
+          "term": "badge"
+        },
+        {
+          "count": 1,
+          "term": "branching"
+        },
+        {
+          "count": 1,
+          "term": "dark"
+        },
+        {
+          "count": 1,
+          "term": "drop"
+        },
+        {
+          "count": 1,
+          "term": "hexagon"
+        },
+        {
+          "count": 1,
+          "term": "highlight"
+        },
+        {
+          "count": 1,
+          "term": "hollow"
+        },
+        {
+          "count": 1,
+          "term": "inside"
+        },
+        {
+          "count": 1,
+          "term": "outline"
+        }
+      ]
+    },
+    {
+      "export_query_id": "s_lotus",
+      "evidence_query_id": "s_lotus",
+      "query": "lotus flower colors bright",
+      "total": 7,
+      "returned": 7,
+      "round": 23,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        572215
+      ],
+      "top_terms": [
+        {
+          "count": 3,
+          "term": "stemmed"
+        },
+        {
+          "count": 3,
+          "term": "tall"
+        },
+        {
+          "count": 2,
+          "term": "side"
+        },
+        {
+          "count": 2,
+          "term": "tiny"
+        },
+        {
+          "count": 2,
+          "term": "view"
+        },
+        {
+          "count": 1,
+          "term": "budding"
+        },
+        {
+          "count": 1,
+          "term": "center"
+        },
+        {
+          "count": 1,
+          "term": "leaf"
+        },
+        {
+          "count": 1,
+          "term": "pod"
+        },
+        {
+          "count": 1,
+          "term": "round"
+        },
+        {
+          "count": 1,
+          "term": "seed"
+        },
+        {
+          "count": 1,
+          "term": "snail"
+        }
+      ]
+    },
+    {
+      "export_query_id": "s_lantern_tree",
+      "evidence_query_id": "s_lantern_tree",
+      "query": "lantern tree round colors",
+      "total": 4,
+      "returned": 4,
+      "round": 23,
+      "eligible": true,
+      "reused": false,
+      "selected_row_ids": [
+        1369770
+      ],
+      "top_terms": [
+        {
+          "count": 4,
+          "term": "lamps"
+        },
+        {
+          "count": 2,
+          "term": "earthy"
+        },
+        {
+          "count": 1,
+          "term": "bright"
+        },
+        {
+          "count": 1,
+          "term": "flat"
+        },
+        {
+          "count": 1,
+          "term": "leafy"
+        }
+      ]
+    }
+  ]
+}

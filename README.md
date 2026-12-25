@@ -6,7 +6,7 @@
 
 | 游戏 | 目录 | 当前阶段 |
 |---|---|---|
-| 未定名竖屏动作生存游戏 | [`games/time-survival/`](games/time-survival/README.md) | v0.13.0 像素设计期素材分类基线；[23 份设计文档](games/time-survival/docs/README.md)，含英雄配置、17 套武器、逐页界面、三平台上架规范、盈利设计与广告变现、103 条必须解耦的开发设计规范、开发框架选型（原生 TypeScript + Canvas2D + 薄适配层）、程序化音频（`src/audio/`）、程序化动效（`src/graphics/`）与打击感/特效（pixelfx 白名单、视觉顿帧、压扁、白闪、震屏、飘字）。静态图形统一为 Pixel Art Atlas 16×16 单帧像素精灵：设计期源按 15 类拆分在 [`assets/pixel-atlas/catalog.json`](games/time-survival/assets/pixel-atlas/catalog.json) 与 `categories/<id>/{query.json,spritesheet.png,spritesheet.json}`（277 条已优化检索计划、15 张独立图集，每类独立导出）；该库只供后续游戏按所需 `query_id` 裁剪/转换为精简运行时数据，不是游戏直接加载或打包的资产，不打包含 query/desc/caption/subject/split/row_id 等设计元数据的完整源库；转换器、游戏接入、运行验证与包体实测均未实现，不得称已减少实际包体或已 final；每名英雄只有一个精灵，形变/残影/尘土与预警/拖尾/UI 合成由代码实时生成。示例皮肤见 12；协作先读 [AGENTS.md](games/time-survival/AGENTS.md) |
+| 《守卫新年大作战》 | [`games/time-survival/`](games/time-survival/README.md) | **v0.23.0 纠偏版（2026-12-25，仅文档、未实现未实测）**：2027 丁未羊年原创手剪年味纸艺、手机竖屏单手、纯离线首版。v0.23 纠正显示名单一真源（玩家可见名称/短描述只存 `design/display-names.json`，docs 只解释稳定 ID/语义）、主题素材按 pixel-art-atlas 实际筛选更新 14、唯一引擎固定 Cocos Creator 3.8.8 原生节点/组件/场景；玩法机制以用户后续参考包为主并微创新，待新包核对。协作先读 [AGENTS.md](games/time-survival/AGENTS.md)。 |
 
 ## 目录约定
 
