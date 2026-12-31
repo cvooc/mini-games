@@ -23,8 +23,8 @@ namespace TimeSurvival.Runtime
     public sealed class PopupBookWorldView : MonoBehaviour
     {
         private const float WorldScale = 1f / GameCatalog.SimUnitsPerMeter; // 100 sim units = 1.0 Unity unit = 1.0m
-        private const float GroundHalfSize = 26.2f; // 52.4m x 52.4m finite arena matching MapLayout.HalfWidth/Height
-        private const float GroundTiles = 14f;      // crisp static painted floor tiles (zero sliding!)
+        private const float GroundHalfSize = 22.2f; // 44.4m x 44.4m finite arena matching MapLayout.HalfWidth/Height
+        private const float GroundTiles = 12f;      // crisp static painted floor tiles (zero sliding!)
         private const int MaxDamageTexts = 48;
         private const int MaxConfetti = 72;
 
@@ -38,8 +38,8 @@ namespace TimeSurvival.Runtime
         private MeshRenderer _apronRenderer;
         private Material _groundMat;
         private Material _apronMat;
-        private Material _waterMat;
         private Material _standeeMat;
+        private PapercraftStageBuilder _stageBuilder;
         private Material _unlitSpriteMat;
         private Shader _spriteShader;
         private Sprite _circleSprite;
@@ -458,6 +458,8 @@ namespace TimeSurvival.Runtime
                 if (_unlitSpriteMat != null) Destroy(_unlitSpriteMat);
                 if (_standeeMat != null) Destroy(_standeeMat);
             }
+            _stageBuilder?.Dispose();
+            _stageBuilder = null;
         }
 
         public void Initialize()
@@ -510,6 +512,7 @@ namespace TimeSurvival.Runtime
             _craftedMapRoot.SetParent(_worldRoot, false);
 
             CreateGroundPlane();
+            _stageBuilder = new PapercraftStageBuilder(_groundMat, _unlitSpriteMat, _softGlowSprite, _circleSprite);
             CreateHeroStandee();
             ApplyStageTheme("M01");
             ApplyDebugConfig();
@@ -666,12 +669,7 @@ namespace TimeSurvival.Runtime
 
             _groundMat.color = floorTint;
             if (_apronMat != null) _apronMat.color = fogCol;
-            if (_waterMat != null)
-            {
-                _waterMat.color = _activeStageId == "M02"
-                    ? new Color(0.86f, 0.94f, 0.96f, 1f)
-                    : (_activeStageId == "M03" ? new Color(0.80f, 0.96f, 0.98f, 1f) : Color.white);
-            }
+            _stageBuilder?.ApplyWaterTheme(_activeStageId);
             RenderSettings.fogColor = fogCol;
             RenderSettings.ambientSkyColor = skyAmb;
             RenderSettings.ambientEquatorColor = eqAmb;
@@ -737,12 +735,9 @@ namespace TimeSurvival.Runtime
             Vector3 heroPos = ToWorld(sim.PlayerX, sim.PlayerY);
             if (sim.LastMoveDir.LengthSq > 0.01f) _lastHeroDir = sim.LastMoveDir;
 
-            if (!IsStudioMode && _waterMat != null && dt > 0f)
+            if (!IsStudioMode && _stageBuilder != null)
             {
-                Vector2 off = _waterMat.mainTextureOffset;
-                off.x += 0.035f * dt;
-                off.y += 0.012f * dt;
-                _waterMat.mainTextureOffset = off;
+                _stageBuilder.UpdateDynamicElements(_simVisualTime);
             }
 
             // Gentle pop-up spring settle for handcrafted stage props
@@ -930,15 +925,6 @@ namespace TimeSurvival.Runtime
             _apronMat = new Material(Shader.Find("Unlit/Color") ?? _spriteShader) { color = RenderSettings.fogColor };
             _apronRenderer.sharedMaterial = _apronMat;
             _apronRenderer.shadowCastingMode = ShadowCastingMode.Off;
-
-            // Shared animated watercolor water material
-            var waterTex = Resources.Load<Texture2D>("Art/Stage/water_tile");
-            _waterMat = new Material(Shader.Find("Unlit/Texture") ?? _spriteShader);
-            if (waterTex != null)
-            {
-                waterTex.wrapMode = TextureWrapMode.Repeat;
-                _waterMat.mainTexture = waterTex;
-            }
         }
 
         private void BuildCraftedStageMap(MapLayout layout)
@@ -948,122 +934,11 @@ namespace TimeSurvival.Runtime
                 Destroy(_craftedMapRoot.GetChild(i).gameObject);
             _activeProps.Clear();
 
-            // 1. Animated Watercolor Water Meshes + Stone Embankments
-            for (int i = 0; i < layout.WaterRects.Count; i++)
-            {
-                var w = layout.WaterRects[i];
-                float wx0 = w.MinX * WorldScale, wx1 = w.MaxX * WorldScale;
-                float wz0 = w.MinY * WorldScale, wz1 = w.MaxY * WorldScale;
-                float ww = Mathf.Max(0.5f, wx1 - wx0);
-                float wh = Mathf.Max(0.5f, wz1 - wz0);
-                float uRep = ww / 4.2f;
-                float vRep = wh / 4.2f;
+            // 1. Ground paving patches, flowing StylizedWater + floating river lanterns,
+            //    curved 3D arched bridges & thick 3D origami walls
+            _stageBuilder?.Build(_craftedMapRoot, layout, _activeStageId, _stageGlowColor);
 
-                var wGo = new GameObject($"Water_{i}");
-                wGo.transform.SetParent(_craftedMapRoot, false);
-                wGo.transform.position = new Vector3((wx0 + wx1) * 0.5f, 0.03f, (wz0 + wz1) * 0.5f);
-                var mf = wGo.AddComponent<MeshFilter>();
-                var mr = wGo.AddComponent<MeshRenderer>();
-                float hw = ww * 0.5f, hh = wh * 0.5f;
-                var mesh = new Mesh
-                {
-                    vertices = new[] { new Vector3(-hw, 0f, -hh), new Vector3(hw, 0f, -hh), new Vector3(-hw, 0f, hh), new Vector3(hw, 0f, hh) },
-                    normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
-                    uv = new[] { new Vector2(0f, 0f), new Vector2(uRep, 0f), new Vector2(0f, vRep), new Vector2(uRep, vRep) },
-                    triangles = new[] { 0, 2, 1, 2, 3, 1 }
-                };
-                mesh.RecalculateBounds();
-                mf.sharedMesh = mesh;
-                mr.sharedMaterial = _waterMat;
-                mr.shadowCastingMode = ShadowCastingMode.Off;
-
-                // Subtle stone embankment strips framing water body
-                Color bankCol = _activeStageId == "M02" ? new Color(0.54f, 0.40f, 0.30f, 1f) : new Color(0.60f, 0.58f, 0.54f, 1f);
-                CreateEmbankmentStrip($"BankN_{i}", new Vector3((wx0 + wx1) * 0.5f, 0.042f, wz1 + 0.14f), new Vector3(ww + 0.4f, 0.32f, 1f), bankCol);
-                CreateEmbankmentStrip($"BankS_{i}", new Vector3((wx0 + wx1) * 0.5f, 0.042f, wz0 - 0.14f), new Vector3(ww + 0.4f, 0.32f, 1f), bankCol);
-                CreateEmbankmentStrip($"BankW_{i}", new Vector3(wx0 - 0.14f, 0.042f, (wz0 + wz1) * 0.5f), new Vector3(0.32f, wh + 0.4f, 1f), bankCol);
-                CreateEmbankmentStrip($"BankE_{i}", new Vector3(wx1 + 0.14f, 0.042f, (wz0 + wz1) * 0.5f), new Vector3(0.32f, wh + 0.4f, 1f), bankCol);
-            }
-
-            // 2. Passable Bridge Decks + Papercraft Bridge Arch Standees
-            for (int i = 0; i < layout.Bridges.Count; i++)
-            {
-                var b = layout.Bridges[i];
-                float bx = b.X * WorldScale, bz = b.Y * WorldScale;
-                float bw = b.Width * WorldScale, bl = b.Length * WorldScale;
-                bool isWood = b.SpritePath != null && b.SpritePath.Contains("wood");
-
-                var deck = new GameObject($"BridgeDeck_{i}");
-                deck.transform.SetParent(_craftedMapRoot, false);
-                deck.transform.position = new Vector3(bx, 0.06f, bz);
-                deck.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                deck.transform.localScale = b.IsVertical ? new Vector3(bw, bl, 1f) : new Vector3(bl, bw, 1f);
-                var dsr = deck.AddComponent<SpriteRenderer>();
-                dsr.sharedMaterial = _unlitSpriteMat;
-                dsr.sprite = _quadSprite;
-                dsr.color = isWood ? new Color(0.62f, 0.34f, 0.20f, 1f) : new Color(0.68f, 0.65f, 0.58f, 1f);
-                dsr.sortingOrder = 2;
-
-                // Decorative plank / flagstone cross-stripes along the bridge deck so it reads unmistakably as a crafted bridge
-                int slats = Mathf.Max(5, Mathf.RoundToInt(bl / 0.58f));
-                Color slatCol = isWood ? new Color(0.46f, 0.24f, 0.14f, 0.90f) : new Color(0.50f, 0.48f, 0.44f, 0.85f);
-                for (int s = 1; s < slats; s++)
-                {
-                    float frac = s / (float)slats - 0.5f;
-                    if (b.IsVertical)
-                        CreateEmbankmentStrip($"Slat_{i}_{s}", new Vector3(bx, 0.072f, bz + frac * bl), new Vector3(bw * 0.88f, 0.08f, 1f), slatCol);
-                    else
-                        CreateEmbankmentStrip($"Slat_{i}_{s}", new Vector3(bx + frac * bl, 0.072f, bz), new Vector3(0.08f, bw * 0.88f, 1f), slatCol);
-                }
-
-                // Carved side rails + glowing golden-red corner lantern posts framing BOTH bridge ends (never blocking the center deck!)
-                Color railCol = isWood ? new Color(0.76f, 0.20f, 0.16f, 1f) : new Color(0.86f, 0.82f, 0.74f, 1f);
-                Color postCol = isWood ? new Color(0.96f, 0.74f, 0.26f, 1f) : new Color(0.96f, 0.78f, 0.34f, 1f);
-                if (b.IsVertical)
-                {
-                    float rx = bw * 0.46f;
-                    CreateEmbankmentStrip($"BridgeRailL_{i}", new Vector3(bx - rx, 0.10f, bz), new Vector3(0.28f, bl, 1f), railCol);
-                    CreateEmbankmentStrip($"BridgeRailR_{i}", new Vector3(bx + rx, 0.10f, bz), new Vector3(0.28f, bl, 1f), railCol);
-                    // 4 glowing finial lantern bollards at bridge corners
-                    foreach (float sx in new[] { -rx, rx })
-                    {
-                        foreach (float sz in new[] { -bl * 0.44f, 0f, bl * 0.44f })
-                        {
-                            var post = new GameObject($"BridgePost_{i}");
-                            post.transform.SetParent(_craftedMapRoot, false);
-                            post.transform.position = new Vector3(bx + sx, 0.34f, bz + sz);
-                            post.transform.localScale = new Vector3(0.32f, 0.68f, 0.32f);
-                            var psr = post.AddComponent<SpriteRenderer>();
-                            psr.sharedMaterial = _unlitSpriteMat;
-                            psr.sprite = _quadSprite;
-                            psr.color = railCol;
-                            psr.sortingOrder = 10;
-
-                            var cap = new GameObject($"BridgeCap_{i}");
-                            cap.transform.SetParent(_craftedMapRoot, false);
-                            cap.transform.position = new Vector3(bx + sx, 0.74f, bz + sz);
-                            cap.transform.localScale = new Vector3(0.34f, 0.34f, 1f);
-                            var csr = cap.AddComponent<SpriteRenderer>();
-                            csr.sharedMaterial = _unlitSpriteMat;
-                            csr.sprite = _circleSprite;
-                            csr.color = postCol;
-                            csr.sortingOrder = 11;
-                        }
-                    }
-                    AddGroundGlowDecal(_craftedMapRoot, new Vector3(bx, 0f, bz), bw * 1.4f, _stageGlowColor);
-                }
-                else
-                {
-                    CreateEmbankmentStrip($"BridgeRailB_{i}", new Vector3(bx, 0.10f, bz - bw * 0.46f), new Vector3(bl, 0.28f, 1f), railCol);
-                    CreateEmbankmentStrip($"BridgeRailT_{i}", new Vector3(bx, 0.10f, bz + bw * 0.46f), new Vector3(bl, 0.28f, 1f), railCol);
-                    var archGo = new GameObject($"BridgeArch_{i}");
-                    archGo.transform.SetParent(_craftedMapRoot, false);
-                    archGo.transform.position = new Vector3(bx, 0f, bz - bw * 0.46f);
-                    BuildUprightCutoutProp(archGo.transform, b.SpritePath, 0.92f, 0f, 6, out _);
-                }
-            }
-
-            // 3. Handcrafted Architecture, Gates, Lanterns, Walls & Trees
+            // 2. Handcrafted Papercraft Architecture, Gates, Lanterns, Cottages, Trees & Props
             for (int i = 0; i < layout.Props.Count; i++)
             {
                 var p = layout.Props[i];
@@ -1094,20 +969,6 @@ namespace TimeSurvival.Runtime
                     FoldVel = 0f
                 };
             }
-        }
-
-        private void CreateEmbankmentStrip(string name, Vector3 pos, Vector3 scale, Color color)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(_craftedMapRoot, false);
-            go.transform.position = pos;
-            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            go.transform.localScale = scale;
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sharedMaterial = _unlitSpriteMat;
-            sr.sprite = _quadSprite;
-            sr.color = color;
-            sr.sortingOrder = 2;
         }
 
         private void CreateHeroStandee()

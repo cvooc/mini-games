@@ -480,22 +480,42 @@ namespace TimeSurvival.Tests
         [Test]
         public void FiniteMap_BlocksWallsAndWater_AllowsArchwayDoorAndBridgeCrossing()
         {
+            // M01 花灯街: 44m x 44m walled city, Paifang doorways, north canal + 2 stone bridges
             var m01 = MapLayout.CreateForStage("M01");
-            // Paifang center doorway (0, 650) is walkable!
-            Assert.IsTrue(m01.IsWalkable(0f, 650f, 18f), "M01 Paifang center doorway should be walkable.");
-            // Paifang left & right pillars block movement!
-            Assert.IsFalse(m01.IsWalkable(-200f, 650f, 18f), "M01 Paifang left pillar should block movement.");
-            Assert.IsFalse(m01.IsWalkable(200f, 650f, 18f), "M01 Paifang right pillar should block movement.");
-            // Northern canal water blocks at x=0, bridge deck allows crossing at x=1050!
-            Assert.IsFalse(m01.IsWalkable(0f, 1380f, 18f), "M01 canal water should block movement.");
-            Assert.IsTrue(m01.IsWalkable(1050f, 1380f, 18f), "M01 stone bridge deck should be walkable.");
+            Assert.IsTrue(m01.IsWalkable(0f, 0f, 18f), "M01 spawn center should be walkable.");
+            Assert.IsFalse(m01.IsWalkable(0f, 2090f, 18f), "M01 north 3D city wall should block movement.");
+            Assert.IsTrue(m01.IsWalkable(0f, 580f, 18f), "M01 Paifang N center doorway should be walkable.");
+            Assert.IsFalse(m01.IsWalkable(-220f, 580f, 18f), "M01 Paifang N left pillar should block movement.");
+            Assert.IsFalse(m01.IsWalkable(220f, 580f, 18f), "M01 Paifang N right pillar should block movement.");
+            Assert.IsTrue(m01.IsWalkable(0f, -580f, 18f), "M01 Paifang S center doorway should be walkable.");
+            Assert.IsFalse(m01.IsWalkable(0f, 1260f, 18f), "M01 northern canal water should block movement.");
+            Assert.IsTrue(m01.IsWalkable(-920f, 1260f, 18f), "M01 west stone arched bridge deck should be walkable.");
+            Assert.IsTrue(m01.IsWalkable(920f, 1260f, 18f), "M01 east stone arched bridge deck should be walkable.");
+            Assert.AreEqual(4, m01.WallSegments.Count, "M01 should have 4 thick 3D perimeter city walls.");
 
-            // M03 courtyard Moon Gate doorway passes through cleanly
+            // M02 梅林野集: open countryside plum forest fair (NO city walls), stream + 2 timber arched bridges
+            var m02 = MapLayout.CreateForStage("M02");
+            Assert.IsTrue(m02.IsWalkable(0f, 0f, 18f), "M02 spawn center should be walkable.");
+            Assert.IsFalse(m02.IsWalkable(0f, -1230f, 18f), "M02 forest stream water should block movement.");
+            Assert.IsTrue(m02.IsWalkable(-860f, -1230f, 18f), "M02 west red-wood arched bridge should be walkable.");
+            Assert.IsTrue(m02.IsWalkable(860f, -1230f, 18f), "M02 east red-wood arched bridge should be walkable.");
+            Assert.IsTrue(m02.WallSegments.All(w => w.Style == WallStyle.TimberFence), "M02 should only use low rustic timber fences.");
+            Assert.IsTrue(m02.WaterRects.All(w => w.NaturalBank), "M02 forest stream should use natural banks.");
+
+            // M03 团圆小院: Siheyuan white walls w/ 4 doorways, exterior wrapping moat + 3 stone arched bridges
             var m03 = MapLayout.CreateForStage("M03");
-            Assert.IsTrue(m03.IsWalkable(0f, 780f, 18f), "M03 Moon Gate center doorway should be walkable.");
-            Assert.IsFalse(m03.IsWalkable(-240f, 780f, 18f), "M03 Moon Gate side wall should block.");
-            Assert.IsFalse(m03.IsWalkable(-1760f, 400f, 18f), "M03 west pond water should block.");
-            Assert.IsTrue(m03.IsWalkable(-1760f, 0f, 18f), "M03 west pond bridge should be walkable.");
+            Assert.IsTrue(m03.IsWalkable(0f, 0f, 18f), "M03 courtyard spawn center should be walkable.");
+            Assert.IsTrue(m03.IsWalkable(0f, 1040f, 18f), "M03 north gate doorway should be walkable.");
+            Assert.IsTrue(m03.IsWalkable(0f, -920f, 18f), "M03 south moon gate doorway should be walkable.");
+            Assert.IsTrue(m03.IsWalkable(-1120f, 0f, 18f), "M03 west side gate doorway should be walkable.");
+            Assert.IsTrue(m03.IsWalkable(1120f, 0f, 18f), "M03 east side gate doorway should be walkable.");
+            Assert.IsFalse(m03.IsWalkable(-600f, 1040f, 18f), "M03 north courtyard 3D wall should block movement.");
+            Assert.IsFalse(m03.IsWalkable(-1630f, 400f, 18f), "M03 west moat river should block movement.");
+            Assert.IsFalse(m03.IsWalkable(1630f, -400f, 18f), "M03 east moat river should block movement.");
+            Assert.IsFalse(m03.IsWalkable(-600f, -1430f, 18f), "M03 south moat river should block movement.");
+            Assert.IsTrue(m03.IsWalkable(-1630f, 0f, 18f), "M03 west stone bridge should be walkable.");
+            Assert.IsTrue(m03.IsWalkable(1630f, 0f, 18f), "M03 east stone bridge should be walkable.");
+            Assert.IsTrue(m03.IsWalkable(0f, -1430f, 18f), "M03 south stone bridge should be walkable.");
         }
 
         [Test]

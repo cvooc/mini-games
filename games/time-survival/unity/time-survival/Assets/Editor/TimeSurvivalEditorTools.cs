@@ -44,7 +44,7 @@ namespace TimeSurvival.Editor
                     var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
                     if (importer == null) continue;
 
-                    bool isFloor = assetPath.EndsWith("floor_m01.png");
+                    bool isFloor = assetPath.EndsWith("floor_m01.png") || assetPath.EndsWith("floor_m02.png") || assetPath.EndsWith("floor_m03.png") || assetPath.EndsWith("water_tile.png");
                     bool isHomeBg = assetPath.Contains("home_bg_");
 
                     importer.textureType = isFloor ? TextureImporterType.Default : TextureImporterType.Sprite;
@@ -114,6 +114,31 @@ namespace TimeSurvival.Editor
                 groundMat.SetTexture("_BumpMap", null);
                 groundMat.DisableKeyword("_NORMALMAP");
                 EditorUtility.SetDirty(groundMat);
+            }
+
+            const string waterMatPath = "Assets/Resources/Materials/StylizedWater.mat";
+            var waterShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Resources/Shaders/StylizedWater.shader")
+                ?? Shader.Find("TimeSurvival/StylizedWater");
+            if (waterShader != null)
+            {
+                var waterMat = AssetDatabase.LoadAssetAtPath<Material>(waterMatPath);
+                if (waterMat == null)
+                {
+                    waterMat = new Material(waterShader);
+                    AssetDatabase.CreateAsset(waterMat, waterMatPath);
+                }
+                else waterMat.shader = waterShader;
+                var waterTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Art/Stage/water_tile.png");
+                if (waterTex != null)
+                {
+                    waterTex.wrapMode = TextureWrapMode.Repeat;
+                    waterMat.SetTexture("_MainTex", waterTex);
+                }
+                waterMat.SetColor("_ShallowColor", new Color(0.18f, 0.44f, 0.56f, 0.88f));
+                waterMat.SetColor("_DeepColor", new Color(0.06f, 0.19f, 0.34f, 0.96f));
+                waterMat.SetColor("_FoamColor", new Color(0.86f, 0.93f, 0.96f, 0.78f));
+                waterMat.SetColor("_ShimmerColor", new Color(1.00f, 0.86f, 0.56f, 0.65f));
+                EditorUtility.SetDirty(waterMat);
             }
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

@@ -390,3 +390,26 @@ powershell -ExecutionPolicy Bypass -File games/time-survival/unity/serve-webgl.p
 1. 先运行 `powershell -ExecutionPolicy Bypass -File games/time-survival/unity/publish-webgl-pages.ps1` 重新导出最新 WebGL 并同步至仓库根 `docs/time-survival/`；
 2. 确认所有 `docs/time-survival/Build/*` 文件未超 95 MB 且未被 `.gitignore` 忽略；
 3. `git add -A && git commit && git push origin main`，触发 GitHub Actions 自动更新 `https://cvooc.github.io/mini-games/time-survival/`。
+
+## v25 更新记录（三场景立体微缩 diorama 全面重构 · 厚墙 / 弧形拱桥 / 动态水体 / 12 件新剪纸素材）
+
+1. **三张 `2×2` 批处理 Nano Banana 3 图集 → 12 件手绘剪纸新素材（零限流一次出图）**：
+   - 使用两阶段色键抠图（全局纯洋红 + 四角自适应粉红洪泛填充，边缘去溢色）按精确零前景谷值（`fg=0`）切分入库到 `Assets/Resources/Art/Stage/`：
+     - **`M01 花灯街`**：`city_watchtower`（角楼望台，512）、`city_shop_tavern`（两层酒肆茶楼，512）、`city_stone_lion`（红绸金铃石狮子，256）、`city_lantern_arch`（花灯牌架，512）。
+     - **`M02 梅林野集`（方案 A）**：`wild_thatched_hut`（茅草屋，512）、`wild_bamboo_grove`（翠竹丛，512）、`wild_rock_mound`（太湖石苔堆，256）、`wild_woodpile_cart`（柴草木推车与石磨，256）。
+     - **`M03 团圆小院`**：`courtyard_table`（红漆圆桌团圆火锅，512）、`courtyard_well`（青砖辘轳水井，512）、`courtyard_screen`（白墙黛瓦莲纹影壁，512）、`courtyard_flowerpot`（青花瓷金桔盆栽，256）。
+2. **自定义动态水体着色器 [StylizedWater.shader](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Resources/Shaders/StylizedWater.shader)**：
+   - 双层交叉流动波纹 + 正弦微漾、`uv2.x`（`shoreDist`）浅深渐变 + 动态水彩岸边浪沫 + 柔和羽化入岸透明度 + 月光/灯影动态高光闪烁；材质持久化至 `Assets/Resources/Materials/StylizedWater.mat`（确保 WebGL 正确打包）。
+3. **新增程序化 3D 场景构建器 [PapercraftStageBuilder.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/PapercraftStageBuilder.cs)**（零 `CreatePrimitive`、零物理碰撞体）：
+   - **厚实体 3D 折纸墙体**：石砌勒脚 + 实体墙身（投射/接收阴影）+ 黛瓦坡面挑檐 + 脊瓦 + 端柱封顶；古城墙附带城垛（`CityRedWall`），乡野仅使用低矮通透木篱（`TimberFence`）。
+   - **10 段弧形 3D 拱桥**：`+0.34m` 抛物拱起、顺坡接路、桥墩护坡、弧形栏杆望柱与发光灯珠柱头、水面桥洞暗影。
+   - **地面铺装与动态河灯**：程序化 `RoadStone / PathPebble / CourtyardTile / PlazaMedallion / Foundation / FlowerBed / RiverBank` 铺装纹理，搭配漂浮摇曳的莲花河灯（`UpdateDynamicElements`）。
+4. **紧凑 `44m × 44m` 三场景重设计**（[MapLayout.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/MapLayout.cs)、[GameCatalog.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/GameCatalog.cs)）：
+   - **`M01 花灯街`**：四面 3D 朱红城墙 + 四角望楼、北侧月夜运河与 2 座 3D 石拱桥、十字青石主街与中央吉纹圆盘广场、4 座可穿行牌坊 + 石狮子 + 花灯牌架 + 两层茶楼街景。
+   - **`M02 梅林野集`**（原「年货大集」升级为方案 A）：无硬城墙，低矮木篱与松竹红梅环绕，蜿蜒鹅卵石小径串联 4 座茅草屋农院、市集摊位与迎春鼓亭，南侧自然林间溪流横跨 2 座 3D 红木拱桥。
+   - **`M03 团圆小院`**：白墙黛瓦四合院 3D 围合（东南西北 4 门洞可穿行，南北配月洞门），院内铺方砖、中心摆热气腾腾的团圆火锅圆桌、南门影壁、水井与金桔盆栽；院外西/南/东三面护院河环绕，架设 3 座 3D 石拱桥通往外园。
+5. **导入设置修复**：[TimeSurvivalEditorTools.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Editor/TimeSurvivalEditorTools.cs) 将 `floor_m02.png`、`floor_m03.png`、`water_tile.png` 一并纳入 `Default + Repeat + Mipmap` 导入配置，并在 `BuildMainScene()` 中持久化 `StylizedWater.mat`。
+6. **验证结果**：纯 C# NUnit 与 Tuanjie EditMode 测试均 **`44/44 Passed`**（`0 failed, 0 skipped`，`FiniteMap_BlocksWallsAndWater_AllowsArchwayDoorAndBridgeCrossing` 覆盖 `M01/M02/M03` 全门洞与全桥梁）；WebGL `v25` 导出成功（`EXIT_CODE=0`，**零着色器/编译错误**，`227` 张素材导入，`WebGL.data = 15.05 MB`）；`http://127.0.0.1:8080/?v=25` 实机核验 **0 控制台报错**：
+   - `M01 花灯街`：**`181 FPS`**（低 `143`）
+   - `M02 梅林野集`：**`180 FPS`**（低 `167`）
+   - `M03 团圆小院`：**`90 FPS`**（低 `83`）

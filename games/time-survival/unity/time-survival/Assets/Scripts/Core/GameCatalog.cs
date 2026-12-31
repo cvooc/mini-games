@@ -254,9 +254,9 @@ namespace TimeSurvival.Core
 
         private static void InitStages()
         {
-            AddStage(new StageDef { Id = "M01", Name = "花灯街", Description = "挂满红金花灯的归乡第一街，红红火火，热热闹闹。", ColorSummary = "月夜蓝青 · 朱红花灯 · 暖金灯影" });
-            AddStage(new StageDef { Id = "M02", Name = "年货大集", Description = "蒸糕、糖画、红对联，年货摊立成一排，烟火气最足。", ColorSummary = "晚霞琥珀 · 红火市集 · 暖橘灯市" });
-            AddStage(new StageDef { Id = "M03", Name = "团圆小院", Description = "归途尽头的温馨小院，一桌团圆饭正等一家人围坐。", ColorSummary = "雪霁松石 · 红梅庭院 · 暖炉烛光" });
+            AddStage(new StageDef { Id = "M01", Name = "花灯街", Description = "朱红城墙环抱的月夜古街，花灯映水，石桥横波，楼阁连巷。", ColorSummary = "月夜蓝青 · 朱红城垣 · 暖金灯影" });
+            AddStage(new StageDef { Id = "M02", Name = "梅林野集", Description = "茅舍竹篱、红梅松涛间的乡野小集，溪水蜿蜒，木桥通幽。", ColorSummary = "暖珀暮林 · 青翠竹梅 · 红木小桥" });
+            AddStage(new StageDef { Id = "M03", Name = "团圆小院", Description = "白墙黛瓦的四合庭院，护院河水环绕，圆桌暖锅灯影相迎。", ColorSummary = "雪霁松石 · 红梅庭院 · 暖炉烛光" });
         }
 
         private static void InitAchievements()
