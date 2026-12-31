@@ -134,11 +134,12 @@
     const loadingErr = document.querySelector("#loading-err");
 
     const buildUrl = "Build";
-    const loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+    const bust = "?v=" + Date.now();
+    const loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}" + bust;
     const config = {
-      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
-      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
-      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}" + bust,
+      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}" + bust,
+      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}" + bust,
       streamingAssetsUrl: "StreamingAssets",
       companyName: "{{{ COMPANY_NAME }}}",
       productName: "{{{ PRODUCT_NAME }}}",

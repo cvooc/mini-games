@@ -151,21 +151,12 @@ namespace TimeSurvival.Runtime
         private void LoadHeroSprites(string heroId)
         {
             if (_worldView == null) return;
-            if (heroId == "C01")
-            {
-                _idleSprite = _worldView.LoadSprite("Art/Heroes/C01_front") ?? _worldView.LoadSprite("Art/Heroes/C01_idle");
-                _sideSprite = _worldView.LoadSprite("Art/Heroes/C01_side");
-                _sideWalkSprite = _worldView.LoadSprite("Art/Heroes/C01_side_walk");
-                _attackSprite = _worldView.LoadSprite("Art/Heroes/C01_attack");
-            }
-            else
-            {
-                _idleSprite = _worldView.LoadSprite($"Art/Heroes/{heroId}");
-                // Auto-discover multi-directional frames if added in the future!
-                _sideSprite = _worldView.LoadSprite($"Art/Heroes/{heroId}_side");
-                _sideWalkSprite = _worldView.LoadSprite($"Art/Heroes/{heroId}_side_walk");
-                _attackSprite = _worldView.LoadSprite($"Art/Heroes/{heroId}_attack");
-            }
+            _idleSprite = _worldView.LoadSprite($"Art/Heroes/{heroId}_front")
+                          ?? _worldView.LoadSprite($"Art/Heroes/{heroId}")
+                          ?? _worldView.LoadSprite($"Art/Heroes/{heroId}_idle");
+            _sideSprite = _worldView.LoadSprite($"Art/Heroes/{heroId}_side");
+            _sideWalkSprite = _worldView.LoadSprite($"Art/Heroes/{heroId}_side_walk");
+            _attackSprite = _worldView.LoadSprite($"Art/Heroes/{heroId}_attack");
         }
 
         public void TriggerTapCheer()

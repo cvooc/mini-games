@@ -21,7 +21,8 @@ namespace TimeSurvival.Runtime
         Codex,
         Records,
         Settings,
-        Help
+        Help,
+        VfxGallery
     }
 
     /// <summary>
@@ -142,9 +143,26 @@ namespace TimeSurvival.Runtime
         private string _achFilter = "all";
         private string _recordFilter = "all";
         private string _codexTab = "heroes";
+        private AppScreen _vfxReturnScreen = AppScreen.Home;
         private bool _showWithdrawConfirm;
         private ScrollRect _shopScrollRect;
         private float _savedShopScrollPos = 1f;
+
+        // Animated Prepare Endless-Mode Transition refs
+        private Image _prepStdBtnImg;
+        private Text _prepStdBtnTxt;
+        private Image _prepEndBtnImg;
+        private Text _prepEndBtnTxt;
+        private Text _prepLaunchTxt;
+        private RectTransform _prepDiffDeckRt;
+        private CanvasGroup _prepDiffDeckCg;
+        private RectTransform _prepEndlessDeckRt;
+        private CanvasGroup _prepEndlessDeckCg;
+        private RectTransform _prepEndlessHaloRt;
+        private float _prepEndlessAnim;
+        private float _prepEndlessTarget;
+        private bool _prepEndlessUnlocked;
+        private int _prepSelectedDiff = 1;
 
         // Toast queue
         private readonly Queue<string> _toastQueue = new Queue<string>();
@@ -220,6 +238,11 @@ namespace TimeSurvival.Runtime
             UpdateToast(dt);
             if (Input.GetKeyDown(KeyCode.F9) || Input.GetKeyDown(KeyCode.BackQuote))
                 ToggleDebugPanel();
+            if (ActiveScreen == AppScreen.Prepare)
+            {
+                UpdatePrepareModeTransition(dt);
+                return;
+            }
             if (ActiveScreen != AppScreen.Battle || _app.ActiveRun == null) return;
 
             var sim = _app.ActiveRun;
@@ -387,7 +410,7 @@ namespace TimeSurvival.Runtime
             ClearChildren(_codexModalRoot);
             ResetChestAnimState();
 
-            if (screen != AppScreen.Battle && screen != AppScreen.Home)
+            if (screen != AppScreen.Battle && screen != AppScreen.Home && screen != AppScreen.Prepare)
             {
                 var pageBg = MakeImage(_screenRoot, "PageBg", ColBg);
                 Stretch(pageBg.rectTransform);
@@ -406,6 +429,7 @@ namespace TimeSurvival.Runtime
                 case AppScreen.Records: BuildRecords(); break;
                 case AppScreen.Settings: BuildSettings(); break;
                 case AppScreen.Help: BuildHelp(); break;
+                case AppScreen.VfxGallery: BuildVfxGallery(); break;
             }
         }
 
@@ -477,6 +501,16 @@ namespace TimeSurvival.Runtime
             subRule.rectTransform.offsetMin = new Vector2(10f, 12f);
             subRule.rectTransform.offsetMax = new Vector2(-10f, -10f);
 
+            // Stage ‹ › quick switcher ribbon right below the title plaque
+            var stageSwitch = MakeCard(_screenRoot, "StageSwitcher", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -342f), new Vector2(450f, 52f), new Color(0.10f, 0.08f, 0.14f, 0.72f), ColGold);
+            var stPrev = MakeButton(stageSwitch, "‹", 28, new Color(0.82f, 0.22f, 0.18f, 0.92f), ColGold, () => CycleStage(-1, AppScreen.Home));
+            SetRect(stPrev.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(46f, 40f));
+            var stNext = MakeButton(stageSwitch, "›", 28, new Color(0.82f, 0.22f, 0.18f, 0.92f), ColGold, () => CycleStage(1, AppScreen.Home));
+            SetRect(stNext.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(46f, 40f));
+            var stLbl = MakeText(stageSwitch, $"场景  ·  <b>{stage.Name}</b>", 20, new Color(1f, 0.96f, 0.84f, 1f), TextAnchor.MiddleCenter);
+            stLbl.rectTransform.offsetMin = new Vector2(56f, 2f);
+            stLbl.rectTransform.offsetMax = new Vector2(-56f, -2f);
+
             // Animated Hero Centerpiece Stage (managed cleanly by standalone HomeHeroShowcaseAnimator)
             Color haloCol = stage.Id == "M02"
                 ? new Color(1.00f, 0.72f, 0.30f, 0.44f)
@@ -484,7 +518,7 @@ namespace TimeSurvival.Runtime
                     ? new Color(0.86f, 0.98f, 0.96f, 0.40f)
                     : new Color(1.00f, 0.85f, 0.42f, 0.42f);
 
-            var raysRt = MakeRect(_screenRoot, "HeroSunRays", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(380f, 380f));
+            var raysRt = MakeRect(_screenRoot, "HeroSunRays", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(380f, 380f));
             for (int r = 0; r < 6; r++)
             {
                 var ray = MakeImage(raysRt, $"Ray_{r}", new Color(haloCol.r, haloCol.g, haloCol.b, 0.14f));
@@ -496,31 +530,44 @@ namespace TimeSurvival.Runtime
             var halo = MakeImage(_screenRoot, "PedestalHalo", haloCol);
             halo.sprite = _app.WorldView.CircleSprite;
             halo.raycastTarget = false;
-            SetRect(halo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(360f, 360f));
+            SetRect(halo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(360f, 360f));
 
             var stageDisc = MakeImage(_screenRoot, "PedestalDisc", new Color(0.08f, 0.06f, 0.12f, 0.34f));
             stageDisc.sprite = _app.WorldView.CircleSprite;
             stageDisc.raycastTarget = false;
-            SetRect(stageDisc.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -104f), new Vector2(246f, 52f));
+            SetRect(stageDisc.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -124f), new Vector2(246f, 52f));
 
             // Interactive Hero Standee (tap to cheer + jump + sparkle burst + speech bubble!)
             var heroImg = MakeImage(_screenRoot, "HeroStandee", Color.white);
-            heroImg.sprite = _app.WorldView.LoadSprite(hero.Id == "C01" ? "Art/Heroes/C01_front" : $"Art/Heroes/{hero.Id}");
+            heroImg.sprite = _app.WorldView.LoadSprite($"Art/Heroes/{hero.Id}_front") ?? _app.WorldView.LoadSprite($"Art/Heroes/{hero.Id}");
             heroImg.preserveAspect = true;
-            SetRect(heroImg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 34f), new Vector2(326f, 326f));
+            SetRect(heroImg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(326f, 326f));
+
+            // Left / Right Hero switcher circular arrows flanking the centerpiece
+            var heroPrevCard = MakeCard(_screenRoot, "HeroPrev", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-246f, 14f), new Vector2(68f, 68f), new Color(0.80f, 0.20f, 0.18f, 0.92f), ColGold);
+            var heroPrevBtn = heroPrevCard.gameObject.AddComponent<Button>();
+            heroPrevBtn.targetGraphic = heroPrevCard.GetComponent<Image>();
+            heroPrevBtn.onClick.AddListener(() => CycleHero(-1, AppScreen.Home));
+            MakeText(heroPrevCard, "‹", 42, ColGold, TextAnchor.MiddleCenter, bold: true);
+
+            var heroNextCard = MakeCard(_screenRoot, "HeroNext", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(246f, 14f), new Vector2(68f, 68f), new Color(0.80f, 0.20f, 0.18f, 0.92f), ColGold);
+            var heroNextBtn = heroNextCard.gameObject.AddComponent<Button>();
+            heroNextBtn.targetGraphic = heroNextCard.GetComponent<Image>();
+            heroNextBtn.onClick.AddListener(() => CycleHero(1, AppScreen.Home));
+            MakeText(heroNextCard, "›", 42, ColGold, TextAnchor.MiddleCenter, bold: true);
 
             // Floating signature weapon charm orbiting gently beside the hero
-            var charmRt = MakeCard(_screenRoot, "WeaponCharm", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(158f, 118f), new Vector2(78f, 78f), new Color(1f, 0.97f, 0.90f, 0.92f), ColGold);
+            var charmRt = MakeCard(_screenRoot, "WeaponCharm", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(158f, 98f), new Vector2(78f, 78f), new Color(1f, 0.97f, 0.90f, 0.92f), ColGold);
             var charmImg = MakeImage(charmRt, "Icon", Color.white);
             Stretch(charmImg.rectTransform, 8f);
             charmImg.sprite = _app.WorldView.LoadWeaponSpriteFallback(hero.StartWeaponId);
             charmImg.preserveAspect = true;
             charmImg.raycastTarget = false;
 
-            var burstRoot = MakeRect(_screenRoot, "HeroBurstRoot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 44f), new Vector2(10f, 10f));
+            var burstRoot = MakeRect(_screenRoot, "HeroBurstRoot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 24f), new Vector2(10f, 10f));
 
             // Festive parchment speech bubble (pops up on tap!)
-            var speechRt = MakeCard(_screenRoot, "HeroSpeechBubble", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 224f), new Vector2(308f, 54f), new Color(1f, 0.98f, 0.92f, 0.96f), ColRed);
+            var speechRt = MakeCard(_screenRoot, "HeroSpeechBubble", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(308f, 54f), new Color(1f, 0.98f, 0.92f, 0.96f), ColRed);
             var speechTxt = MakeText(speechRt, "", 19, ColRed, TextAnchor.MiddleCenter, bold: true);
             speechRt.localScale = Vector3.zero;
 
@@ -549,53 +596,44 @@ namespace TimeSurvival.Runtime
             heroTapBtn.targetGraphic = heroImg;
             heroTapBtn.onClick.AddListener(() => showcase.TriggerTapCheer());
 
+            // High-contrast hero nameplate directly under pedestal
+            var heroPlate = MakeCard(_screenRoot, "HeroNamePlate", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -168f), new Vector2(334f, 46f), new Color(0.10f, 0.08f, 0.14f, 0.78f), ColGold);
+            MakeText(heroPlate, $"<b>{hero.Name}</b>  ·  {hero.TraitName}", 19, new Color(1f, 0.96f, 0.84f, 1f), TextAnchor.MiddleCenter);
+
             if (data.Cos01Unlocked)
             {
-                var cosBtn = MakeButton(_screenRoot, data.Cos01Enabled ? "万家灯火：开" : "万家灯火：关", 20, ColJade, Color.white, () =>
+                var cosBtn = MakeButton(_screenRoot, data.Cos01Enabled ? "万家灯火：开" : "万家灯火：关", 18, ColJade, Color.white, () =>
                 {
                     data.Cos01Enabled = !data.Cos01Enabled;
                     _app.SaveProfile();
                     ShowScreen(AppScreen.Home);
                 });
-                SetRect(cosBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -158f), new Vector2(204f, 42f));
+                SetRect(cosBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -220f), new Vector2(196f, 38f));
             }
             else
             {
-                var tapHint = MakeText(_screenRoot, "轻点搭档打招呼", 16, new Color(1f, 0.94f, 0.78f, 0.80f), TextAnchor.MiddleCenter);
-                SetRect(tapHint.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -148f), new Vector2(240f, 30f));
+                var tapHint = MakeText(_screenRoot, "轻点搭档打招呼 · 左右箭头切换", 15, new Color(1f, 0.94f, 0.78f, 0.86f), TextAnchor.MiddleCenter);
+                SetRect(tapHint.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -214f), new Vector2(320f, 28f));
             }
 
-            // Partner · Stage showcase ribbon
-            var prepCard = MakeCard(_screenRoot, "PrepRibbon", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 376f), new Vector2(616f, 66f), new Color(1f, 0.97f, 0.91f, 0.95f), ColBorder);
-            var prepBtn = prepCard.gameObject.AddComponent<Button>();
-            prepBtn.targetGraphic = prepCard.GetComponent<Image>();
-            prepBtn.onClick.AddListener(() => { _app.AudioEngine.PlayPageFlip(); ShowScreen(AppScreen.Prepare); });
-            MakeText(prepCard, $"<b>搭档</b>：{hero.Name}（{hero.TraitName}）   ·   <b>场景</b>：{stage.Name}   <color=#C9342B><b>更换 ></b></color>", 20, ColInk, TextAnchor.MiddleCenter);
+            // Compact selected stage / hero / progress pill above primary CTA
+            int highestClr = _app.Profile.GetStageHighestCleared(stage.Id);
+            string progTxt = highestClr >= GameCatalog.MaxDifficulty
+                ? "已全通 (无尽已开)"
+                : (highestClr > 0 ? $"已通难度 {GameCatalog.DifficultyRoman[highestClr - 1]}/V" : "待首通难度 I");
+            var sumPill = MakeCard(_screenRoot, "SummaryPill", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 304f), new Vector2(586f, 48f), new Color(1f, 0.97f, 0.90f, 0.92f), ColBorder);
+            MakeText(sumPill, $"<b>{stage.Name}</b>  ·  <b>{hero.Name}</b>  ·  <color=#C9342B><b>{progTxt}</b></color>", 18, ColInk, TextAnchor.MiddleCenter);
 
-            // Recessed segmented mode switch
-            var modeBox = MakeCard(_screenRoot, "ModeBox", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 296f), new Vector2(540f, 66f), ColPanel, ColBorder);
-            bool isEndless = data.LastMode == (int)GameMode.Endless;
-            var stdBtn = MakeButton(modeBox, "守岁局 · 15分钟", 22, !isEndless ? ColRed : Color.clear, !isEndless ? Color.white : ColInk, () =>
-            {
-                data.LastMode = 0; _app.SaveProfile(); _app.AudioEngine.PlayUiTap(); ShowScreen(AppScreen.Home);
-            });
-            SetRect(stdBtn.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(138f, 0f), new Vector2(260f, 52f));
-            var endBtn = MakeButton(modeBox, "无尽守岁", 22, isEndless ? ColRed : Color.clear, isEndless ? Color.white : ColInk, () =>
-            {
-                data.LastMode = 1; _app.SaveProfile(); _app.AudioEngine.PlayUiTap(); ShowScreen(AppScreen.Home);
-            });
-            SetRect(endBtn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-138f, 0f), new Vector2(260f, 52f));
-
-            // Layered Gold-Crimson Hero CTA
-            var ctaOuter = MakeCard(_screenRoot, "StartCta", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 198f), new Vector2(540f, 94f), ColGold, ColRed);
+            // Layered Gold-Crimson Hero CTA -> navigates to 出发准备 (Prepare war-table screen)
+            var ctaOuter = MakeCard(_screenRoot, "StartCta", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 208f), new Vector2(540f, 98f), ColGold, ColRed);
             var ctaBtn = ctaOuter.gameObject.AddComponent<Button>();
             ctaBtn.targetGraphic = ctaOuter.GetComponent<Image>();
             ctaBtn.onClick.AddListener(() =>
             {
                 _app.AudioEngine.PlaySealStamp();
-                _app.StartNewRun((GameMode)data.LastMode, data.LastHeroId, data.LastStageId);
+                ShowScreen(AppScreen.Prepare);
             });
-            MakeText(ctaOuter, isEndless ? "开 始 无 尽 守 岁" : "开 始 守 岁", 36, ColInk, TextAnchor.MiddleCenter, bold: true);
+            MakeText(ctaOuter, "开 始 守 岁", 38, ColInk, TextAnchor.MiddleCenter, bold: true);
 
             // Bottom 4-Tile Storybook Dock with colored accents & live mini counters
             int achCount = data.UnlockedAchievements.Count;
@@ -631,56 +669,335 @@ namespace TimeSurvival.Runtime
             }
         }
 
+        private void CycleHero(int dir, AppScreen returnScreen)
+        {
+            var data = _app.Profile.Data;
+            int idx = GameCatalog.HeroList.FindIndex(h => h.Id == data.LastHeroId);
+            if (idx < 0) idx = 0;
+            idx = (idx + dir + GameCatalog.HeroList.Count) % GameCatalog.HeroList.Count;
+            data.LastHeroId = GameCatalog.HeroList[idx].Id;
+            _app.SaveProfile();
+            _app.AudioEngine.PlayUiTap();
+            ShowScreen(returnScreen);
+        }
+
+        private void CycleStage(int dir, AppScreen returnScreen)
+        {
+            var data = _app.Profile.Data;
+            int idx = GameCatalog.StageList.FindIndex(s => s.Id == data.LastStageId);
+            if (idx < 0) idx = 0;
+            idx = (idx + dir + GameCatalog.StageList.Count) % GameCatalog.StageList.Count;
+            data.LastStageId = GameCatalog.StageList[idx].Id;
+            EnsureValidDifficultyForStage(data.LastStageId);
+            _app.SaveProfile();
+            _app.WorldView.ApplyStageTheme(data.LastStageId);
+            _app.AudioEngine.PlayPageFlip();
+            ShowScreen(returnScreen);
+        }
+
+        private void EnsureValidDifficultyForStage(string stageId)
+        {
+            var data = _app.Profile.Data;
+            int maxUnlocked = _app.Profile.GetMaxUnlockedDifficulty(stageId);
+            if (data.LastDifficulty > maxUnlocked) data.LastDifficulty = maxUnlocked;
+            if (data.LastDifficulty < 1) data.LastDifficulty = 1;
+            if (data.LastMode == (int)GameMode.Endless && !_app.Profile.IsEndlessUnlocked(stageId))
+                data.LastMode = (int)GameMode.Standard;
+        }
+
+        private void BuildVfxGallery()
+        {
+            var host = new GameObject("VfxShowcaseHost");
+            host.transform.SetParent(_screenRoot, false);
+            var ctrl = host.AddComponent<VfxShowcaseController>();
+            ctrl.Build(_screenRoot, _app, _font, () => ShowScreen(_vfxReturnScreen));
+        }
+
         private void BuildPrepare()
         {
             var data = _app.Profile.Data;
+            EnsureValidDifficultyForStage(data.LastStageId);
             var hero = GameCatalog.Heroes[data.LastHeroId];
             var stage = GameCatalog.Stages[data.LastStageId];
+            int maxUnlockedDiff = _app.Profile.GetMaxUnlockedDifficulty(stage.Id);
+            int highestCleared = _app.Profile.GetStageHighestCleared(stage.Id);
+            bool endlessUnlocked = _app.Profile.IsEndlessUnlocked(stage.Id);
+            bool isEndless = data.LastMode == (int)GameMode.Endless && endlessUnlocked;
+            int selDiff = GameCatalog.ClampDifficulty(data.LastDifficulty);
 
-            MakeHeader(_screenRoot, "出发准备", () => ShowScreen(AppScreen.Home));
+            // Full-bleed illustrated stage backdrop + warm evening vignette (game war-table vibe!)
+            var bg = MakeImage(_screenRoot, "PrepBg", ColBg);
+            Stretch(bg.rectTransform);
+            var bgSpr = _app.WorldView.LoadSprite($"Art/Stage/home_bg_{stage.Id.ToLower()}")
+                        ?? _app.WorldView.LoadSprite("Art/Stage/home_bg_m01");
+            if (bgSpr != null) { bg.sprite = bgSpr; bg.preserveAspect = false; bg.color = Color.white; }
+            var vig = MakeImage(_screenRoot, "Vignette", new Color(0.08f, 0.05f, 0.11f, 0.60f));
+            Stretch(vig.rectTransform);
+            vig.raycastTarget = false;
 
-            // Hero card
-            var hc = MakeCard(_screenRoot, "HeroCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -270f), new Vector2(640f, 220f), ColCard, ColBorder);
-            var hImg = MakeImage(hc, "Icon", Color.white);
-            hImg.sprite = _app.WorldView.LoadSprite(hero.Id == "C01" ? "Art/Heroes/C01_idle" : $"Art/Heroes/{hero.Id}");
-            hImg.preserveAspect = true;
-            SetRect(hImg.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(105f, 0f), new Vector2(170f, 170f));
+            // Translucent golden-bordered top bar
+            var bar = MakeImage(_screenRoot, "PrepHeader", new Color(0.10f, 0.07f, 0.12f, 0.72f));
+            bar.rectTransform.anchorMin = new Vector2(0f, 1f);
+            bar.rectTransform.anchorMax = new Vector2(1f, 1f);
+            bar.rectTransform.offsetMin = new Vector2(0f, -86f);
+            bar.rectTransform.offsetMax = Vector2.zero;
 
-            var hTxt = MakeText(hc, $"<b>{hero.Name}</b>  ·  {hero.TraitName}\n元气 {hero.BaseHp}  |  {hero.TraitSummary}\n{hero.PoolSummary}", 23, ColInk, TextAnchor.MiddleLeft);
-            SetRect(hTxt.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(95f, 18f), new Vector2(-230f, 140f));
+            var backBtn = MakeButton(bar.rectTransform, "< 返回", 21, new Color(0.98f, 0.94f, 0.86f, 0.95f), ColInk, () =>
+            {
+                _app.AudioEngine.PlayPageFlip();
+                ShowScreen(AppScreen.Home);
+            });
+            SetRect(backBtn.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(72f, 0f), new Vector2(118f, 48f));
+            MakeText(bar.rectTransform, "出 发 准 备", 28, ColGold, TextAnchor.MiddleCenter, bold: true);
+            var dbgPill = MakeButton(bar.rectTransform, "调", 20, ColInk, ColGold, () => { _app.AudioEngine.PlayUiTap(); ToggleDebugPanel(); });
+            SetRect(dbgPill.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-190f, 0f), new Vector2(46f, 44f));
+            var fPill = MakeCard(bar.rectTransform, "PrepFortune", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-88f, 0f), new Vector2(144f, 44f), ColCard, ColGold);
+            MakeText(fPill, $"福 {StatCalculator.FormatBigNumber(data.FortuneBalance)}", 19, ColRed, TextAnchor.MiddleCenter, bold: true);
 
-            var hBtn = MakeButton(hc, "更换搭档", 22, ColPanel, ColInk, () => ShowScreen(AppScreen.HeroSelect));
-            SetRect(hBtn.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-95f, 40f), new Vector2(150f, 52f));
+            // 1. Stage War-Table Card (with ‹ › arrows + miniature preview + cleared seal)
+            var sc = MakeCard(_screenRoot, "StageCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -206f), new Vector2(676f, 206f), new Color(1f, 0.97f, 0.91f, 0.94f), ColGold);
+            var stPrevBtn = MakeButton(sc, "‹", 28, ColRed, ColGold, () => CycleStage(-1, AppScreen.Prepare));
+            SetRect(stPrevBtn.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(26f, 0f), new Vector2(38f, 108f));
+            var stNextBtn = MakeButton(sc, "›", 28, ColRed, ColGold, () => CycleStage(1, AppScreen.Prepare));
+            SetRect(stNextBtn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-26f, 0f), new Vector2(38f, 108f));
 
-            // Stage card with crisp miniature preview thumbnail
-            var sc = MakeCard(_screenRoot, "StageCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -510f), new Vector2(640f, 196f), ColCard, ColBorder);
-            var spFrame = MakeCard(sc, "PreviewFrame", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(102f, 0f), new Vector2(174f, 132f), ColPanel, ColGold);
+            var spFrame = MakeCard(sc, "PreviewFrame", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(160f, 0f), new Vector2(210f, 156f), ColPanel, ColGold);
             var spImg = MakeImage(spFrame, "Preview", Color.white);
             Stretch(spImg.rectTransform, 3f);
             spImg.sprite = _app.WorldView.LoadSprite($"Art/Stage/preview_{stage.Id.ToLower()}");
             spImg.preserveAspect = false;
 
-            var sTxt = MakeText(sc, $"<b>{stage.Name}</b>\n{stage.Description}\n<color=#6B574B>{stage.ColorSummary}</color>", 20, ColInk, TextAnchor.UpperLeft);
-            sTxt.rectTransform.offsetMin = new Vector2(204f, 68f);
-            sTxt.rectTransform.offsetMax = new Vector2(-18f, -18f);
+            string clrBadge = highestCleared >= GameCatalog.MaxDifficulty
+                ? "<color=#0C6B62><b>已通关 I–V</b></color>"
+                : (highestCleared > 0 ? $"<color=#C9342B><b>已破 难度 {GameCatalog.DifficultyRoman[highestCleared - 1]}</b></color>" : "<color=#6B574B><b>待首通难度 I</b></color>");
+            var sTxt = MakeText(sc, $"<size=25><b>{stage.Name}</b></size>  {clrBadge}\n<size=17><color=#3A2118>{stage.Description}</color></size>\n<size=15><color=#6B574B>{stage.ColorSummary}</color></size>", 18, ColInk, TextAnchor.UpperLeft);
+            sTxt.rectTransform.offsetMin = new Vector2(276f, 56f);
+            sTxt.rectTransform.offsetMax = new Vector2(-54f, -18f);
 
-            var sBtn = MakeButton(sc, "更换场景", 21, ColPanel, ColInk, () => ShowScreen(AppScreen.StageSelect));
-            SetRect(sBtn.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-95f, 36f), new Vector2(150f, 48f));
+            var sBtn = MakeButton(sc, "选场景", 19, ColPanel, ColInk, () => { _app.AudioEngine.PlayPageFlip(); ShowScreen(AppScreen.StageSelect); });
+            SetRect(sBtn.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-118f, 34f), new Vector2(124f, 42f));
 
-            // Active meta upgrades summary
+            // 2. Hero Briefing Card (with ‹ › arrows + starting weapon icon pill + active upgrades chip)
+            var hc = MakeCard(_screenRoot, "HeroCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -424f), new Vector2(676f, 198f), new Color(1f, 0.97f, 0.91f, 0.94f), ColGold);
+            var hPrevBtn = MakeButton(hc, "‹", 28, ColRed, ColGold, () => CycleHero(-1, AppScreen.Prepare));
+            SetRect(hPrevBtn.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(26f, 0f), new Vector2(38f, 108f));
+            var hNextBtn = MakeButton(hc, "›", 28, ColRed, ColGold, () => CycleHero(1, AppScreen.Prepare));
+            SetRect(hNextBtn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-26f, 0f), new Vector2(38f, 108f));
+
+            var hFrame = MakeImage(hc, "HeroHalo", new Color(1f, 0.92f, 0.72f, 0.70f));
+            hFrame.sprite = _app.WorldView.CircleSprite;
+            SetRect(hFrame.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(138f, 0f), new Vector2(158f, 158f));
+            var hImg = MakeImage(hc, "Icon", Color.white);
+            hImg.sprite = _app.WorldView.LoadSprite($"Art/Heroes/{hero.Id}_front") ?? _app.WorldView.LoadSprite($"Art/Heroes/{hero.Id}");
+            hImg.preserveAspect = true;
+            SetRect(hImg.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(138f, 4f), new Vector2(152f, 152f));
+
+            var hTxt = MakeText(hc, $"<size=25><b>{hero.Name}</b></size>  <color=#C9342B><b>{hero.TraitName}</b></color>\n<size=17>元气 {hero.BaseHp}  |  {hero.TraitSummary}</size>", 18, ColInk, TextAnchor.UpperLeft);
+            hTxt.rectTransform.offsetMin = new Vector2(230f, 102f);
+            hTxt.rectTransform.offsetMax = new Vector2(-54f, -18f);
+
+            // Starting weapon icon pill
+            var wDef = GameCatalog.Weapons[hero.StartWeaponId];
+            var wPill = MakeCard(hc, "StartWeaponPill", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(314f, 68f), new Vector2(166f, 44f), ColPanel, ColBorder);
+            var wIc = MakeImage(wPill, "Ic", Color.white);
+            wIc.sprite = _app.WorldView.LoadWeaponSpriteFallback(hero.StartWeaponId);
+            wIc.preserveAspect = true;
+            SetRect(wIc.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(32f, 32f));
+            var wLb = MakeText(wPill, $"初始·{wDef.Name}", 15, ColInk, TextAnchor.MiddleLeft, bold: true);
+            wLb.rectTransform.offsetMin = new Vector2(44f, 2f);
+            wLb.rectTransform.offsetMax = new Vector2(-6f, -2f);
+
             var activeUp = _app.Profile.BuildActiveUpgradeSnapshot();
-            string upSummary = activeUp.Count == 0
-                ? "当前启用年货强化：暂无（可在年货铺购置）"
-                : "已启用强化：" + string.Join(" · ", activeUp.Select(kv => $"{GameCatalog.Upgrades[kv.Key].Name}L{kv.Value}"));
-            var uCard = MakeCard(_screenRoot, "UpCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -730f), new Vector2(640f, 180f), ColPanel, ColBorder);
-            MakeText(uCard, upSummary, 22, ColInk, TextAnchor.MiddleCenter);
+            var uChip = MakeCard(hc, "MetaChip", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(494f, 68f), new Vector2(174f, 44f), new Color(0.95f, 0.90f, 0.80f, 1f), ColBorder);
+            MakeText(uChip, activeUp.Count > 0 ? $"年货强化 {activeUp.Count} 项生效" : "无强化 (纯手打)", 14, ColJade, TextAnchor.MiddleCenter, bold: true);
 
-            var startBtn = MakeButton(_screenRoot, data.LastMode == 1 ? "开始无尽守岁" : "开始守岁", 34, ColGold, ColInk, () =>
+            var hBtn = MakeButton(hc, "选搭档", 19, ColPanel, ColInk, () => { _app.AudioEngine.PlayPageFlip(); ShowScreen(AppScreen.HeroSelect); });
+            SetRect(hBtn.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-118f, 26f), new Vector2(124f, 38f));
+
+            // 3. Mode Toggle Bar: 守岁局 vs 无尽守岁 (in-place animated transition — NO jarring screen rebuild!)
+            _prepEndlessUnlocked = endlessUnlocked;
+            _prepSelectedDiff = selDiff;
+            _prepEndlessTarget = isEndless ? 1f : 0f;
+            _prepEndlessAnim = _prepEndlessTarget;
+
+            var modeBar = MakeCard(_screenRoot, "ModeBar", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -574f), new Vector2(676f, 70f), new Color(0.14f, 0.10f, 0.16f, 0.86f), ColGold);
+            var stdBtn = MakeButton(modeBar, "守岁局 · 15分钟", 22, !isEndless ? ColRed : Color.clear, !isEndless ? Color.white : new Color(0.88f, 0.82f, 0.72f, 1f), () =>
+            {
+                data.LastMode = (int)GameMode.Standard;
+                _app.SaveProfile();
+                _app.AudioEngine.PlayUiTap();
+                _prepEndlessTarget = 0f;
+                RefreshPrepareModeButtons();
+            });
+            SetRect(stdBtn.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(170f, 0f), new Vector2(320f, 52f));
+            _prepStdBtnImg = stdBtn.GetComponent<Image>();
+            _prepStdBtnTxt = stdBtn.GetComponentInChildren<Text>();
+
+            string endLabel = endlessUnlocked ? "无尽守岁 · 极限挑战" : "无尽守岁 (需通难度 V)";
+            var endBtn = MakeButton(modeBar, endLabel, 20, isEndless ? ColRed : (endlessUnlocked ? Color.clear : new Color(0.22f, 0.20f, 0.24f, 0.72f)), isEndless ? Color.white : (endlessUnlocked ? new Color(0.88f, 0.82f, 0.72f, 1f) : new Color(0.60f, 0.58f, 0.62f, 1f)), () =>
+            {
+                if (!endlessUnlocked)
+                {
+                    EnqueueToast($"先通关「{stage.Name}」难度 V 即可解锁无尽守岁！");
+                    return;
+                }
+                data.LastMode = (int)GameMode.Endless;
+                _app.SaveProfile();
+                _app.AudioEngine.PlaySealStamp();
+                _prepEndlessTarget = 1f;
+                RefreshPrepareModeButtons();
+            });
+            SetRect(endBtn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-170f, 0f), new Vector2(320f, 52f));
+            _prepEndBtnImg = endBtn.GetComponent<Image>();
+            _prepEndBtnTxt = endBtn.GetComponentInChildren<Text>();
+
+            // 4A. Difficulty Seal Deck (I - V) — smoothly collapses/fades when 无尽守岁 is selected!
+            var diffCard = MakeCard(_screenRoot, "DiffDeck", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -756f), new Vector2(676f, 250f), new Color(1f, 0.96f, 0.88f, 0.95f), ColGold);
+            _prepDiffDeckRt = diffCard;
+            _prepDiffDeckCg = diffCard.gameObject.AddComponent<CanvasGroup>();
+
+            string diffHeader = $"<b>守岁难度</b>  ·  <color=#C9342B><b>{GameCatalog.GetDifficultyLabel(GameMode.Standard, selDiff)}</b></color>";
+            var dhTxt = MakeText(diffCard, diffHeader, 21, ColInk, TextAnchor.UpperCenter);
+            dhTxt.rectTransform.offsetMin = new Vector2(14f, 198f);
+            dhTxt.rectTransform.offsetMax = new Vector2(-14f, -12f);
+
+            for (int d = 1; d <= GameCatalog.MaxDifficulty; d++)
+            {
+                int capD = d;
+                bool unlocked = d <= maxUnlockedDiff;
+                bool cleared = d <= highestCleared;
+                bool active = selDiff == d;
+                Color fill = active ? ColRed : (unlocked ? ColCard : new Color(0.78f, 0.75f, 0.70f, 0.78f));
+                Color border = active ? ColGold : (cleared ? ColJade : ColBorder);
+                float x = -256f + (d - 1) * 128f;
+
+                var seal = MakeCard(diffCard, $"DiffSeal_{d}", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, 4f), new Vector2(118f, 114f), fill, border);
+                var roman = MakeText(seal, GameCatalog.DifficultyRoman[d - 1], 36, active ? ColGold : (unlocked ? ColInk : ColMuted), TextAnchor.UpperCenter, bold: true);
+                roman.rectTransform.offsetMin = new Vector2(4f, 52f);
+                roman.rectTransform.offsetMax = new Vector2(-4f, -10f);
+
+                string status = !unlocked ? "未解锁" : (cleared ? "已通关" : "可挑战");
+                Color stCol = active ? Color.white : (!unlocked ? ColMuted : (cleared ? ColJade : ColRed));
+                var nameTxt = MakeText(seal, $"{GameCatalog.DifficultyNames[d - 1]}\n<color={(active ? "#FFE8A6" : ColorUtility.ToHtmlStringRGB(stCol) == "" ? "#6B574B" : "#" + ColorUtility.ToHtmlStringRGB(stCol))}><b>{status}</b></color>", 13, active ? Color.white : ColMuted, TextAnchor.LowerCenter);
+                nameTxt.rectTransform.offsetMin = new Vector2(4f, 10f);
+                nameTxt.rectTransform.offsetMax = new Vector2(-4f, -54f);
+
+                var btn = seal.gameObject.AddComponent<Button>();
+                btn.targetGraphic = seal.GetComponent<Image>();
+                btn.onClick.AddListener(() =>
+                {
+                    if (!unlocked)
+                    {
+                        EnqueueToast($"需先通关难度 {GameCatalog.DifficultyRoman[capD - 2]} 才可解锁难度 {GameCatalog.DifficultyRoman[capD - 1]}！");
+                        return;
+                    }
+                    data.LastMode = (int)GameMode.Standard;
+                    data.LastDifficulty = capD;
+                    _app.SaveProfile();
+                    _app.AudioEngine.PlaySealStamp();
+                    ShowScreen(AppScreen.Prepare);
+                });
+            }
+
+            float hpM = GameCatalog.DifficultyHpMult[selDiff - 1];
+            float dmgM = GameCatalog.DifficultyDmgMult[selDiff - 1];
+            float denM = GameCatalog.DifficultyDensityMult[selDiff - 1];
+            float fgM = GameCatalog.DifficultyFortuneMult[selDiff - 1];
+            var modStrip = MakeCard(diffCard, "ModStrip", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(636f, 44f), ColPanel, ColBorder);
+            MakeText(modStrip, $"小热闹生命 ×{hpM:F2}   ·   伤害 ×{dmgM:F2}   ·   波次密度 ×{denM:F2}   ·   <color=#C9342B><b>福气 ×{fgM:F2}</b></color>", 17, ColInk, TextAnchor.MiddleCenter);
+
+            // 4B. Endless Banner Panel — smoothly slides/fades IN when 无尽守岁 is selected!
+            var endCard = MakeCard(_screenRoot, "EndlessDeck", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -756f), new Vector2(676f, 250f), new Color(0.18f, 0.08f, 0.12f, 0.96f), ColGold);
+            _prepEndlessDeckRt = endCard;
+            _prepEndlessDeckCg = endCard.gameObject.AddComponent<CanvasGroup>();
+
+            var haloRt = MakeRect(endCard, "EndlessHalo", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(104f, 14f), new Vector2(124f, 124f));
+            _prepEndlessHaloRt = haloRt;
+            for (int r = 0; r < 6; r++)
+            {
+                var ray = MakeImage(haloRt, $"Ray_{r}", new Color(1.00f, 0.80f, 0.30f, 0.22f));
+                ray.raycastTarget = false;
+                ray.rectTransform.sizeDelta = new Vector2(16f, 122f);
+                ray.rectTransform.localRotation = Quaternion.Euler(0f, 0f, r * 30f);
+            }
+            var infDisc = MakeImage(endCard, "InfDisc", new Color(0.76f, 0.18f, 0.16f, 0.95f));
+            infDisc.sprite = _app.WorldView.CircleSprite;
+            infDisc.raycastTarget = false;
+            SetRect(infDisc.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(104f, 14f), new Vector2(92f, 92f));
+            MakeText(infDisc.transform, "∞", 54, ColGold, TextAnchor.MiddleCenter, bold: true);
+
+            var eTitle = MakeText(endCard, "<b>无休无止 · 岁火长明</b>\n<size=17><color=#FFE8B8>波次永无止境，每 15 分钟迎来新一轮年味大潮\n挑战极限守岁时长与最高驱散记录！</color></size>", 26, ColGold, TextAnchor.UpperLeft);
+            eTitle.rectTransform.offsetMin = new Vector2(182f, 98f);
+            eTitle.rectTransform.offsetMax = new Vector2(-24f, -20f);
+
+            var bestPill = MakeCard(endCard, "BestPill", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(364f, -24f), new Vector2(336f, 40f), new Color(0.30f, 0.14f, 0.16f, 0.96f), ColGold);
+            MakeText(bestPill, $"历史最佳守岁：{StatCalculator.FormatDuration(data.BestEndlessSeconds)}", 17, new Color(1f, 0.95f, 0.80f, 1f), TextAnchor.MiddleCenter, bold: true);
+
+            var eModStrip = MakeCard(endCard, "EndModStrip", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(636f, 44f), new Color(0.11f, 0.06f, 0.09f, 0.96f), ColGold);
+            MakeText(eModStrip, "小热闹生命 ×1.35   ·   伤害 ×1.20   ·   波次密度 ×1.25   ·   <color=#FFC843><b>福气 ×1.50</b></color>", 17, new Color(1f, 0.94f, 0.82f, 1f), TextAnchor.MiddleCenter);
+
+            ApplyPrepareDeckAnim(_prepEndlessAnim);
+
+            // 5. Grand Launch CTA
+            var launchOuter = MakeCard(_screenRoot, "LaunchCta", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(560f, 104f), ColGold, ColRed);
+            var launchBtn = launchOuter.gameObject.AddComponent<Button>();
+            launchBtn.targetGraphic = launchOuter.GetComponent<Image>();
+            launchBtn.onClick.AddListener(() =>
             {
                 _app.AudioEngine.PlaySealStamp();
-                _app.StartNewRun((GameMode)data.LastMode, data.LastHeroId, data.LastStageId);
+                bool goEndless = data.LastMode == (int)GameMode.Endless && endlessUnlocked;
+                _app.StartNewRun(goEndless ? GameMode.Endless : GameMode.Standard, data.LastHeroId, data.LastStageId, selDiff);
             });
-            SetRect(startBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(460f, 88f));
+            _prepLaunchTxt = MakeText(launchOuter, isEndless ? "无 尽 启 程" : $"擂 鼓 出 发 · {GameCatalog.DifficultyRoman[selDiff - 1]}", 38, ColInk, TextAnchor.MiddleCenter, bold: true);
+        }
+
+        private void RefreshPrepareModeButtons()
+        {
+            bool endless = _prepEndlessTarget > 0.5f;
+            if (_prepStdBtnImg != null) _prepStdBtnImg.color = !endless ? ColRed : Color.clear;
+            if (_prepStdBtnTxt != null) _prepStdBtnTxt.color = !endless ? Color.white : new Color(0.88f, 0.82f, 0.72f, 1f);
+            if (_prepEndBtnImg != null) _prepEndBtnImg.color = endless ? ColRed : (_prepEndlessUnlocked ? Color.clear : new Color(0.22f, 0.20f, 0.24f, 0.72f));
+            if (_prepEndBtnTxt != null) _prepEndBtnTxt.color = endless ? Color.white : (_prepEndlessUnlocked ? new Color(0.88f, 0.82f, 0.72f, 1f) : new Color(0.60f, 0.58f, 0.62f, 1f));
+            if (_prepLaunchTxt != null)
+                _prepLaunchTxt.text = endless ? "无 尽 启 程" : $"擂 鼓 出 发 · {GameCatalog.DifficultyRoman[Mathf.Clamp(_prepSelectedDiff, 1, 5) - 1]}";
+        }
+
+        private void UpdatePrepareModeTransition(float dt)
+        {
+            if (_prepEndlessHaloRt != null && !_app.Profile.Data.ReducedMotion && _prepEndlessAnim > 0.05f)
+                _prepEndlessHaloRt.Rotate(0f, 0f, -18f * dt);
+
+            if (Mathf.Abs(_prepEndlessAnim - _prepEndlessTarget) <= 0.001f) return;
+            if (_app.Profile.Data.ReducedMotion)
+                _prepEndlessAnim = _prepEndlessTarget;
+            else
+                _prepEndlessAnim = Mathf.MoveTowards(_prepEndlessAnim, _prepEndlessTarget, dt * 3.4f);
+
+            ApplyPrepareDeckAnim(_prepEndlessAnim);
+        }
+
+        private void ApplyPrepareDeckAnim(float rawT)
+        {
+            // Smooth cubic ease-out
+            float t = rawT * rawT * (3f - 2f * rawT);
+            if (_prepDiffDeckCg != null && _prepDiffDeckRt != null)
+            {
+                float a = Mathf.Clamp01(1f - t * 1.45f);
+                _prepDiffDeckCg.alpha = a;
+                _prepDiffDeckCg.blocksRaycasts = rawT < 0.2f;
+                _prepDiffDeckCg.interactable = rawT < 0.2f;
+                _prepDiffDeckRt.anchoredPosition = new Vector2(0f, -756f + t * 28f);
+                _prepDiffDeckRt.localScale = Vector3.one * Mathf.Lerp(1f, 0.90f, t);
+            }
+            if (_prepEndlessDeckCg != null && _prepEndlessDeckRt != null)
+            {
+                float a = Mathf.Clamp01((t - 0.15f) / 0.85f);
+                _prepEndlessDeckCg.alpha = a;
+                _prepEndlessDeckCg.blocksRaycasts = rawT > 0.8f;
+                _prepEndlessDeckCg.interactable = rawT > 0.8f;
+                _prepEndlessDeckRt.anchoredPosition = new Vector2(0f, -756f - (1f - t) * 32f);
+                _prepEndlessDeckRt.localScale = Vector3.one * Mathf.Lerp(0.92f, 1f, t);
+            }
         }
 
         private void BuildHeroSelect()
@@ -1394,18 +1711,18 @@ namespace TimeSurvival.Runtime
             var panel = MakeCard(_overlayRoot, "SettlePanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 760f), ColCard, sum.Outcome == RunOutcome.Victory ? ColGold : ColBorder);
             MakeText(panel, headline, 42, headCol, TextAnchor.UpperCenter, bold: true).rectTransform.anchoredPosition = new Vector2(0f, -44f);
 
-            string stats = $"模式：{(sum.Mode == GameMode.Standard ? "守岁局" : "无尽守岁")}\n" +
+            string stats = $"难度：{GameCatalog.GetDifficultyLabel(sum.Mode, sum.Difficulty)}\n" +
                            $"搭档：{GameCatalog.Heroes[sum.HeroId].Name}  ·  场景：{GameCatalog.Stages[sum.StageId].Name}\n" +
                            $"时长：{StatCalculator.FormatDuration(sum.ElapsedSeconds)}  |  等级：{sum.Level}\n" +
                            $"驱散：{sum.KillsAll}  |  落袋福气：{sum.FortuneEarned}\n" +
                            $"新解锁福印：{sum.NewAchievements.Count} 枚  |  新发现图鉴：{sum.NewDiscoveries.Count} 项";
-            var stTxt = MakeText(panel, stats, 25, ColInk, TextAnchor.MiddleCenter);
+            var stTxt = MakeText(panel, stats, 24, ColInk, TextAnchor.MiddleCenter);
             SetRect(stTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 50f), new Vector2(540f, 260f));
 
             var again = MakeButton(panel, "再守一程", 30, ColGold, ColInk, () =>
             {
                 _app.AudioEngine.PlaySealStamp();
-                _app.StartNewRun(sum.Mode, sum.HeroId, sum.StageId);
+                _app.StartNewRun(sum.Mode, sum.HeroId, sum.StageId, sum.Difficulty);
             });
             SetRect(again.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 152f), new Vector2(400f, 78f));
 
@@ -1687,7 +2004,7 @@ namespace TimeSurvival.Runtime
                 if (_recordFilter == "std" && r.Mode != 0) continue;
                 if (_recordFilter == "end" && r.Mode != 1) continue;
                 shown++;
-                string modeName = r.Mode == 0 ? "守岁局" : "无尽守岁";
+                string modeName = GameCatalog.GetDifficultyLabel((GameMode)r.Mode, r.Difficulty > 0 ? r.Difficulty : 1);
                 bool win = r.Outcome == (int)RunOutcome.Victory;
                 bool wd = r.Outcome == (int)RunOutcome.Withdrawn;
                 string sealTxt = win ? "胜" : (wd ? "收" : "败");
@@ -1826,10 +2143,10 @@ namespace TimeSurvival.Runtime
             ClearChildren(_debugRoot);
             var cfg = _app.WorldView.DebugCfg;
 
-            var drawer = MakeCard(_debugRoot, "DebugDrawer", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-222f, -10f), new Vector2(428f, 900f), new Color(0.08f, 0.11f, 0.20f, 0.92f), ColGold);
+            var drawer = MakeCard(_debugRoot, "DebugDrawer", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-222f, -6f), new Vector2(428f, 956f), new Color(0.08f, 0.11f, 0.20f, 0.94f), ColGold);
 
             var hdr = MakeText(drawer, "相机与开发调试板  (F9)", 20, ColGold, TextAnchor.UpperLeft, bold: true);
-            hdr.rectTransform.offsetMin = new Vector2(14f, 846f); hdr.rectTransform.offsetMax = new Vector2(-68f, -12f);
+            hdr.rectTransform.offsetMin = new Vector2(14f, 902f); hdr.rectTransform.offsetMax = new Vector2(-68f, -12f);
 
             var closeTop = MakeButton(drawer, "×", 24, ColRed, Color.white, () => ToggleDebugPanel());
             SetRect(closeTop.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -28f), new Vector2(40f, 34f));
@@ -1864,7 +2181,7 @@ namespace TimeSurvival.Runtime
                     }
                     int spawned = _app.ActiveRun.TriggerDebugSpawnWave(24);
                     _app.AudioEngine.PlaySfx("warn", 0.55f, 1f, 0.15f);
-                    EnqueueToast(spawned > 0 ? $"已召唤 +{spawned} 只怪物来袭！" : "场上怪物已达上限 (140)");
+                    EnqueueToast(spawned > 0 ? $"已召唤 +{spawned} 只怪物来袭！" : $"场上怪物已达上限 ({GameCatalog.EnemyCap})");
                 });
             SetRect(spawnWaveBtn.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(226f, -72f), new Vector2(130f, 38f));
 
@@ -1888,7 +2205,7 @@ namespace TimeSurvival.Runtime
                 });
             SetRect(testChestBtn.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(355f, -72f), new Vector2(112f, 38f));
 
-            float y = -116f;
+            float y = -114f;
             AddDebugRow(drawer, "镜头俯角 °", cfg.cameraTiltDeg, 15f, 75f, 1f, "F0", ref y, v => cfg.cameraTiltDeg = v);
             AddDebugRow(drawer, "相机距离 m", cfg.cameraDistanceM, 12f, 65f, 1f, "F1", ref y, v => cfg.cameraDistanceM = v);
             AddDebugRow(drawer, "视野 FOV °", cfg.cameraFov, 18f, 55f, 1f, "F0", ref y, v => cfg.cameraFov = v);
@@ -1900,10 +2217,32 @@ namespace TimeSurvival.Runtime
             AddDebugRow(drawer, "景物缩放", cfg.propScale, 0.5f, 1.6f, 0.05f, "F2", ref y, v => cfg.propScale = v);
             AddDebugRow(drawer, "月光亮度", cfg.lightIntensity, 0.4f, 1.8f, 0.05f, "F2", ref y, v => cfg.lightIntensity = v);
 
+            // Dev Progression + VFX Gallery Row
+            var unlockAllBtn = MakeButton(drawer, "一键解锁全难度", 16, ColJade, Color.white, () =>
+            {
+                _app.Profile.UnlockAllStagesAndDifficultiesDev();
+                _app.SaveProfile();
+                _app.AudioEngine.PlaySealStamp();
+                EnqueueToast("已解锁全部场景难度 I–V 与无尽守岁！");
+                if (ActiveScreen == AppScreen.Prepare || ActiveScreen == AppScreen.Home)
+                    ShowScreen(ActiveScreen);
+            });
+            SetRect(unlockAllBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-101f, -546f), new Vector2(190f, 42f));
+
+            var vfxBtn = MakeButton(drawer, "特效图鉴 (查看全部)", 16, ColGold, ColInk, () =>
+            {
+                _app.AudioEngine.PlayPageFlip();
+                _vfxReturnScreen = ActiveScreen == AppScreen.Battle ? AppScreen.Battle : ActiveScreen;
+                _debugOpen = false;
+                ClearChildren(_debugRoot);
+                ShowScreen(AppScreen.VfxGallery);
+            });
+            SetRect(vfxBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(101f, -546f), new Vector2(190f, 42f));
+
             // Dev Gold / Fortune Modifier Box
-            var goldBox = MakeCard(drawer, "GoldBox", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -582f), new Vector2(394f, 78f), new Color(0.14f, 0.12f, 0.10f, 0.92f), ColGold);
+            var goldBox = MakeCard(drawer, "GoldBox", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -622f), new Vector2(394f, 76f), new Color(0.14f, 0.12f, 0.10f, 0.92f), ColGold);
             _debugFortuneTxt = MakeText(goldBox, $"开发福气(金币)：{StatCalculator.FormatBigNumber(_app.Profile.Data.FortuneBalance)}", 15, ColGold, TextAnchor.UpperCenter, bold: true);
-            _debugFortuneTxt.rectTransform.offsetMin = new Vector2(8f, 40f); _debugFortuneTxt.rectTransform.offsetMax = new Vector2(-8f, -6f);
+            _debugFortuneTxt.rectTransform.offsetMin = new Vector2(8f, 38f); _debugFortuneTxt.rectTransform.offsetMax = new Vector2(-8f, -6f);
 
             int[] deltas = { 100, 1000, 10000, 0 };
             string[] dLabels = { "+100", "+1000", "+10000", "清零" };
@@ -1913,11 +2252,11 @@ namespace TimeSurvival.Runtime
                 Color bCol = d == 0 ? ColRed : new Color(0.28f, 0.24f, 0.14f, 1f);
                 Color tCol = d == 0 ? Color.white : ColGold;
                 var gb = MakeButton(goldBox, dLabels[i], 14, bCol, tCol, () => ApplyDevFortune(d));
-                SetRect(gb.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(54f + i * 95f, 22f), new Vector2(86f, 30f));
+                SetRect(gb.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(54f + i * 95f, 22f), new Vector2(86f, 28f));
             }
 
             // Live read-only JSON preview InputField
-            var jsonBg = MakeCard(drawer, "JsonBox", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 158f), new Vector2(394f, 162f), new Color(0.04f, 0.06f, 0.12f, 0.96f), ColBorder);
+            var jsonBg = MakeCard(drawer, "JsonBox", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 146f), new Vector2(394f, 144f), new Color(0.04f, 0.06f, 0.12f, 0.96f), ColBorder);
             var inp = jsonBg.gameObject.AddComponent<InputField>();
             var inpTxt = MakeText(jsonBg, cfg.ToJson(), 12, new Color(0.68f, 0.94f, 0.78f, 1f), TextAnchor.UpperLeft);
             inpTxt.rectTransform.offsetMin = new Vector2(8f, 6f); inpTxt.rectTransform.offsetMax = new Vector2(-8f, -6f);
@@ -2012,7 +2351,7 @@ namespace TimeSurvival.Runtime
             var plus = MakeButton(row, "+", 16, new Color(0.20f, 0.25f, 0.38f, 1f), Color.white, () => { sl.value = Mathf.Clamp(sl.value + step, min, max); });
             SetRect(plus.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(298f, 0f), new Vector2(26f, 24f));
 
-            y -= 44f;
+            y -= 40f;
         }
 
         private void BuildPerfMonitor()

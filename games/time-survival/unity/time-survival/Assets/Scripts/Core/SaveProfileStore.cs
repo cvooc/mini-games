@@ -36,17 +36,76 @@ namespace TimeSurvival.Core
             if (Data.StandardVictoryHeroes == null) Data.StandardVictoryHeroes = new List<string>();
             if (Data.DiscoveredCodexIds == null) Data.DiscoveredCodexIds = new List<string>();
             if (Data.AppliedSettlementIds == null) Data.AppliedSettlementIds = new List<string>();
+            if (Data.StageProgressIds == null) Data.StageProgressIds = new List<string>();
+            if (Data.StageHighestCleared == null) Data.StageHighestCleared = new List<int>();
             if (Data.RecentRuns == null) Data.RecentRuns = new List<RunRecord>();
 
             foreach (var h in GameCatalog.HeroList)
                 if (!Data.DiscoveredCodexIds.Contains(h.Id)) Data.DiscoveredCodexIds.Add(h.Id);
             foreach (var s in GameCatalog.StageList)
+            {
                 if (!Data.DiscoveredCodexIds.Contains(s.Id)) Data.DiscoveredCodexIds.Add(s.Id);
+                if (!Data.StageProgressIds.Contains(s.Id))
+                {
+                    Data.StageProgressIds.Add(s.Id);
+                    Data.StageHighestCleared.Add(0);
+                }
+            }
+            while (Data.StageHighestCleared.Count < Data.StageProgressIds.Count)
+                Data.StageHighestCleared.Add(0);
+
+            Data.LastDifficulty = GameCatalog.ClampDifficulty(Data.LastDifficulty);
 
             if (string.IsNullOrEmpty(Data.LastHeroId) || !GameCatalog.Heroes.ContainsKey(Data.LastHeroId))
                 Data.LastHeroId = "C01";
             if (string.IsNullOrEmpty(Data.LastStageId) || !GameCatalog.Stages.ContainsKey(Data.LastStageId))
                 Data.LastStageId = "M01";
+        }
+
+        public int GetStageHighestCleared(string stageId)
+        {
+            if (string.IsNullOrEmpty(stageId)) return 0;
+            int idx = Data.StageProgressIds.IndexOf(stageId);
+            if (idx < 0 || idx >= Data.StageHighestCleared.Count) return 0;
+            return Math.Max(0, Math.Min(GameCatalog.MaxDifficulty, Data.StageHighestCleared[idx]));
+        }
+
+        public int GetMaxUnlockedDifficulty(string stageId)
+        {
+            return Math.Min(GameCatalog.MaxDifficulty, GetStageHighestCleared(stageId) + 1);
+        }
+
+        public bool IsDifficultyUnlocked(string stageId, int difficulty)
+        {
+            int d = GameCatalog.ClampDifficulty(difficulty);
+            return d <= GetMaxUnlockedDifficulty(stageId);
+        }
+
+        public bool IsEndlessUnlocked(string stageId)
+        {
+            return GetStageHighestCleared(stageId) >= GameCatalog.MaxDifficulty;
+        }
+
+        public void SetStageHighestCleared(string stageId, int clearedDifficulty)
+        {
+            if (string.IsNullOrEmpty(stageId) || !GameCatalog.Stages.ContainsKey(stageId)) return;
+            int clamped = Math.Max(0, Math.Min(GameCatalog.MaxDifficulty, clearedDifficulty));
+            int idx = Data.StageProgressIds.IndexOf(stageId);
+            if (idx < 0)
+            {
+                Data.StageProgressIds.Add(stageId);
+                Data.StageHighestCleared.Add(clamped);
+            }
+            else if (clamped > Data.StageHighestCleared[idx])
+            {
+                Data.StageHighestCleared[idx] = clamped;
+            }
+        }
+
+        public void UnlockAllStagesAndDifficultiesDev()
+        {
+            foreach (var s in GameCatalog.StageList)
+                SetStageHighestCleared(s.Id, GameCatalog.MaxDifficulty);
         }
 
         public int GetUpgradeLevel(string id)
@@ -173,9 +232,11 @@ namespace TimeSurvival.Core
                     Data.BestStandardSeconds = summary.ElapsedSeconds;
                     summary.IsNewBestTime = true;
                 }
-                if (summary.Outcome == RunOutcome.Victory && !Data.StandardVictoryHeroes.Contains(summary.HeroId))
+                if (summary.Outcome == RunOutcome.Victory)
                 {
-                    Data.StandardVictoryHeroes.Add(summary.HeroId);
+                    if (!Data.StandardVictoryHeroes.Contains(summary.HeroId))
+                        Data.StandardVictoryHeroes.Add(summary.HeroId);
+                    SetStageHighestCleared(summary.StageId, GameCatalog.ClampDifficulty(summary.Difficulty));
                 }
             }
             else
@@ -199,6 +260,7 @@ namespace TimeSurvival.Core
             {
                 RunId = settlementId,
                 Mode = (int)summary.Mode,
+                Difficulty = summary.Mode == GameMode.Endless ? 0 : GameCatalog.ClampDifficulty(summary.Difficulty),
                 Outcome = (int)summary.Outcome,
                 HeroId = summary.HeroId,
                 StageId = summary.StageId,

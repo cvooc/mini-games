@@ -374,6 +374,17 @@ namespace TimeSurvival.Core
         public float Damage;
         public float SlowPct;
         public float VulnPct;
+        public bool LifestealOnHit;
+        public bool Alive = true;
+    }
+
+    public sealed class DestructibleState
+    {
+        public int Handle;
+        public string DefId = "BRAZIER01";
+        public float X;
+        public float Y;
+        public float Radius = 26f;
         public bool Alive = true;
     }
 
@@ -432,6 +443,7 @@ namespace TimeSurvival.Core
     public sealed class RunSummary
     {
         public GameMode Mode;
+        public int Difficulty = 1;
         public RunOutcome Outcome;
         public string HeroId;
         public string StageId;
@@ -449,6 +461,7 @@ namespace TimeSurvival.Core
     {
         public string RunId;
         public int Mode;
+        public int Difficulty = 1;
         public int Outcome;
         public string HeroId;
         public string StageId;
@@ -465,6 +478,7 @@ namespace TimeSurvival.Core
         public int FortuneBalance = 0;
         public int TotalFortuneEarned = 0;
         public int LastMode = 0;
+        public int LastDifficulty = 1;
         public string LastHeroId = "C01";
         public string LastStageId = "M01";
         public bool TutorialCompleted = false;
@@ -487,6 +501,8 @@ namespace TimeSurvival.Core
         public List<string> StandardVictoryHeroes = new List<string>();
         public List<string> DiscoveredCodexIds = new List<string>();
         public List<string> AppliedSettlementIds = new List<string>();
+        public List<string> StageProgressIds = new List<string>();
+        public List<int> StageHighestCleared = new List<int>();
         public List<RunRecord> RecentRuns = new List<RunRecord>();
     }
 }

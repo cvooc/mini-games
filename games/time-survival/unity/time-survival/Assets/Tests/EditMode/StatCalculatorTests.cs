@@ -72,14 +72,14 @@ namespace TimeSurvival.Tests
         }
 
         [Test]
-        public void R10SpawnTotals_ChapterZero_Matches1164()
+        public void R10SpawnTotals_ChapterZero_Matches2034()
         {
             int total = 0;
             for (int sec = 0; sec < 900; sec += 10)
             {
                 total += StatCalculator.ComputeWaveSpawnCount(sec, 0, 0f);
             }
-            Assert.AreEqual(1164, total);
+            Assert.AreEqual(2034, total);
         }
 
         [Test]

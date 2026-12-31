@@ -23,9 +23,8 @@ namespace TimeSurvival.Runtime
     public sealed class PopupBookWorldView : MonoBehaviour
     {
         private const float WorldScale = 1f / GameCatalog.SimUnitsPerMeter; // 100 sim units = 1.0 Unity unit = 1.0m
-        private const float GroundHalfSize = 48f; // 96m x 96m
-        private const float GroundTiles = 15f;    // broad calm painterly watercolor washes
-        private const float PropCellSize = 6.2f;  // 6.2m 2D infinite sparse chunk cell
+        private const float GroundHalfSize = 26.2f; // 52.4m x 52.4m finite arena matching MapLayout.HalfWidth/Height
+        private const float GroundTiles = 14f;      // crisp static painted floor tiles (zero sliding!)
         private const int MaxDamageTexts = 48;
         private const int MaxConfetti = 72;
 
@@ -34,8 +33,12 @@ namespace TimeSurvival.Runtime
 
         private Camera _cam;
         private Transform _worldRoot;
+        private Transform _craftedMapRoot;
         private MeshRenderer _groundRenderer;
+        private MeshRenderer _apronRenderer;
         private Material _groundMat;
+        private Material _apronMat;
+        private Material _waterMat;
         private Material _standeeMat;
         private Material _unlitSpriteMat;
         private Shader _spriteShader;
@@ -48,6 +51,9 @@ namespace TimeSurvival.Runtime
         private Sprite _fireRingSprite;
         private Sprite _warnRingSprite;
         private Sprite _glueTrailSprite;
+        private Sprite _coupletBeamSprite;
+        private Sprite _sparklerBeamSprite;
+        private Sprite _reunionChainSprite;
         private Font _dmgFont;
         private float _simVisualTime;
         private float _zoneMoteTimer;
@@ -75,6 +81,14 @@ namespace TimeSurvival.Runtime
         public Sprite CircleSprite => _circleSprite;
         public Sprite JoyRingSprite { get; private set; }
         public Sprite JoyThumbSprite { get; private set; }
+        public Sprite SugarFrostSprite => _sugarFrostSprite;
+        public Sprite WarmHearthSprite => _warmHearthSprite;
+        public Sprite FireRingSprite => _fireRingSprite;
+        public Sprite WarnRingSprite => _warnRingSprite;
+        public Sprite CoupletBeamSprite => _coupletBeamSprite;
+        public Sprite SparklerBeamSprite => _sparklerBeamSprite;
+        public Sprite ReunionChainSprite => _reunionChainSprite;
+        public Sprite CrescentSprite => _crescentSprite;
 
         private sealed class StandeeObj
         {
@@ -94,6 +108,9 @@ namespace TimeSurvival.Runtime
 
         private readonly Dictionary<int, StandeeObj> _pickupViews = new Dictionary<int, StandeeObj>();
         private readonly Stack<StandeeObj> _pickupPool = new Stack<StandeeObj>();
+
+        private readonly Dictionary<int, StandeeObj> _destructibleViews = new Dictionary<int, StandeeObj>();
+        private readonly Stack<StandeeObj> _destructiblePool = new Stack<StandeeObj>();
 
         private sealed class ProjObj
         {
@@ -215,6 +232,9 @@ namespace TimeSurvival.Runtime
             _fireRingSprite = CreateFireRingSprite(128);
             _warnRingSprite = CreateWarnRingSprite(128);
             _glueTrailSprite = CreateGlueTrailSprite(128);
+            _coupletBeamSprite = CreateCoupletInkBeamSprite(256, 64);
+            _sparklerBeamSprite = CreateSparklerBeamSprite(256, 64);
+            _reunionChainSprite = CreateReunionChainSprite(256, 64);
             JoyRingSprite = CreateJoyRingSprite(128);
             JoyThumbSprite = CreateJoyThumbSprite(96);
             _dmgFont = Resources.Load<Font>("Fonts/GameFont");
@@ -224,6 +244,9 @@ namespace TimeSurvival.Runtime
 
             _worldRoot = new GameObject("PopupBookWorld").transform;
             _worldRoot.SetParent(transform, false);
+
+            _craftedMapRoot = new GameObject("CraftedMapRoot").transform;
+            _craftedMapRoot.SetParent(_worldRoot, false);
 
             CreateGroundPlane();
             CreateHeroStandee();
@@ -323,8 +346,7 @@ namespace TimeSurvival.Runtime
 
             if (changed)
             {
-                foreach (var kv in _activeProps) Destroy(kv.Value.Go);
-                _activeProps.Clear();
+                BuildCraftedStageMap(MapLayout.CreateForStage(_activeStageId));
             }
 
             if (_groundMat == null) return;
@@ -382,6 +404,13 @@ namespace TimeSurvival.Runtime
             }
 
             _groundMat.color = floorTint;
+            if (_apronMat != null) _apronMat.color = fogCol;
+            if (_waterMat != null)
+            {
+                _waterMat.color = _activeStageId == "M02"
+                    ? new Color(0.86f, 0.94f, 0.96f, 1f)
+                    : (_activeStageId == "M03" ? new Color(0.80f, 0.96f, 0.98f, 1f) : Color.white);
+            }
             RenderSettings.fogColor = fogCol;
             RenderSettings.ambientSkyColor = skyAmb;
             RenderSettings.ambientEquatorColor = eqAmb;
@@ -400,14 +429,16 @@ namespace TimeSurvival.Runtime
             foreach (var kv in _pickupViews) ReleaseStandee(kv.Value, _pickupPool);
             _pickupViews.Clear();
 
+            foreach (var kv in _destructibleViews) ReleaseStandee(kv.Value, _destructiblePool);
+            _destructibleViews.Clear();
+
             foreach (var kv in _projViews) { kv.Value.Go.SetActive(false); _projPool.Push(kv.Value); }
             _projViews.Clear();
 
             foreach (var kv in _zoneViews) { kv.Value.gameObject.SetActive(false); _zonePool.Push(kv.Value); }
             _zoneViews.Clear();
 
-            foreach (var kv in _activeProps) Destroy(kv.Value.Go);
-            _activeProps.Clear();
+            BuildCraftedStageMap(MapLayout.CreateForStage(_activeStageId));
 
             foreach (var t in _activeTexts) { t.Go.SetActive(false); _textPool.Push(t); }
             _activeTexts.Clear();
@@ -444,20 +475,33 @@ namespace TimeSurvival.Runtime
             Vector3 heroPos = ToWorld(sim.PlayerX, sim.PlayerY);
             if (sim.LastMoveDir.LengthSq > 0.01f) _lastHeroDir = sim.LastMoveDir;
 
-            if (_groundRenderer != null)
+            if (_waterMat != null && dt > 0f)
             {
-                _groundRenderer.transform.position = new Vector3(heroPos.x, 0f, heroPos.z);
-                const float uvPerUnit = GroundTiles / (GroundHalfSize * 2f);
-                _groundMat.mainTextureOffset = new Vector2(heroPos.x * uvPerUnit, heroPos.z * uvPerUnit);
+                Vector2 off = _waterMat.mainTextureOffset;
+                off.x += 0.035f * dt;
+                off.y += 0.012f * dt;
+                _waterMat.mainTextureOffset = off;
             }
 
-            // Infinite 2D sparse random diorama props in ALL directions
-            UpdateSceneryProps2D(heroPos, dt);
+            // Gentle pop-up spring settle for handcrafted stage props
+            foreach (var kv in _activeProps)
+            {
+                var prop = kv.Value;
+                if (Mathf.Abs(prop.FoldAngleDeg) > 0.05f || Mathf.Abs(prop.FoldVel) > 0.05f)
+                {
+                    float force = -prop.FoldAngleDeg * 140f;
+                    prop.FoldVel = (prop.FoldVel + force * dt) * Mathf.Exp(-12f * dt);
+                    prop.FoldAngleDeg += prop.FoldVel * dt;
+                    if (prop.HingePivot != null)
+                        prop.HingePivot.localRotation = Quaternion.Euler(prop.FoldAngleDeg, 0f, 0f);
+                }
+            }
 
             // Clean single-sheet multi-directional hero standee
             UpdateHero(sim, heroPos, dt);
 
             SyncEnemies(sim, dt);
+            SyncDestructibles(sim);
             SyncPickups(sim);
             SyncProjectiles(sim);
             SyncGroundZones(sim, dt);
@@ -501,6 +545,13 @@ namespace TimeSurvival.Runtime
                     break;
                 case FxEventType.PlayerHit:
                     SpawnDamageText(wp + Vector3.up * 1.25f, $"-{(int)ev.Value}", new Color(1.00f, 0.30f, 0.28f, 1f), 0.36f);
+                    break;
+                case FxEventType.PickupHeal:
+                    SpawnDamageText(wp + Vector3.up * 1.35f, $"+{(int)ev.Value}", new Color(0.42f, 1.00f, 0.56f, 1f), 0.32f);
+                    break;
+                case FxEventType.PickupFortune:
+                    if (ev.VisualId == "ITEM04")
+                        SpawnDamageText(wp + Vector3.up * 1.15f, $"+{(int)ev.Value} 福", new Color(1.00f, 0.88f, 0.32f, 1f), 0.32f);
                     break;
                 case FxEventType.WeaponFired:
                     if (ev.VisualId == "W01" || ev.VisualId == "WE01")
@@ -585,6 +636,205 @@ namespace TimeSurvival.Runtime
             _groundRenderer.sharedMaterial = _groundMat;
             _groundRenderer.receiveShadows = true;
             _groundRenderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            // Outer dark mist apron plane extending past map walls so edges fade smoothly into night fog
+            var apron = new GameObject("OuterMistApron");
+            apron.transform.SetParent(_worldRoot, false);
+            apron.transform.position = new Vector3(0f, -0.025f, 0f);
+            var amf = apron.AddComponent<MeshFilter>();
+            _apronRenderer = apron.AddComponent<MeshRenderer>();
+            const float ah = 58f;
+            var am = new Mesh
+            {
+                name = "OuterApronQuad",
+                vertices = new[] { new Vector3(-ah, 0f, -ah), new Vector3(ah, 0f, -ah), new Vector3(-ah, 0f, ah), new Vector3(ah, 0f, ah) },
+                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one },
+                triangles = new[] { 0, 2, 1, 2, 3, 1 }
+            };
+            am.RecalculateBounds();
+            amf.sharedMesh = am;
+            _apronMat = new Material(Shader.Find("Unlit/Color") ?? _spriteShader) { color = RenderSettings.fogColor };
+            _apronRenderer.sharedMaterial = _apronMat;
+            _apronRenderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            // Shared animated watercolor water material
+            var waterTex = Resources.Load<Texture2D>("Art/Stage/water_tile");
+            _waterMat = new Material(Shader.Find("Unlit/Texture") ?? _spriteShader);
+            if (waterTex != null)
+            {
+                waterTex.wrapMode = TextureWrapMode.Repeat;
+                _waterMat.mainTexture = waterTex;
+            }
+        }
+
+        private void BuildCraftedStageMap(MapLayout layout)
+        {
+            if (_craftedMapRoot == null || layout == null) return;
+            for (int i = _craftedMapRoot.childCount - 1; i >= 0; i--)
+                Destroy(_craftedMapRoot.GetChild(i).gameObject);
+            _activeProps.Clear();
+
+            // 1. Animated Watercolor Water Meshes + Stone Embankments
+            for (int i = 0; i < layout.WaterRects.Count; i++)
+            {
+                var w = layout.WaterRects[i];
+                float wx0 = w.MinX * WorldScale, wx1 = w.MaxX * WorldScale;
+                float wz0 = w.MinY * WorldScale, wz1 = w.MaxY * WorldScale;
+                float ww = Mathf.Max(0.5f, wx1 - wx0);
+                float wh = Mathf.Max(0.5f, wz1 - wz0);
+                float uRep = ww / 4.2f;
+                float vRep = wh / 4.2f;
+
+                var wGo = new GameObject($"Water_{i}");
+                wGo.transform.SetParent(_craftedMapRoot, false);
+                wGo.transform.position = new Vector3((wx0 + wx1) * 0.5f, 0.03f, (wz0 + wz1) * 0.5f);
+                var mf = wGo.AddComponent<MeshFilter>();
+                var mr = wGo.AddComponent<MeshRenderer>();
+                float hw = ww * 0.5f, hh = wh * 0.5f;
+                var mesh = new Mesh
+                {
+                    vertices = new[] { new Vector3(-hw, 0f, -hh), new Vector3(hw, 0f, -hh), new Vector3(-hw, 0f, hh), new Vector3(hw, 0f, hh) },
+                    normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
+                    uv = new[] { new Vector2(0f, 0f), new Vector2(uRep, 0f), new Vector2(0f, vRep), new Vector2(uRep, vRep) },
+                    triangles = new[] { 0, 2, 1, 2, 3, 1 }
+                };
+                mesh.RecalculateBounds();
+                mf.sharedMesh = mesh;
+                mr.sharedMaterial = _waterMat;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+
+                // Subtle stone embankment strips framing water body
+                Color bankCol = _activeStageId == "M02" ? new Color(0.54f, 0.40f, 0.30f, 1f) : new Color(0.60f, 0.58f, 0.54f, 1f);
+                CreateEmbankmentStrip($"BankN_{i}", new Vector3((wx0 + wx1) * 0.5f, 0.042f, wz1 + 0.14f), new Vector3(ww + 0.4f, 0.32f, 1f), bankCol);
+                CreateEmbankmentStrip($"BankS_{i}", new Vector3((wx0 + wx1) * 0.5f, 0.042f, wz0 - 0.14f), new Vector3(ww + 0.4f, 0.32f, 1f), bankCol);
+                CreateEmbankmentStrip($"BankW_{i}", new Vector3(wx0 - 0.14f, 0.042f, (wz0 + wz1) * 0.5f), new Vector3(0.32f, wh + 0.4f, 1f), bankCol);
+                CreateEmbankmentStrip($"BankE_{i}", new Vector3(wx1 + 0.14f, 0.042f, (wz0 + wz1) * 0.5f), new Vector3(0.32f, wh + 0.4f, 1f), bankCol);
+            }
+
+            // 2. Passable Bridge Decks + Papercraft Bridge Arch Standees
+            for (int i = 0; i < layout.Bridges.Count; i++)
+            {
+                var b = layout.Bridges[i];
+                float bx = b.X * WorldScale, bz = b.Y * WorldScale;
+                float bw = b.Width * WorldScale, bl = b.Length * WorldScale;
+                bool isWood = b.SpritePath != null && b.SpritePath.Contains("wood");
+
+                var deck = new GameObject($"BridgeDeck_{i}");
+                deck.transform.SetParent(_craftedMapRoot, false);
+                deck.transform.position = new Vector3(bx, 0.06f, bz);
+                deck.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                deck.transform.localScale = b.IsVertical ? new Vector3(bw, bl, 1f) : new Vector3(bl, bw, 1f);
+                var dsr = deck.AddComponent<SpriteRenderer>();
+                dsr.sharedMaterial = _unlitSpriteMat;
+                dsr.sprite = _quadSprite;
+                dsr.color = isWood ? new Color(0.62f, 0.34f, 0.20f, 1f) : new Color(0.68f, 0.65f, 0.58f, 1f);
+                dsr.sortingOrder = 2;
+
+                // Decorative plank / flagstone cross-stripes along the bridge deck so it reads unmistakably as a crafted bridge
+                int slats = Mathf.Max(5, Mathf.RoundToInt(bl / 0.58f));
+                Color slatCol = isWood ? new Color(0.46f, 0.24f, 0.14f, 0.90f) : new Color(0.50f, 0.48f, 0.44f, 0.85f);
+                for (int s = 1; s < slats; s++)
+                {
+                    float frac = s / (float)slats - 0.5f;
+                    if (b.IsVertical)
+                        CreateEmbankmentStrip($"Slat_{i}_{s}", new Vector3(bx, 0.072f, bz + frac * bl), new Vector3(bw * 0.88f, 0.08f, 1f), slatCol);
+                    else
+                        CreateEmbankmentStrip($"Slat_{i}_{s}", new Vector3(bx + frac * bl, 0.072f, bz), new Vector3(0.08f, bw * 0.88f, 1f), slatCol);
+                }
+
+                // Carved side rails + glowing golden-red corner lantern posts framing BOTH bridge ends (never blocking the center deck!)
+                Color railCol = isWood ? new Color(0.76f, 0.20f, 0.16f, 1f) : new Color(0.86f, 0.82f, 0.74f, 1f);
+                Color postCol = isWood ? new Color(0.96f, 0.74f, 0.26f, 1f) : new Color(0.96f, 0.78f, 0.34f, 1f);
+                if (b.IsVertical)
+                {
+                    float rx = bw * 0.46f;
+                    CreateEmbankmentStrip($"BridgeRailL_{i}", new Vector3(bx - rx, 0.10f, bz), new Vector3(0.28f, bl, 1f), railCol);
+                    CreateEmbankmentStrip($"BridgeRailR_{i}", new Vector3(bx + rx, 0.10f, bz), new Vector3(0.28f, bl, 1f), railCol);
+                    // 4 glowing finial lantern bollards at bridge corners
+                    foreach (float sx in new[] { -rx, rx })
+                    {
+                        foreach (float sz in new[] { -bl * 0.44f, 0f, bl * 0.44f })
+                        {
+                            var post = new GameObject($"BridgePost_{i}");
+                            post.transform.SetParent(_craftedMapRoot, false);
+                            post.transform.position = new Vector3(bx + sx, 0.34f, bz + sz);
+                            post.transform.localScale = new Vector3(0.32f, 0.68f, 0.32f);
+                            var psr = post.AddComponent<SpriteRenderer>();
+                            psr.sharedMaterial = _unlitSpriteMat;
+                            psr.sprite = _quadSprite;
+                            psr.color = railCol;
+                            psr.sortingOrder = 10;
+
+                            var cap = new GameObject($"BridgeCap_{i}");
+                            cap.transform.SetParent(_craftedMapRoot, false);
+                            cap.transform.position = new Vector3(bx + sx, 0.74f, bz + sz);
+                            cap.transform.localScale = new Vector3(0.34f, 0.34f, 1f);
+                            var csr = cap.AddComponent<SpriteRenderer>();
+                            csr.sharedMaterial = _unlitSpriteMat;
+                            csr.sprite = _circleSprite;
+                            csr.color = postCol;
+                            csr.sortingOrder = 11;
+                        }
+                    }
+                    AddGroundGlowDecal(_craftedMapRoot, new Vector3(bx, 0f, bz), bw * 1.4f, _stageGlowColor);
+                }
+                else
+                {
+                    CreateEmbankmentStrip($"BridgeRailB_{i}", new Vector3(bx, 0.10f, bz - bw * 0.46f), new Vector3(bl, 0.28f, 1f), railCol);
+                    CreateEmbankmentStrip($"BridgeRailT_{i}", new Vector3(bx, 0.10f, bz + bw * 0.46f), new Vector3(bl, 0.28f, 1f), railCol);
+                    var archGo = new GameObject($"BridgeArch_{i}");
+                    archGo.transform.SetParent(_craftedMapRoot, false);
+                    archGo.transform.position = new Vector3(bx, 0f, bz - bw * 0.46f);
+                    BuildUprightCutoutProp(archGo.transform, b.SpritePath, 0.92f, 0f, 6, out _);
+                }
+            }
+
+            // 3. Handcrafted Architecture, Gates, Lanterns, Walls & Trees
+            for (int i = 0; i < layout.Props.Count; i++)
+            {
+                var p = layout.Props[i];
+                var root = new GameObject(p.Id ?? $"MapProp_{i}");
+                root.transform.SetParent(_craftedMapRoot, false);
+                root.transform.position = new Vector3(p.X * WorldScale, 0f, p.Y * WorldScale);
+
+                var hinge = new GameObject("HingePivot").transform;
+                hinge.SetParent(root.transform, false);
+
+                float baseHeight;
+                Transform visualHolder = p.IsSlottedCross
+                    ? BuildSlottedCrossProp(hinge, p.SpritePath, p.Scale * DebugCfg.propScale, p.YawDeg, p.SortOrder, out baseHeight)
+                    : BuildUprightCutoutProp(hinge, p.SpritePath, p.Scale * DebugCfg.propScale, p.YawDeg, p.SortOrder, out baseHeight, flipX: p.FlipX);
+                baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
+
+                if (p.GlowRadius > 0.05f)
+                    AddGroundGlowDecal(root.transform, new Vector3(0f, 0f, -0.35f), p.GlowRadius, _stageGlowColor);
+
+                _activeProps[p.Id ?? $"MapProp_{i}"] = new SceneryPropObj
+                {
+                    Go = root,
+                    HingePivot = hinge,
+                    VisualHolder = visualHolder,
+                    BaseScale = p.Scale,
+                    BaseHeight = baseHeight,
+                    FoldAngleDeg = 0f,
+                    FoldVel = 0f
+                };
+            }
+        }
+
+        private void CreateEmbankmentStrip(string name, Vector3 pos, Vector3 scale, Color color)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(_craftedMapRoot, false);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localScale = scale;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sharedMaterial = _unlitSpriteMat;
+            sr.sprite = _quadSprite;
+            sr.color = color;
+            sr.sortingOrder = 2;
         }
 
         private void CreateHeroStandee()
@@ -675,15 +925,16 @@ namespace TimeSurvival.Runtime
             Sprite spr;
             bool flipX = sim.PlayerFacingLeft;
 
-            if (heroId == "C01")
+            Sprite frontSpr = LoadSprite($"Art/Heroes/{heroId}_front");
+            if (frontSpr != null)
             {
                 if (sim.PlayerHitAnimTimer > 0f)
                 {
-                    spr = LoadSprite("Art/Heroes/C01_hit");
+                    spr = LoadSprite($"Art/Heroes/{heroId}_hit") ?? frontSpr;
                 }
                 else if (sim.PlayerAttackAnimTimer > 0f)
                 {
-                    spr = LoadSprite("Art/Heroes/C01_attack");
+                    spr = LoadSprite($"Art/Heroes/{heroId}_attack") ?? frontSpr;
                 }
                 else
                 {
@@ -691,27 +942,23 @@ namespace TimeSurvival.Runtime
                     float dy = sim.LastMoveDir.Y;
                     if (Mathf.Abs(dy) > Mathf.Abs(dx) * 1.15f)
                     {
-                        spr = dy > 0f ? LoadSprite("Art/Heroes/C01_back") : LoadSprite("Art/Heroes/C01_front");
+                        spr = dy > 0f ? (LoadSprite($"Art/Heroes/{heroId}_back") ?? frontSpr) : frontSpr;
                         flipX = false;
+                    }
+                    else if (sim.PlayerIsMoving)
+                    {
+                        bool walkB = (Mathf.FloorToInt(sim.PlayerMoveAnimTimer * 8f) % 2) == 1;
+                        spr = LoadSprite(walkB ? $"Art/Heroes/{heroId}_side_walk" : $"Art/Heroes/{heroId}_side") ?? frontSpr;
                     }
                     else
                     {
-                        if (sim.PlayerIsMoving)
-                        {
-                            bool walkB = (Mathf.FloorToInt(sim.PlayerMoveAnimTimer * 8f) % 2) == 1;
-                            spr = LoadSprite(walkB ? "Art/Heroes/C01_side_walk" : "Art/Heroes/C01_side");
-                        }
-                        else
-                        {
-                            spr = LoadSprite("Art/Heroes/C01_side");
-                        }
+                        spr = LoadSprite($"Art/Heroes/{heroId}_side") ?? frontSpr;
                     }
                 }
-                if (spr == null) spr = LoadSprite("Art/Heroes/C01_idle");
             }
             else
             {
-                spr = LoadSprite($"Art/Heroes/{heroId}");
+                spr = LoadSprite($"Art/Heroes/{heroId}") ?? LoadSprite("Art/Heroes/C01_idle");
             }
 
             if (spr != null) _heroSr.sprite = spr;
@@ -729,9 +976,11 @@ namespace TimeSurvival.Runtime
             float waddleZ = sim.PlayerIsMoving ? Mathf.Sin(sim.PlayerMoveAnimTimer * 14f) * 5.5f : 0f;
             _heroTurnPivot.localRotation = Quaternion.Euler(0f, 0f, waddleZ);
 
-            float hop = sim.PlayerIsMoving ? Mathf.Abs(Mathf.Sin(sim.PlayerMoveAnimTimer * 14f)) * 0.14f : Mathf.Sin(_simVisualTime * 2.5f) * 0.02f;
-            // Unified meter scale: hero ~1.55m tall * DebugCfg.heroScale
-            float baseScale = (heroId == "C01" ? 0.62f : 0.66f) * DebugCfg.heroScale;
+            float hop = heroId == "C03"
+                ? (0.14f + Mathf.Sin(_simVisualTime * 11f) * 0.08f)
+                : (sim.PlayerIsMoving ? Mathf.Abs(Mathf.Sin(sim.PlayerMoveAnimTimer * 14f)) * 0.14f : Mathf.Sin(_simVisualTime * 2.5f) * 0.02f);
+            // Unified meter scale: all 6 heroes stand at cohesive ~1.55m tall * DebugCfg.heroScale
+            float baseScale = 0.64f * DebugCfg.heroScale;
             float squash = sim.PlayerHitAnimTimer > 0f ? 0.86f : (sim.PlayerAttackAnimTimer > 0f ? 1.08f : 1f);
             float halfH = _heroSr.sprite != null ? (_heroSr.sprite.bounds.size.y * baseScale * 0.5f) : 0.72f;
             _heroTurnPivot.localPosition = new Vector3(0f, halfH * (2f - squash) + hop, 0f);
@@ -778,240 +1027,6 @@ namespace TimeSurvival.Runtime
                     _heroHpFillTr.localPosition = new Vector3(-0.46f * (1f - r), 0f, 0f);
                 }
             }
-        }
-
-        private static uint Hash2D(int x, int z)
-        {
-            unchecked
-            {
-                uint h = (uint)x * 374761393u + (uint)z * 668265263u;
-                h = (h ^ (h >> 13)) * 1274126177u;
-                return h ^ (h >> 16);
-            }
-        }
-
-        private void UpdateSceneryProps2D(Vector3 heroPos, float dt)
-        {
-            int cxCenter = Mathf.FloorToInt(heroPos.x / PropCellSize);
-            int czCenter = Mathf.FloorToInt(heroPos.z / PropCellSize);
-            _scratchWantedKeys.Clear();
-
-            for (int gx = cxCenter - 3; gx <= cxCenter + 3; gx++)
-            {
-                for (int gz = czCenter - 3; gz <= czCenter + 5; gz++)
-                {
-                    if (gx == 0 && gz == 0) continue; // open starting courtyard clearing
-                    uint h = Hash2D(gx, gz);
-                    if ((h % 100u) >= 36u) continue; // sparse airy ~36% occupancy in ALL directions!
-
-                    string key = $"{gx}_{gz}";
-                    _scratchWantedKeys.Add(key);
-
-                    if (!_activeProps.TryGetValue(key, out var prop))
-                    {
-                        prop = SpawnSceneryProp(gx, gz, h);
-                        _activeProps[key] = prop;
-                    }
-
-                    if (Mathf.Abs(prop.FoldAngleDeg) > 0.05f || Mathf.Abs(prop.FoldVel) > 0.05f)
-                    {
-                        float force = -prop.FoldAngleDeg * 140f;
-                        prop.FoldVel = (prop.FoldVel + force * dt) * Mathf.Exp(-12f * dt);
-                        prop.FoldAngleDeg += prop.FoldVel * dt;
-                        if (prop.HingePivot != null)
-                            prop.HingePivot.localRotation = Quaternion.Euler(prop.FoldAngleDeg, 0f, 0f);
-                    }
-                }
-            }
-
-            _scratchRemoveKeys.Clear();
-            foreach (var kv in _activeProps)
-                if (!_scratchWantedKeys.Contains(kv.Key)) _scratchRemoveKeys.Add(kv.Key);
-            for (int i = 0; i < _scratchRemoveKeys.Count; i++)
-            {
-                string k = _scratchRemoveKeys[i];
-                Destroy(_activeProps[k].Go);
-                _activeProps.Remove(k);
-            }
-        }
-
-        private SceneryPropObj SpawnSceneryProp(int gx, int gz, uint h)
-        {
-            float jx = (((h >> 8) % 1000u) / 1000f - 0.5f) * 3.6f;
-            float jz = (((h >> 18) % 1000u) / 1000f - 0.5f) * 3.6f;
-            float wx = (gx + 0.5f) * PropCellSize + jx;
-            float wz = (gz + 0.5f) * PropCellSize + jz;
-
-            var root = new GameObject($"Prop_{gx}_{gz}");
-            root.transform.SetParent(_worldRoot, false);
-            root.transform.position = new Vector3(wx, 0f, wz);
-
-            var hinge = new GameObject("HingePivot").transform;
-            hinge.SetParent(root.transform, false);
-
-            uint roll = (h >> 4) % 100u;
-            bool flipX = ((h >> 28) & 1u) == 1u;
-            float gentleYaw = (((h >> 12) % 21u) - 10f);
-
-            Transform visualHolder;
-            float baseScale;
-            float baseHeight;
-
-            if (_activeStageId == "M02")
-            {
-                // 年货大集: bustling night market stalls, paifang gates, street lanterns & festive bushes
-                if (roll < 30u)
-                {
-                    baseScale = 0.96f + ((h >> 24) % 2u) * 0.10f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/prop_04", baseScale * DebugCfg.propScale, gentleYaw, 7, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                    AddGroundGlowDecal(root.transform, new Vector3(0f, 0f, -0.55f), 4.0f, _stageGlowColor);
-                }
-                else if (roll < 40u)
-                {
-                    baseScale = 1.02f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/prop_03", baseScale * DebugCfg.propScale, gentleYaw * 0.5f, 7, out baseHeight);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                    AddGroundGlowDecal(root.transform, new Vector3(0f, 0f, -0.55f), 4.2f, _stageGlowColor);
-                }
-                else if (roll < 60u)
-                {
-                    baseScale = 0.76f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/nature_03", baseScale * DebugCfg.propScale, 0f, 10, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                    AddGroundGlowDecal(root.transform, new Vector3(flipX ? -0.32f : 0.32f, 0f, -0.2f), 3.1f, _stageGlowColor);
-                }
-                else if (roll < 78u)
-                {
-                    baseScale = 0.70f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/prop_06", baseScale * DebugCfg.propScale, gentleYaw, 8, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-                else if (roll < 90u)
-                {
-                    baseScale = 0.56f + ((h >> 25) % 2u) * 0.08f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/nature_04", baseScale * DebugCfg.propScale, gentleYaw * 0.6f, 8, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-                else
-                {
-                    baseScale = 0.44f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/nature_05", baseScale * DebugCfg.propScale, 0f, 8, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-            }
-            else if (_activeStageId == "M03")
-            {
-                // 团圆小院: snowy courtyard homes, moon-gate garden walls, red plum blossom trees & stone lanterns
-                if (roll < 16u)
-                {
-                    baseScale = 0.96f + ((h >> 24) % 2u) * 0.10f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/prop_01", baseScale * DebugCfg.propScale, gentleYaw, 7, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                    AddGroundGlowDecal(root.transform, new Vector3(0f, 0f, -0.55f), 3.8f, _stageGlowColor);
-                }
-                else if (roll < 30u)
-                {
-                    baseScale = 0.88f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/prop_05", baseScale * DebugCfg.propScale, gentleYaw * 0.8f, 7, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-                else if (roll < 58u)
-                {
-                    string treePath = ((h >> 21) % 5u) == 0u ? "Art/Stage/nature_01" : "Art/Stage/nature_02";
-                    baseScale = 0.92f + ((h >> 22) % 3u) * 0.10f;
-                    float treeYaw = (flipX ? -1f : 1f) * (14f + (h % 21u));
-                    visualHolder = BuildSlottedCrossProp(hinge, treePath, baseScale * DebugCfg.propScale, treeYaw, 8, out baseHeight);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-                else if (roll < 74u)
-                {
-                    baseScale = 0.50f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/nature_06", baseScale * DebugCfg.propScale, 0f, 9, out baseHeight);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                    AddGroundGlowDecal(root.transform, new Vector3(0f, 0f, -0.2f), 2.8f, _stageGlowColor);
-                }
-                else if (roll < 86u)
-                {
-                    baseScale = 0.66f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/prop_06", baseScale * DebugCfg.propScale, gentleYaw, 8, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-                else
-                {
-                    baseScale = 0.42f + ((h >> 26) % 2u) * 0.08f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/nature_05", baseScale * DebugCfg.propScale, 0f, 8, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-            }
-            else
-            {
-                // 花灯街 (M01): paifangs, pagodas, courtyards, pines & rich red street lantern posts
-                if (roll < 18u)
-                {
-                    string[] m01Buildings = { "Art/Stage/prop_03", "Art/Stage/prop_02", "Art/Stage/prop_01", "Art/Stage/prop_03", "Art/Stage/prop_02" };
-                    string bPath = m01Buildings[(h >> 20) % (uint)m01Buildings.Length];
-                    baseScale = 0.94f + ((h >> 24) % 3u) * 0.10f;
-                    visualHolder = BuildUprightCutoutProp(hinge, bPath, baseScale * DebugCfg.propScale, gentleYaw, 7, out baseHeight);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                    AddGroundGlowDecal(root.transform, new Vector3(0f, 0f, -0.55f), 3.8f, _stageGlowColor);
-                }
-                else if (roll < 42u)
-                {
-                    string treePath = ((h >> 21) & 1u) == 0u ? "Art/Stage/nature_01" : "Art/Stage/nature_02";
-                    baseScale = 0.88f + ((h >> 22) % 3u) * 0.11f;
-                    float treeYaw = (flipX ? -1f : 1f) * (14f + (h % 21u));
-                    visualHolder = BuildSlottedCrossProp(hinge, treePath, baseScale * DebugCfg.propScale, treeYaw, 8, out baseHeight);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-                else if (roll < 68u)
-                {
-                    bool isPost = ((h >> 23) % 4u) != 0u;
-                    if (isPost)
-                    {
-                        baseScale = 0.76f;
-                        visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/nature_03", baseScale * DebugCfg.propScale, 0f, 10, out baseHeight, flipX: flipX);
-                        baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                        AddGroundGlowDecal(root.transform, new Vector3(flipX ? -0.32f : 0.32f, 0f, -0.2f), 3.1f, _stageGlowColor);
-                    }
-                    else
-                    {
-                        baseScale = 0.48f;
-                        visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/nature_06", baseScale * DebugCfg.propScale, 0f, 9, out baseHeight);
-                        baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                        AddGroundGlowDecal(root.transform, new Vector3(0f, 0f, -0.2f), 2.5f, _stageGlowColor);
-                    }
-                }
-                else if (roll < 80u)
-                {
-                    baseScale = 0.68f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/prop_06", baseScale * DebugCfg.propScale, gentleYaw, 8, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-                else if (roll < 90u)
-                {
-                    baseScale = 0.54f + ((h >> 25) % 2u) * 0.08f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/nature_04", baseScale * DebugCfg.propScale, gentleYaw * 0.6f, 8, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-                else
-                {
-                    baseScale = 0.42f + ((h >> 26) % 2u) * 0.08f;
-                    visualHolder = BuildUprightCutoutProp(hinge, "Art/Stage/nature_05", baseScale * DebugCfg.propScale, 0f, 8, out baseHeight, flipX: flipX);
-                    baseHeight /= Mathf.Max(0.01f, DebugCfg.propScale);
-                }
-            }
-
-            return new SceneryPropObj
-            {
-                Go = root,
-                HingePivot = hinge,
-                VisualHolder = visualHolder,
-                BaseScale = baseScale,
-                BaseHeight = baseHeight,
-                FoldAngleDeg = 78f,
-                FoldVel = 0f
-            };
         }
 
         private Transform BuildUprightCutoutProp(Transform parent, string path, float scale, float yawDeg, int sortOrder, out float worldHeight, bool flipX = false)
@@ -1160,6 +1175,56 @@ namespace TimeSurvival.Runtime
             }
         }
 
+        private void SyncDestructibles(RunSimulation sim)
+        {
+            _scratchAliveIds.Clear();
+            for (int i = 0; i < sim.Destructibles.Count; i++)
+            {
+                var d = sim.Destructibles[i];
+                if (!d.Alive) continue;
+                _scratchAliveIds.Add(d.Handle);
+
+                if (!_destructibleViews.TryGetValue(d.Handle, out var view))
+                {
+                    view = AcquireStandee(_destructiblePool, "Brazier", withCross: true);
+                    _destructibleViews[d.Handle] = view;
+                }
+
+                Sprite spr = LoadSprite($"Art/Items/{d.DefId}");
+                if (spr != null)
+                {
+                    view.Sr.sprite = spr;
+                    if (view.CrossSr != null) view.CrossSr.sprite = spr;
+                }
+
+                float sc = 0.56f;
+                float halfH = view.Sr.sprite != null ? (view.Sr.sprite.bounds.size.y * sc * 0.5f) : 0.72f;
+                float pulse = 1f + 0.04f * Mathf.Sin(_simVisualTime * 6f + d.Handle);
+                view.Go.transform.position = ToWorld(d.X, d.Y);
+                view.TurnPivot.localPosition = new Vector3(0f, halfH, 0f);
+                view.TurnPivot.localRotation = Quaternion.Euler(0f, 18f, 0f);
+                view.TurnPivot.localScale = Vector3.one * (sc * pulse);
+                view.Sr.sortingOrder = 16;
+                if (view.CrossSr != null)
+                {
+                    view.CrossSr.gameObject.SetActive(true);
+                    view.CrossSr.sortingOrder = 16;
+                }
+                view.Shadow.transform.localScale = new Vector3(sc * 1.45f, sc * 0.72f, 1f);
+                view.Sr.color = Color.Lerp(Color.white, new Color(1.00f, 0.88f, 0.62f, 1f), 0.15f + 0.15f * Mathf.Sin(_simVisualTime * 8f + d.Handle));
+            }
+
+            _scratchRemoveIds.Clear();
+            foreach (var kv in _destructibleViews)
+                if (!_scratchAliveIds.Contains(kv.Key)) _scratchRemoveIds.Add(kv.Key);
+            for (int i = 0; i < _scratchRemoveIds.Count; i++)
+            {
+                int h = _scratchRemoveIds[i];
+                ReleaseStandee(_destructibleViews[h], _destructiblePool);
+                _destructibleViews.Remove(h);
+            }
+        }
+
         private void SyncPickups(RunSimulation sim)
         {
             _scratchAliveIds.Clear();
@@ -1186,8 +1251,10 @@ namespace TimeSurvival.Runtime
                 }
 
                 bool isChest = p.ItemId == "CHEST01" || p.ItemId == "CHEST02";
+                bool isBag = p.ItemId == "ITEM04";
+                bool isHeal = p.ItemId == "ITEM03";
                 float bob = Mathf.Sin(_simVisualTime * (isChest ? 3.5f : 5.0f) + p.Handle) * 0.05f;
-                float sc = isChest ? 0.56f : 0.38f;
+                float sc = isChest ? 0.56f : (isBag ? 0.48f : (isHeal ? 0.46f : 0.38f));
                 float halfH = view.Sr.sprite != null ? (view.Sr.sprite.bounds.size.y * sc * 0.5f) : sc * 0.72f;
                 Vector3 wp = ToWorld(p.X, p.Y);
                 view.Go.transform.position = wp;
@@ -1234,18 +1301,57 @@ namespace TimeSurvival.Runtime
 
                 if (p.IsBeam)
                 {
-                    po.Sr.sprite = _quadSprite;
                     po.CrossSr.gameObject.SetActive(false);
+                    float lifeRatio = p.MaxLife > 0.001f ? Mathf.Clamp01(p.Life / p.MaxLife) : 1f;
                     float len = p.BeamLength * WorldScale;
-                    float wid = Mathf.Max(0.16f, p.BeamWidth * WorldScale);
+                    float baseWid = Mathf.Max(0.28f, p.BeamWidth * WorldScale * 1.45f);
                     float ang = p.BeamAngle;
-                    po.Go.transform.position = wp + new Vector3(Mathf.Cos(ang) * len * 0.5f, 0.42f, Mathf.Sin(ang) * len * 0.5f);
-                    po.Go.transform.rotation = Quaternion.Euler(90f, -ang * Mathf.Rad2Deg, 0f);
-                    po.Go.transform.localScale = new Vector3(len, wid, 1f);
-                    po.Sr.color = p.VisualId == "W12" || p.VisualId == "WE12"
-                        ? new Color(1.0f, 0.84f, 0.30f, 0.94f)
-                        : new Color(1.0f, 0.96f, 0.62f, 0.94f);
-                    po.Sr.sortingOrder = 22;
+                    float pulse = 1f + 0.14f * Mathf.Sin(_simVisualTime * 28f + p.Handle);
+
+                    if (p.VisualId == "W12" || p.VisualId == "WE12")
+                    {
+                        po.Sr.sprite = _coupletBeamSprite;
+                        float fade = Mathf.Clamp01(lifeRatio * 1.8f);
+                        float wid = baseWid * (p.VisualId == "WE12" ? 1.55f : 1.35f) * Mathf.Lerp(0.45f, 1.15f, lifeRatio);
+                        po.Go.transform.position = wp + new Vector3(Mathf.Cos(ang) * len * 0.5f, 0.52f, Mathf.Sin(ang) * len * 0.5f);
+                        po.Go.transform.rotation = Quaternion.Euler(90f, -ang * Mathf.Rad2Deg, 0f);
+                        po.Go.transform.localScale = new Vector3(len, wid, 1f);
+                        po.Sr.color = p.VisualId == "WE12"
+                            ? new Color(1.00f, 0.90f, 0.55f, fade)
+                            : new Color(1.00f, 0.96f, 0.88f, fade);
+                        po.Sr.sortingOrder = 25;
+                    }
+                    else if (p.VisualId == "W14" || p.VisualId == "WE14")
+                    {
+                        po.Sr.sprite = _sparklerBeamSprite;
+                        float fade = Mathf.Clamp01(lifeRatio * 1.6f);
+                        float wid = baseWid * (p.VisualId == "WE14" ? 1.45f : 1.25f) * pulse;
+                        po.Go.transform.position = wp + new Vector3(Mathf.Cos(ang) * len * 0.5f, 0.54f, Mathf.Sin(ang) * len * 0.5f);
+                        po.Go.transform.rotation = Quaternion.Euler(90f, -ang * Mathf.Rad2Deg, 0f);
+                        po.Go.transform.localScale = new Vector3(len, wid, 1f);
+                        po.Sr.color = new Color(1.00f, 0.97f, 0.80f, fade);
+                        po.Sr.sortingOrder = 26;
+                    }
+                    else if (p.VisualId == "W15" || p.VisualId == "WE15")
+                    {
+                        po.Sr.sprite = _reunionChainSprite;
+                        float fade = Mathf.Clamp01(lifeRatio * 2.0f);
+                        float wid = Mathf.Max(0.32f, p.BeamWidth * WorldScale * 1.2f) * (p.VisualId == "WE15" ? 1.25f : 1.0f);
+                        po.Go.transform.position = wp + new Vector3(Mathf.Cos(ang) * len * 0.5f, 0.48f, Mathf.Sin(ang) * len * 0.5f);
+                        po.Go.transform.rotation = Quaternion.Euler(90f, -ang * Mathf.Rad2Deg, 0f);
+                        po.Go.transform.localScale = new Vector3(len, wid, 1f);
+                        po.Sr.color = new Color(1.00f, 0.94f, 0.84f, fade);
+                        po.Sr.sortingOrder = 24;
+                    }
+                    else
+                    {
+                        po.Sr.sprite = _sparklerBeamSprite;
+                        po.Go.transform.position = wp + new Vector3(Mathf.Cos(ang) * len * 0.5f, 0.46f, Mathf.Sin(ang) * len * 0.5f);
+                        po.Go.transform.rotation = Quaternion.Euler(90f, -ang * Mathf.Rad2Deg, 0f);
+                        po.Go.transform.localScale = new Vector3(len, baseWid, 1f);
+                        po.Sr.color = new Color(1.0f, 0.92f, 0.56f, 0.92f);
+                        po.Sr.sortingOrder = 22;
+                    }
                 }
                 else
                 {
@@ -1506,14 +1612,23 @@ namespace TimeSurvival.Runtime
             s.Sr.transform.localScale = Vector3.one * 0.68f;
 
             s.GlowSr.gameObject.SetActive(true);
-            s.GlowSr.sprite = _crescentSprite;
-            s.GlowSr.color = evolved
-                ? new Color(1.00f, 0.88f, 0.36f, 0.78f)
-                : new Color(1.00f, 0.42f, 0.24f, 0.72f);
+            if (evolved)
+            {
+                s.GlowSr.sprite = _warmHearthSprite;
+                s.GlowSr.color = new Color(1.00f, 0.44f, 0.24f, 0.78f);
+                s.GlowSr.transform.localPosition = Vector3.zero;
+                s.GlowSr.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                s.GlowSr.transform.localScale = Vector3.one * 2.25f;
+            }
+            else
+            {
+                s.GlowSr.sprite = _crescentSprite;
+                s.GlowSr.color = new Color(1.00f, 0.42f, 0.24f, 0.72f);
+                s.GlowSr.transform.localPosition = new Vector3(0.50f, -0.04f, 0f);
+                s.GlowSr.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                s.GlowSr.transform.localScale = Vector3.one * 1.55f;
+            }
             s.GlowSr.sortingOrder = 28;
-            s.GlowSr.transform.localPosition = new Vector3(0.50f, -0.04f, 0f);
-            s.GlowSr.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            s.GlowSr.transform.localScale = Vector3.one * 1.55f;
 
             s.Go.transform.position = pos;
             s.Go.transform.rotation = Quaternion.Euler(0f, -s.BaseYawDeg, 0f);
@@ -2205,6 +2320,160 @@ namespace TimeSurvival.Runtime
             }
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
+        private static Sprite CreateCoupletInkBeamSprite(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color inkCrimson = new Color(0.76f, 0.14f, 0.12f, 1f);
+            Color vermilion = new Color(0.95f, 0.28f, 0.18f, 1f);
+            Color goldCore = new Color(1.00f, 0.84f, 0.28f, 1f);
+            Color creamHi = new Color(1.00f, 0.97f, 0.80f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = ((y / (float)(h - 1)) - 0.5f) * 2f; // -1..1
+                float absY = Mathf.Abs(ny);
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1); // 0=brush root, 1=flying-white tip
+                    // Calligraphy brush profile: bold rounded entry, slight waist, long tapered feibai tip
+                    float widthEnv = u < 0.10f
+                        ? Mathf.Lerp(0.32f, 0.92f, Mathf.Sin((u / 0.10f) * Mathf.PI * 0.5f))
+                        : u < 0.65f
+                            ? 0.84f + 0.12f * Mathf.Sin(u * 14f)
+                            : Mathf.Lerp(0.84f, 0.08f, Mathf.Pow((u - 0.65f) / 0.35f, 1.25f));
+
+                    // Organic bristle wobble along edges
+                    float bristle = 0.09f * Mathf.Sin(u * 42f + ny * 9f) + 0.05f * Mathf.Cos(u * 71f - ny * 17f);
+                    float effEdge = widthEnv + bristle;
+
+                    // Flying-white (飞白) dry brush streaks near the tip
+                    float feibai = 1f;
+                    if (u > 0.58f)
+                    {
+                        float streak = Mathf.Sin(ny * 26f + u * 8f);
+                        float dryFactor = (u - 0.58f) / 0.42f;
+                        if (streak > 0.35f && absY > 0.12f) feibai = Mathf.Lerp(1f, 0.12f, dryFactor);
+                    }
+
+                    // Gold ink-splatter dots drifting near the margins
+                    float spk = Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.5453f;
+                    float frac = spk - Mathf.Floor(spk);
+                    bool isSpark = absY > widthEnv * 0.75f && absY < 0.96f && frac > 0.992f && u > 0.12f && u < 0.92f;
+                    if (isSpark)
+                    {
+                        tex.SetPixel(x, y, creamHi);
+                        continue;
+                    }
+
+                    float body = Mathf.Clamp01((effEdge - absY) / 0.18f) * feibai;
+                    if (body <= 0.01f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    // Crimson brush border -> vermilion stroke -> radiant gold calligraphy spine -> cream core
+                    Color col = absY > effEdge * 0.58f
+                        ? Color.Lerp(vermilion, inkCrimson, Mathf.Clamp01((absY - effEdge * 0.58f) / 0.30f))
+                        : absY > effEdge * 0.24f
+                            ? Color.Lerp(goldCore, vermilion, Mathf.Clamp01((absY - effEdge * 0.24f) / 0.34f))
+                            : Color.Lerp(creamHi, goldCore, Mathf.Clamp01(absY / 0.24f));
+
+                    // Faint shimmering wave inside the gold core
+                    float shimmer = 0.85f + 0.15f * Mathf.Sin(u * 30f);
+                    col = Color.Lerp(col, creamHi, (1f - Mathf.Clamp01(absY / 0.35f)) * 0.28f * shimmer);
+                    col.a = body;
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), h);
+        }
+
+        private static Sprite CreateSparklerBeamSprite(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color outerGold = new Color(1.00f, 0.64f, 0.18f, 1f);
+            Color warmYellow = new Color(1.00f, 0.88f, 0.40f, 1f);
+            Color whiteHot = new Color(1.00f, 0.99f, 0.88f, 1f);
+            Color roseAccent = new Color(1.00f, 0.48f, 0.38f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = ((y / (float)(h - 1)) - 0.5f) * 2f;
+                float absY = Mathf.Abs(ny);
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1);
+                    float endFade = Mathf.Clamp01(u / 0.06f) * Mathf.Clamp01((1f - u) / 0.10f);
+                    float wave = 0.55f + 0.14f * Mathf.Sin(u * 36f) + 0.08f * Mathf.Cos(u * 62f);
+
+                    float core = Mathf.Clamp01(1f - absY / 0.24f);
+                    float halo = Mathf.Pow(Mathf.Clamp01(1f - absY / wave), 1.6f);
+
+                    // Periodic diamond starburst spikes along beam length
+                    float burstPhase = (u * 7f) - Mathf.Floor(u * 7f);
+                    float burstCenterDist = Mathf.Abs(burstPhase - 0.5f) * 2f;
+                    float spike = Mathf.Clamp01(1f - burstCenterDist * 5.2f) * Mathf.Clamp01(1f - absY / 0.95f);
+
+                    float alpha = Mathf.Clamp01((halo * 0.85f + core * 0.95f + spike * 0.72f) * endFade);
+                    if (alpha <= 0.01f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    Color col = Color.Lerp(outerGold, warmYellow, Mathf.Clamp01(halo * 1.15f));
+                    if (spike > 0.25f) col = Color.Lerp(col, roseAccent, spike * 0.32f);
+                    col = Color.Lerp(col, whiteHot, Mathf.Clamp01(core * 0.95f + spike * 0.45f));
+                    col.a = alpha;
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), h);
+        }
+
+        private static Sprite CreateReunionChainSprite(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color darkRed = new Color(0.64f, 0.10f, 0.12f, 1f);
+            Color silkRed = new Color(0.92f, 0.22f, 0.20f, 1f);
+            Color knotGold = new Color(1.00f, 0.82f, 0.30f, 1f);
+            Color cream = new Color(1.00f, 0.96f, 0.82f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = ((y / (float)(h - 1)) - 0.5f) * 2f;
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1);
+                    float endCap = Mathf.Clamp01(u / 0.04f) * Mathf.Clamp01((1f - u) / 0.04f);
+
+                    // Twin braided crimson silk strands
+                    float s1 = 0.22f * Mathf.Sin(u * 40f);
+                    float s2 = -0.22f * Mathf.Sin(u * 40f);
+                    float d1 = Mathf.Abs(ny - s1);
+                    float d2 = Mathf.Abs(ny - s2);
+                    float strand = Mathf.Clamp01(1f - Mathf.Min(d1, d2) / 0.22f);
+
+                    // Gold bead knots every ~10% length
+                    float beadU = ((u * 9f) - Mathf.Floor(u * 9f)) - 0.5f;
+                    float beadR = Mathf.Sqrt(beadU * beadU * 14f + ny * ny * 3.8f);
+                    float bead = Mathf.Clamp01((0.92f - beadR) / 0.28f);
+
+                    // Golden ladle hook glow at the target end (u > 0.86)
+                    float hook = u > 0.84f ? Mathf.Clamp01(1f - Mathf.Sqrt((u - 0.93f) * (u - 0.93f) * 90f + ny * ny * 2.2f)) : 0f;
+
+                    float alpha = Mathf.Clamp01(Mathf.Max(strand * 0.95f, Mathf.Max(bead, hook)) * endCap);
+                    if (alpha <= 0.01f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    Color col = Color.Lerp(darkRed, silkRed, strand);
+                    if (bead > 0.1f)
+                        col = Color.Lerp(col, Color.Lerp(knotGold, cream, Mathf.Clamp01(1f - beadR)), bead);
+                    if (hook > 0.1f)
+                        col = Color.Lerp(col, Color.Lerp(knotGold, cream, hook * 0.65f), hook);
+
+                    col.a = alpha;
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), h);
         }
 
         private static Sprite CreateProceduralQuadSprite(int size)

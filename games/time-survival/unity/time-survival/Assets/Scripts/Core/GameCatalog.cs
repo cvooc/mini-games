@@ -16,7 +16,7 @@ namespace TimeSurvival.Core
         public const int MaxWeaponLevel = 6;
         public const int MaxPassiveLevel = 4;
 
-        public const int EnemyCap = 140;
+        public const int EnemyCap = 200;
         public const int PlayerProjectileCap = 300;
         public const int EnemyProjectileCap = 140;
         public const int GroundZoneCap = 36;
@@ -24,6 +24,14 @@ namespace TimeSurvival.Core
         public const int MaxOrbitCount = 16;
         public const int MaxZoneCount = 16;
         public const int MaxTurretCount = 4;
+        public const int MaxDifficulty = 5;
+
+        public static readonly string[] DifficultyRoman = { "I", "II", "III", "IV", "V" };
+        public static readonly string[] DifficultyNames = { "初试守岁", "热闹升级", "年味正浓", "百妖贺岁", "守岁宗师" };
+        public static readonly float[] DifficultyHpMult = { 1.00f, 1.25f, 1.55f, 1.95f, 2.45f };
+        public static readonly float[] DifficultyDmgMult = { 1.00f, 1.15f, 1.30f, 1.50f, 1.75f };
+        public static readonly float[] DifficultyDensityMult = { 1.00f, 1.12f, 1.25f, 1.40f, 1.55f };
+        public static readonly float[] DifficultyFortuneMult = { 1.00f, 1.20f, 1.45f, 1.75f, 2.10f };
 
         public static readonly string[] CommonWeapons = { "W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W10" };
         public static readonly string[] GunWeapons = { "W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17" };
@@ -59,7 +67,7 @@ namespace TimeSurvival.Core
         public static readonly float[] ChapterDensity = { 1.00f, 1.04f, 1.08f, 1.12f, 1.16f, 1.20f, 1.24f, 1.28f };
 
         public static readonly float[] R10PointsX = { 0, 120, 204, 240, 366, 420, 546, 600, 705, 750, 840, 900 };
-        public static readonly float[] R10PointsY = { 5, 8, 12, 9, 14, 11, 16, 13, 18, 15, 22, 12 };
+        public static readonly float[] R10PointsY = { 12, 16, 20, 18, 22, 20, 26, 24, 30, 26, 36, 22 };
 
         public static readonly int[] Chest01FixedSec = { 90, 150, 270, 480, 630, 720 };
         public static readonly int[] Chest02FixedSec = { 300, 510, 660, 840 };
@@ -153,13 +161,13 @@ namespace TimeSurvival.Core
 
         private static void InitWeapons()
         {
-            AddWeapon(new WeaponDef { Id = "W01", EvolvedId = "WE01", Name = "红绸扇", EvolvedName = "满堂红", Description = "沿移动方向扇形近战扫击。", EvolvedDescription = "360° 全周红绸扫场。", PairedPassiveId = "P01", Targeting = TargetingType.MoveDir, BaseDamage = 20, BaseCooldown = 0.72f, EvolvedDamage = 30, EvolvedCooldown = 0.66f, BaseRange = 220, EvolvedRange = 270, BaseAngleDeg = 135, EvolvedAngleDeg = 360, BaseDuration = 0.25f, EvolvedDuration = 0.30f });
+            AddWeapon(new WeaponDef { Id = "W01", EvolvedId = "WE01", Name = "红绸扇", EvolvedName = "满堂红", Description = "沿移动方向扇形近战扫击。", EvolvedDescription = "360° 全周红绸扫场，命中附带吸血回元气。", PairedPassiveId = "P01", Targeting = TargetingType.MoveDir, BaseDamage = 20, BaseCooldown = 0.72f, EvolvedDamage = 30, EvolvedCooldown = 0.66f, BaseRange = 220, EvolvedRange = 270, BaseAngleDeg = 135, EvolvedAngleDeg = 360, BaseDuration = 0.25f, EvolvedDuration = 0.30f });
             AddWeapon(new WeaponDef { Id = "W02", EvolvedId = "WE02", Name = "糖葫芦", EvolvedName = "欢喜串", Description = "沿移动方向射出直线穿透串。", EvolvedDescription = "扇形 5 枚穿透并弹射。", PairedPassiveId = "P02", AffectedByAmount = true, Targeting = TargetingType.MoveDir, BaseDamage = 12, BaseCooldown = 0.52f, EvolvedDamage = 18, EvolvedCooldown = 0.44f, BaseSpeed = 840, EvolvedSpeed = 960, BaseDuration = 1.95f, EvolvedDuration = 2.20f, BaseCount = 1, EvolvedCount = 5, BasePierce = 3, EvolvedPierce = 6, BaseAngleDeg = 30, EvolvedAngleDeg = 40 });
             AddWeapon(new WeaponDef { Id = "W03", EvolvedId = "WE03", Name = "小灯笼", EvolvedName = "花灯阵", Description = "绕身环绕暖光护体。", EvolvedDescription = "更多灯笼并附短定身。", PairedPassiveId = "P03", AffectedByAmount = true, AffectedByDuration = true, Targeting = TargetingType.Self, BaseDamage = 14, BaseCooldown = 2.20f, EvolvedDamage = 22, EvolvedCooldown = 1.90f, BaseRange = 145, EvolvedRange = 185, BaseSpeed = 240, EvolvedSpeed = 280, BaseDuration = 4.2f, EvolvedDuration = 5.5f, BaseCount = 2, EvolvedCount = 4 });
             AddWeapon(new WeaponDef { Id = "W04", EvolvedId = "WE04", Name = "拜年帖", EvolvedName = "双福帖", Description = "去回都命中的往返红帖。", EvolvedDescription = "正反双镖并附易伤 +15%。", PairedPassiveId = "P04", AffectedByAmount = true, Targeting = TargetingType.MoveDir, BaseDamage = 20, BaseCooldown = 1.65f, EvolvedDamage = 30, EvolvedCooldown = 1.35f, BaseRange = 760, EvolvedRange = 920, BaseSpeed = 700, EvolvedSpeed = 780, BaseDuration = 2.30f, EvolvedDuration = 2.60f, BaseCount = 1, EvolvedCount = 2, BasePierce = 5, EvolvedPierce = 8 });
-            AddWeapon(new WeaponDef { Id = "W05", EvolvedId = "WE05", Name = "糖霜雨", EvolvedName = "蜜糖阵", Description = "在周边落下甜香持续区域。", EvolvedDescription = "更多持久区域并附减速。", PairedPassiveId = "P05", AffectedByAmount = true, AffectedByDuration = true, Targeting = TargetingType.RandomGround, BaseDamage = 10, BaseCooldown = 2.50f, EvolvedDamage = 16, EvolvedCooldown = 2.10f, BaseRange = 125, EvolvedRange = 165, BaseDuration = 3.60f, EvolvedDuration = 4.80f, BaseCount = 2, EvolvedCount = 3 });
+            AddWeapon(new WeaponDef { Id = "W05", EvolvedId = "WE05", Name = "糖霜雨", EvolvedName = "蜜糖阵", Description = "在周边落下甜香持续区域。", EvolvedDescription = "更多持久区域，附减速与命中回气。", PairedPassiveId = "P05", AffectedByAmount = true, AffectedByDuration = true, Targeting = TargetingType.RandomGround, BaseDamage = 10, BaseCooldown = 2.50f, EvolvedDamage = 16, EvolvedCooldown = 2.10f, BaseRange = 125, EvolvedRange = 165, BaseDuration = 3.60f, EvolvedDuration = 4.80f, BaseCount = 2, EvolvedCount = 3 });
             AddWeapon(new WeaponDef { Id = "W06", EvolvedId = "WE06", Name = "小鞭炮", EvolvedName = "报春炮", Description = "绕身重击，满级退场爆炸。", EvolvedDescription = "主动追踪最近敌并爆炸。", PairedPassiveId = "P06", AffectedByAmount = true, AffectedByDuration = true, Targeting = TargetingType.Self, BaseDamage = 14, BaseCooldown = 2.50f, EvolvedDamage = 24, EvolvedCooldown = 2.10f, BaseRange = 220, EvolvedRange = 145, BaseSpeed = 340, EvolvedSpeed = 480, BaseDuration = 4.5f, EvolvedDuration = 5.5f, BaseCount = 1, EvolvedCount = 3 });
-            AddWeapon(new WeaponDef { Id = "W07", EvolvedId = "WE07", Name = "暖手炉", EvolvedName = "围炉暖", Description = "随身暖光环，减速并持续跳伤。", EvolvedDescription = "大范围强减速与易伤光环。", PairedPassiveId = "P07", Targeting = TargetingType.Self, BaseDamage = 9, BaseCooldown = 0.55f, EvolvedDamage = 15, EvolvedCooldown = 0.45f, BaseRange = 165, EvolvedRange = 235 });
+            AddWeapon(new WeaponDef { Id = "W07", EvolvedId = "WE07", Name = "暖手炉", EvolvedName = "围炉暖", Description = "随身暖光环，L4 起命中暖意回气。", EvolvedDescription = "大范围强减速、易伤并持续吸血回气。", PairedPassiveId = "P07", Targeting = TargetingType.Self, BaseDamage = 9, BaseCooldown = 0.55f, EvolvedDamage = 15, EvolvedCooldown = 0.45f, BaseRange = 165, EvolvedRange = 235 });
             AddWeapon(new WeaponDef { Id = "W08", EvolvedId = "WE08", Name = "大爆竹", EvolvedName = "满堂彩", Description = "抛出延时爆弹，满级留火地。", EvolvedDescription = "前方两响即爆并留大片火地。", PairedPassiveId = "P08", AffectedByAmount = true, Targeting = TargetingType.MoveDir, BaseDamage = 24, BaseCooldown = 1.85f, EvolvedDamage = 38, EvolvedCooldown = 1.45f, BaseRange = 155, EvolvedRange = 200, BaseSpeed = 540, EvolvedSpeed = 0, BaseDuration = 1.15f, EvolvedDuration = 2.50f, BaseCount = 1, EvolvedCount = 2 });
             AddWeapon(new WeaponDef { Id = "W09", EvolvedId = "WE09", Name = "小剪刀", EvolvedName = "万剪春", Description = "锁定中距离弹射，越弹越快。", EvolvedDescription = "八方齐射，大小交替疾速弹射。", PairedPassiveId = "", AffectedByAmount = true, Targeting = TargetingType.Nearest, BaseDamage = 16, BaseCooldown = 0.95f, EvolvedDamage = 15, EvolvedCooldown = 0.85f, BaseRange = 680, EvolvedRange = 480, BaseSpeed = 620, EvolvedSpeed = 680, BaseDuration = 3.20f, EvolvedDuration = 3.80f, BaseCount = 1, EvolvedCount = 8, BasePierce = 4, EvolvedPierce = 6 });
             AddWeapon(new WeaponDef { Id = "W10", EvolvedId = "WE10", Name = "连珠炮", EvolvedName = "万花筒", AltName = "糖豆机", AltEvolvedName = "糖豆连珠", Description = "逐发追踪最近目标连射。", EvolvedDescription = "8 发穿透追踪弹链。", PairedPassiveId = "P01", IsGunTag = true, AffectedByAmount = true, Targeting = TargetingType.Nearest, BaseDamage = 8, BaseCooldown = 0.72f, EvolvedDamage = 12, EvolvedCooldown = 0.62f, BaseRange = 680, EvolvedRange = 760, BaseSpeed = 880, EvolvedSpeed = 960, BaseDuration = 1.45f, EvolvedDuration = 1.65f, BaseCount = 3, EvolvedCount = 8, BasePierce = 1, EvolvedPierce = 3 });
@@ -167,7 +175,7 @@ namespace TimeSurvival.Core
             AddWeapon(new WeaponDef { Id = "W12", EvolvedId = "WE12", Name = "春联笔", EvolvedName = "三笔春", Description = "蓄力挥出贯穿金墨射线。", EvolvedDescription = "主笔加两侧 45° 贯穿副笔。", PairedPassiveId = "P03", IsGunTag = true, Targeting = TargetingType.Nearest, BaseDamage = 42, BaseCooldown = 1.65f, EvolvedDamage = 60, EvolvedCooldown = 1.40f, BaseRange = 960, EvolvedRange = 1150, BaseDuration = 0.80f, EvolvedDuration = 0.60f, BaseCount = 1, EvolvedCount = 1 });
             AddWeapon(new WeaponDef { Id = "W13", EvolvedId = "WE13", Name = "跳跳糖", EvolvedName = "回响糖", Description = "抛物弹跳爆弹，逐跳略衰。", EvolvedDescription = "更多弹跳并附原地二次爆。", PairedPassiveId = "P04", IsGunTag = true, AffectedByAmount = true, Targeting = TargetingType.Nearest, BaseDamage = 32, BaseCooldown = 1.90f, EvolvedDamage = 44, EvolvedCooldown = 1.55f, BaseRange = 145, EvolvedRange = 185, BaseCount = 1, EvolvedCount = 1, BasePierce = 2, EvolvedPierce = 5 });
             AddWeapon(new WeaponDef { Id = "W14", EvolvedId = "WE14", Name = "仙女棒", EvolvedName = "双旋花", Description = "锁定最近目标持续星束。", EvolvedDescription = "反向双束旋转 360° 扫场。", PairedPassiveId = "P05", IsGunTag = true, AffectedByDuration = true, Targeting = TargetingType.Nearest, BaseDamage = 7, BaseCooldown = 2.05f, EvolvedDamage = 10, EvolvedCooldown = 1.80f, BaseRange = 680, EvolvedRange = 840, BaseDuration = 2.00f, EvolvedDuration = 2.40f, BaseCount = 1, EvolvedCount = 2 });
-            AddWeapon(new WeaponDef { Id = "W15", EvolvedId = "WE15", Name = "团圆勺", EvolvedName = "大团圆", Description = "钩索持续牵引并碰撞周边。", EvolvedDescription = "3 条连锁牵引并定身。", PairedPassiveId = "P06", IsGunTag = true, AffectedByAmount = true, Targeting = TargetingType.Nearest, BaseDamage = 14, BaseCooldown = 1.60f, EvolvedDamage = 22, EvolvedCooldown = 1.35f, BaseRange = 580, EvolvedRange = 680, BaseSpeed = 820, EvolvedSpeed = 900, BaseDuration = 0.35f, EvolvedDuration = 0.40f, BaseCount = 1, EvolvedCount = 3 });
+            AddWeapon(new WeaponDef { Id = "W15", EvolvedId = "WE15", Name = "团圆勺", EvolvedName = "大团圆", Description = "钩索牵引并碰撞周边，L3 起牵引回气。", EvolvedDescription = "3 条连锁牵引、定身并强力吸血。", PairedPassiveId = "P06", IsGunTag = true, AffectedByAmount = true, Targeting = TargetingType.Nearest, BaseDamage = 14, BaseCooldown = 1.60f, EvolvedDamage = 22, EvolvedCooldown = 1.35f, BaseRange = 580, EvolvedRange = 680, BaseSpeed = 820, EvolvedSpeed = 900, BaseDuration = 0.35f, EvolvedDuration = 0.40f, BaseCount = 1, EvolvedCount = 3 });
             AddWeapon(new WeaponDef { Id = "W16", EvolvedId = "WE16", Name = "小门神", EvolvedName = "双门神", Description = "脚下部署自动射击炮台。", EvolvedDescription = "双管炮台，到期喜庆爆开。", PairedPassiveId = "P07", IsGunTag = true, AffectedByAmount = true, AffectedByDuration = true, Targeting = TargetingType.Turret, BaseDamage = 10, BaseCooldown = 3.80f, EvolvedDamage = 15, EvolvedCooldown = 3.20f, BaseRange = 560, EvolvedRange = 640, BaseSpeed = 840, EvolvedSpeed = 920, BaseDuration = 10.5f, EvolvedDuration = 13.0f, BaseCount = 1, EvolvedCount = 2 });
             AddWeapon(new WeaponDef { Id = "W17", EvolvedId = "WE17", Name = "许愿灯", EvolvedName = "满天愿", Description = "外散追踪导弹分锁小热闹。", EvolvedDescription = "更多天灯，首爆后再落一波。", PairedPassiveId = "P08", IsGunTag = true, AffectedByAmount = true, Targeting = TargetingType.Nearest, BaseDamage = 18, BaseCooldown = 1.90f, EvolvedDamage = 26, EvolvedCooldown = 1.60f, BaseRange = 125, EvolvedRange = 150, BaseSpeed = 540, EvolvedSpeed = 620, BaseDuration = 3.2f, EvolvedDuration = 3.8f, BaseCount = 3, EvolvedCount = 5 });
         }
@@ -300,6 +308,20 @@ namespace TimeSurvival.Core
             bool useAlt = w.Id == "W10" && heroId != "C06";
             if (evolved) return useAlt ? w.AltEvolvedName : w.EvolvedName;
             return useAlt ? w.AltName : w.Name;
+        }
+
+        public static int ClampDifficulty(int difficulty)
+        {
+            if (difficulty < 1) return 1;
+            if (difficulty > MaxDifficulty) return MaxDifficulty;
+            return difficulty;
+        }
+
+        public static string GetDifficultyLabel(GameMode mode, int difficulty)
+        {
+            if (mode == GameMode.Endless) return "无尽守岁";
+            int idx = ClampDifficulty(difficulty) - 1;
+            return $"难度 {DifficultyRoman[idx]} · {DifficultyNames[idx]}";
         }
     }
 }

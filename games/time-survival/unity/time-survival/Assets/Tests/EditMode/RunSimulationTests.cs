@@ -470,11 +470,109 @@ namespace TimeSurvival.Tests
             Assert.AreEqual(24, first);
             Assert.AreEqual(24, sim.Enemies.Count);
 
-            for (int i = 0; i < 8; i++) sim.TriggerDebugSpawnWave(24);
+            for (int i = 0; i < 10; i++) sim.TriggerDebugSpawnWave(24);
             int alive = sim.Enemies.Count(e => e.Alive);
             Assert.LessOrEqual(alive, GameCatalog.EnemyCap);
             Assert.AreEqual(GameCatalog.EnemyCap, alive);
             Assert.AreEqual(0, sim.TriggerDebugSpawnWave(24));
+        }
+
+        [Test]
+        public void FiniteMap_BlocksWallsAndWater_AllowsArchwayDoorAndBridgeCrossing()
+        {
+            var m01 = MapLayout.CreateForStage("M01");
+            // Paifang center doorway (0, 650) is walkable!
+            Assert.IsTrue(m01.IsWalkable(0f, 650f, 18f), "M01 Paifang center doorway should be walkable.");
+            // Paifang left & right pillars block movement!
+            Assert.IsFalse(m01.IsWalkable(-200f, 650f, 18f), "M01 Paifang left pillar should block movement.");
+            Assert.IsFalse(m01.IsWalkable(200f, 650f, 18f), "M01 Paifang right pillar should block movement.");
+            // Northern canal water blocks at x=0, bridge deck allows crossing at x=1050!
+            Assert.IsFalse(m01.IsWalkable(0f, 1380f, 18f), "M01 canal water should block movement.");
+            Assert.IsTrue(m01.IsWalkable(1050f, 1380f, 18f), "M01 stone bridge deck should be walkable.");
+
+            // M03 courtyard Moon Gate doorway passes through cleanly
+            var m03 = MapLayout.CreateForStage("M03");
+            Assert.IsTrue(m03.IsWalkable(0f, 780f, 18f), "M03 Moon Gate center doorway should be walkable.");
+            Assert.IsFalse(m03.IsWalkable(-240f, 780f, 18f), "M03 Moon Gate side wall should block.");
+            Assert.IsFalse(m03.IsWalkable(-1760f, 400f, 18f), "M03 west pond water should block.");
+            Assert.IsTrue(m03.IsWalkable(-1760f, 0f, 18f), "M03 west pond bridge should be walkable.");
+        }
+
+        [Test]
+        public void WeaponLifesteal_HealsDamagedPlayerOnHit()
+        {
+            var sim = new RunSimulation(GameMode.Standard, "C01", "M01", 404u, null, _profile);
+            sim.Weapons.Clear();
+            sim.Weapons.Add(new WeaponSlotState { WeaponId = "W07", Level = 4, Evolved = false, CooldownTimer = 0f });
+            sim.HitPlayer(40);
+            int hpAfterHit = sim.PlayerHp;
+            Assert.Less(hpAfterHit, sim.PlayerMaxHp);
+            sim.SpawnEnemyAtRing("E01", EnemyKind.Normal, false, 80f, 0f);
+            for (int i = 0; i < 40; i++) sim.Step(Vec2.Zero);
+            Assert.Greater(sim.PlayerHp, hpAfterHit, "W07 L4+ should heal player via lifesteal on hit.");
+            Assert.IsTrue(sim.Events.Any(e => e.Type == FxEventType.PickupHeal));
+        }
+
+        [Test]
+        public void DestructibleBrazier_ShattersAndDropsHealOrGold()
+        {
+            var sim = new RunSimulation(GameMode.Standard, "C01", "M01", 505u, null, _profile);
+            sim.Destructibles.Clear();
+            sim.Pickups.Clear();
+            sim.SpawnBrazierAtWalkableSpot(0f, 0f, 200f, 0f);
+            sim.Weapons.Clear();
+            sim.Weapons.Add(new WeaponSlotState { WeaponId = "W07", Level = 6, CooldownTimer = 0f });
+            sim.Step(Vec2.Zero);
+            Assert.AreEqual(0, sim.Destructibles.Count, "Brazier should shatter after player aura hits it.");
+            bool dropped = sim.Pickups.Any(p => p.ItemId == "ITEM03" || p.ItemId == "ITEM04" || p.ItemId == "ITEM02")
+                || sim.Events.Any(e => e.Type == FxEventType.PickupHeal || e.Type == FxEventType.PickupFortune);
+            Assert.IsTrue(dropped, "Breaking a brazier must drop a heal or gold item.");
+        }
+
+        [Test]
+        public void OpeningWave_SpawnsLivelyHordeAtStart()
+        {
+            var sim = new RunSimulation(GameMode.Standard, "C01", "M01", 606u, null, _profile);
+            sim.Step(Vec2.Zero);
+            Assert.GreaterOrEqual(sim.Enemies.Count, 14, $"Expected >=14 opening horde enemies, got {sim.Enemies.Count}");
+            Assert.AreEqual(200, GameCatalog.EnemyCap);
+        }
+
+        [Test]
+        public void DifficultyProgression_UnlocksSequentiallyAndUnlocksAllViaDevHelper()
+        {
+            Assert.AreEqual(0, _profile.GetStageHighestCleared("M01"));
+            Assert.IsTrue(_profile.IsDifficultyUnlocked("M01", 1));
+            Assert.IsFalse(_profile.IsDifficultyUnlocked("M01", 2));
+            Assert.IsFalse(_profile.IsEndlessUnlocked("M01"));
+
+            // Clear Difficulty I -> unlocks II only
+            _profile.ApplyRunSettlement("diff_1", new RunSummary
+            {
+                Mode = GameMode.Standard, Difficulty = 1, Outcome = RunOutcome.Victory,
+                HeroId = "C01", StageId = "M01", ElapsedSeconds = 900f
+            });
+            Assert.AreEqual(1, _profile.GetStageHighestCleared("M01"));
+            Assert.IsTrue(_profile.IsDifficultyUnlocked("M01", 2));
+            Assert.IsFalse(_profile.IsDifficultyUnlocked("M01", 3));
+            Assert.IsFalse(_profile.IsDifficultyUnlocked("M02", 2)); // M02 independent
+
+            // Enemy scaling check between Difficulty I and V
+            var sim1 = new RunSimulation(GameMode.Standard, "C01", "M01", 10u, null, _profile, difficulty: 1);
+            var sim5 = new RunSimulation(GameMode.Standard, "C01", "M01", 10u, null, _profile, difficulty: 5);
+            var e1 = sim1.SpawnEnemyAtRing("E01", EnemyKind.Normal, false, 300f, 0f);
+            var e5 = sim5.SpawnEnemyAtRing("E01", EnemyKind.Normal, false, 300f, 0f);
+            Assert.Greater(e5.MaxHp, e1.MaxHp * 2);
+            Assert.Greater(e5.Damage, e1.Damage);
+
+            // Dev unlock all stages and difficulties
+            _profile.UnlockAllStagesAndDifficultiesDev();
+            foreach (var s in GameCatalog.StageList)
+            {
+                Assert.AreEqual(GameCatalog.MaxDifficulty, _profile.GetStageHighestCleared(s.Id));
+                Assert.IsTrue(_profile.IsDifficultyUnlocked(s.Id, 5));
+                Assert.IsTrue(_profile.IsEndlessUnlocked(s.Id));
+            }
         }
     }
 }

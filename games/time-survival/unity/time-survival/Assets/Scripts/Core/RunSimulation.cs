@@ -21,10 +21,17 @@ namespace TimeSurvival.Core
 
         public readonly string RunId;
         public readonly GameMode Mode;
+        public readonly int Difficulty;
         public readonly HeroDef Hero;
         public readonly StageDef Stage;
+        public readonly MapLayout Map;
         public readonly DeterministicRng Rng;
         public readonly Dictionary<string, int> UpgradeSnapshot;
+
+        private float DiffHpMult => Mode == GameMode.Endless ? 1.35f : GameCatalog.DifficultyHpMult[Difficulty - 1];
+        private float DiffDmgMult => Mode == GameMode.Endless ? 1.20f : GameCatalog.DifficultyDmgMult[Difficulty - 1];
+        private float DiffDensityMult => Mode == GameMode.Endless ? 1.25f : GameCatalog.DifficultyDensityMult[Difficulty - 1];
+        private float DiffFortuneMult => Mode == GameMode.Endless ? 1.50f : GameCatalog.DifficultyFortuneMult[Difficulty - 1];
 
         public RunPhase Phase { get; private set; } = RunPhase.Active;
         public RunOutcome Outcome { get; private set; } = RunOutcome.None;
@@ -82,6 +89,7 @@ namespace TimeSurvival.Core
         public readonly List<ProjectileState> Projectiles = new List<ProjectileState>();
         public readonly List<GroundZoneState> GroundZones = new List<GroundZoneState>();
         public readonly List<PickupState> Pickups = new List<PickupState>();
+        public readonly List<DestructibleState> Destructibles = new List<DestructibleState>();
 
         // Choice & Chest queue
         public readonly List<ChoiceOption> CurrentChoices = new List<ChoiceOption>();
@@ -113,6 +121,9 @@ namespace TimeSurvival.Core
         private readonly HashSet<string> _firedEvents = new HashSet<string>();
         private readonly HashSet<string> _firedWarnings = new HashSet<string>();
         private float _tangyuanCooldown = 0f;
+        private float _goldBagCooldown = 0f;
+        private float _lifestealCooldown = 0f;
+        private float _brazierSpawnTimer = 14f;
         private readonly Queue<DelayedAction> _delayedActions = new Queue<DelayedAction>();
         private readonly HashSet<int> _bossSeenMilestones = new HashSet<int>();
         private readonly SaveProfileStore _profile;
@@ -130,12 +141,15 @@ namespace TimeSurvival.Core
             string stageId,
             uint seed,
             Dictionary<string, int> activeUpgrades = null,
-            SaveProfileStore profile = null)
+            SaveProfileStore profile = null,
+            int difficulty = 1)
         {
             RunId = $"run_{seed}_{DateTime.UtcNow.Ticks}";
             Mode = mode;
+            Difficulty = GameCatalog.ClampDifficulty(difficulty);
             Hero = GameCatalog.Heroes.TryGetValue(heroId ?? "C01", out var h) ? h : GameCatalog.Heroes["C01"];
             Stage = GameCatalog.Stages.TryGetValue(stageId ?? "M01", out var st) ? st : GameCatalog.Stages["M01"];
+            Map = MapLayout.CreateForStage(Stage.Id);
             Rng = new DeterministicRng(seed);
             UpgradeSnapshot = activeUpgrades != null ? new Dictionary<string, int>(activeUpgrades) : new Dictionary<string, int>();
             _profile = profile;
@@ -158,6 +172,9 @@ namespace TimeSurvival.Core
             AddWeapon(Hero.StartWeaponId);
             MarkDiscovery(Hero.Id);
             MarkDiscovery(Stage.Id);
+
+            // Place 6 destructible lantern braziers on walkable arena spots
+            for (int i = 0; i < 6; i++) SpawnBrazierAtWalkableSpot(380f, 1650f);
         }
 
         private int GetUpgradeLv(string id) => UpgradeSnapshot.TryGetValue(id, out int lv) ? lv : 0;
@@ -381,6 +398,14 @@ namespace TimeSurvival.Core
             if (PlayerInvulnTimer > 0f) PlayerInvulnTimer -= FixedDt;
             if (PlayerSlowTimer > 0f) PlayerSlowTimer -= FixedDt;
             if (_tangyuanCooldown > 0f) _tangyuanCooldown -= FixedDt;
+            if (_goldBagCooldown > 0f) _goldBagCooldown -= FixedDt;
+            if (_lifestealCooldown > 0f) _lifestealCooldown -= FixedDt;
+            _brazierSpawnTimer -= FixedDt;
+            if (_brazierSpawnTimer <= 0f)
+            {
+                _brazierSpawnTimer = 14f;
+                if (Destructibles.Count < 8) SpawnBrazierAtWalkableSpot(420f, 1950f);
+            }
             if (ActiveWarningTimer > 0f)
             {
                 ActiveWarningTimer -= FixedDt;
@@ -397,11 +422,14 @@ namespace TimeSurvival.Core
                 else _delayedActions.Enqueue(da);
             }
 
-            // 2. Spawning & movement
+            // 2. Spawning & movement (finite handcrafted map collision!)
             UpdateWavesAndEvents();
             float playerSpeed = 250f * ComputeMoveSpeedMult() * (PlayerSlowTimer > 0f ? 0.80f : 1f);
-            PlayerX += dir.X * playerSpeed * FixedDt;
-            PlayerY += dir.Y * playerSpeed * FixedDt;
+            float nextPx = PlayerX + dir.X * playerSpeed * FixedDt;
+            float nextPy = PlayerY + dir.Y * playerSpeed * FixedDt;
+            Map.ResolveCircleMove(ref nextPx, ref nextPy, PlayerRadius, isPlayer: true);
+            PlayerX = nextPx;
+            PlayerY = nextPy;
 
             UpdateEnemies(FixedDt);
 
@@ -550,10 +578,10 @@ namespace TimeSurvival.Core
             if (subWave != _lastWaveWindow)
             {
                 _lastWaveWindow = subWave;
-                int waveCount = StatCalculator.ComputeWaveSpawnCount(chapSec, kEff, ComputeCurseBonus());
+                int waveCount = (int)Math.Ceiling(StatCalculator.ComputeWaveSpawnCount(chapSec, kEff, ComputeCurseBonus()) * DiffDensityMult);
                 int count = subWave == 0
-                    ? 6
-                    : (subWave % 2 == 0 ? Math.Max(2, (waveCount + 1) / 2) : Math.Max(2, waveCount / 2));
+                    ? Math.Max(14, (int)Math.Round(14 * DiffDensityMult))
+                    : (subWave % 2 == 0 ? Math.Max(4, (waveCount + 1) / 2) : Math.Max(4, waveCount / 2));
                 int phaseIdx = StatCalculator.ComputePhaseIndex(chapSec);
                 for (int i = 0; i < count; i++)
                 {
@@ -561,6 +589,15 @@ namespace TimeSurvival.Core
                     string eid = PickEnemyForPhaseAndTide(phaseIdx, kEff);
                     SpawnEnemyAtRing(eid, EnemyKind.Normal, false);
                 }
+            }
+
+            // Early opening flank wave at 2.5s for brisk Vampire Survivors pacing right away
+            if (elapsed >= 2.5f && !_firedEvents.Contains("EARLY_FLANK"))
+            {
+                _firedEvents.Add("EARLY_FLANK");
+                int extra = Math.Max(8, (int)Math.Round(8 * DiffDensityMult));
+                for (int i = 0; i < extra && Enemies.Count < GameCatalog.EnemyCap; i++)
+                    SpawnEnemyAtRing(PickEnemyForPhaseAndTide(0, kEff), EnemyKind.Normal, false);
             }
 
             // Fixed Chest01
@@ -676,40 +713,63 @@ namespace TimeSurvival.Core
         public EnemyState SpawnEnemyAtRing(string defId, EnemyKind kind, bool isEnhanced, float? overrideX = null, float? overrideY = null)
         {
             var def = GameCatalog.Enemies[defId];
-            float dx, dy;
+            float sx, sy;
             if (overrideX.HasValue && overrideY.HasValue)
             {
-                dx = overrideX.Value - PlayerX;
-                dy = overrideY.Value - PlayerY;
+                sx = overrideX.Value;
+                sy = overrideY.Value;
             }
             else
             {
-                // Spawn strictly outside the 45-degree portrait camera frustum around the player (tight margin for snappy walk-in)
-                float sideRoll = Rng.Spawn.NextFloat();
-                if (sideRoll < 0.75f)
+                sx = PlayerX;
+                sy = PlayerY;
+                bool found = false;
+                for (int attempt = 0; attempt < 24; attempt++)
                 {
-                    // Left / right off-screen flanks for brisk 2-3s walk-in
-                    dy = Rng.Spawn.Range(-820f, 1050f);
-                    float minX = 680f + Math.Max(0f, dy) * 0.14f;
-                    dx = (Rng.Spawn.NextFloat() < 0.5f ? -1f : 1f) * (minX + Rng.Spawn.Range(30f, 130f));
+                    float dx, dy;
+                    float sideRoll = Rng.Spawn.NextFloat();
+                    if (sideRoll < 0.72f)
+                    {
+                        dy = Rng.Spawn.Range(-820f, 1050f);
+                        float minX = 680f + Math.Max(0f, dy) * 0.14f;
+                        dx = (Rng.Spawn.NextFloat() < 0.5f ? -1f : 1f) * (minX + Rng.Spawn.Range(30f, 220f));
+                    }
+                    else if (sideRoll < 0.86f)
+                    {
+                        dx = Rng.Spawn.Range(-660f, 660f);
+                        dy = -(1220f + Rng.Spawn.Range(40f, 200f));
+                    }
+                    else
+                    {
+                        dx = Rng.Spawn.Range(-820f, 820f);
+                        dy = 2100f + Rng.Spawn.Range(40f, 240f);
+                    }
+                    float cx = PlayerX + dx;
+                    float cy = PlayerY + dy;
+                    if (attempt >= 12)
+                    {
+                        cx = Rng.Spawn.Range(-MapLayout.HalfWidth + 220f, MapLayout.HalfWidth - 220f);
+                        cy = Rng.Spawn.Range(-MapLayout.HalfHeight + 220f, MapLayout.HalfHeight - 220f);
+                        float d2 = (cx - PlayerX) * (cx - PlayerX) + (cy - PlayerY) * (cy - PlayerY);
+                        if (d2 < 540f * 540f) continue;
+                    }
+                    if (Map.IsWalkable(cx, cy, def.Radius + 8f))
+                    {
+                        sx = cx; sy = cy; found = true;
+                        break;
+                    }
                 }
-                else if (sideRoll < 0.90f)
+                if (!found)
                 {
-                    // Bottom off-screen edge
-                    dx = Rng.Spawn.Range(-660f, 660f);
-                    dy = -(1220f + Rng.Spawn.Range(40f, 160f));
-                }
-                else
-                {
-                    // Top off-screen far horizon
-                    dx = Rng.Spawn.Range(-820f, 820f);
-                    dy = 2100f + Rng.Spawn.Range(40f, 160f);
+                    sx = PlayerX + (PlayerX > 0 ? -700f : 700f);
+                    sy = PlayerY + (PlayerY > 0 ? -500f : 500f);
+                    Map.FindNearestWalkable(ref sx, ref sy, def.Radius + 8f);
                 }
             }
-            float sx = overrideX ?? (PlayerX + dx);
-            float sy = overrideY ?? (PlayerY + dy);
 
             StatCalculator.ComputeEnemyStats(def, ElapsedSeconds, ComputeCurseBonus(), isEnhanced, out int hp, out int dmg, out float spd);
+            hp = Math.Max(1, (int)Math.Round(hp * DiffHpMult));
+            dmg = Math.Max(1, (int)Math.Round(dmg * DiffDmgMult));
             bool noDrop = kind == EnemyKind.Summon || kind == EnemyKind.Split;
             var e = new EnemyState
             {
@@ -746,10 +806,131 @@ namespace TimeSurvival.Core
                 Pickups.Remove(existing[0]);
             }
 
-            float angle = Rng.Chests.Range(0f, (float)(Math.PI * 2.0));
-            float dist = Rng.Chests.Range(240f, 320f);
-            SpawnPickup(chestId, PlayerX + (float)Math.Cos(angle) * dist, PlayerY + (float)Math.Sin(angle) * dist, 1);
+            float cx = PlayerX + 280f, cy = PlayerY;
+            for (int i = 0; i < 16; i++)
+            {
+                float angle = Rng.Chests.Range(0f, (float)(Math.PI * 2.0));
+                float dist = Rng.Chests.Range(240f, 420f);
+                float tx = PlayerX + (float)Math.Cos(angle) * dist;
+                float ty = PlayerY + (float)Math.Sin(angle) * dist;
+                if (Map.IsWalkable(tx, ty, 38f)) { cx = tx; cy = ty; break; }
+            }
+            Map.FindNearestWalkable(ref cx, ref cy, 38f);
+            SpawnPickup(chestId, cx, cy, 1);
             MarkDiscovery(chestId);
+        }
+
+        public DestructibleState SpawnBrazierAtWalkableSpot(float minDist, float maxDist, float? overrideX = null, float? overrideY = null)
+        {
+            float bx = overrideX ?? 0f;
+            float by = overrideY ?? 0f;
+            if (!overrideX.HasValue || !overrideY.HasValue)
+            {
+                bool found = false;
+                for (int i = 0; i < 20; i++)
+                {
+                    float a = Rng.Drops.Range(0f, (float)(Math.PI * 2.0));
+                    float d = Rng.Drops.Range(minDist, maxDist);
+                    float tx = PlayerX + (float)Math.Cos(a) * d;
+                    float ty = PlayerY + (float)Math.Sin(a) * d;
+                    if (Map.IsWalkable(tx, ty, 44f)) { bx = tx; by = ty; found = true; break; }
+                }
+                if (!found) return null;
+            }
+            var st = new DestructibleState { Handle = _nextHandle++, DefId = "BRAZIER01", X = bx, Y = by, Radius = 26f, Alive = true };
+            Destructibles.Add(st);
+            return st;
+        }
+
+        private void BreakDestructible(DestructibleState d)
+        {
+            if (!d.Alive) return;
+            d.Alive = false;
+            Events.Add(new FxEvent { Type = FxEventType.Explosion, X = d.X, Y = d.Y, Value = 75f, VisualId = d.DefId });
+            float roll = Rng.Drops.NextFloat();
+            if (roll < 0.45f)
+            {
+                SpawnPickup("ITEM03", d.X, d.Y, 25); // Tangyuan heal!
+            }
+            else if (roll < 0.90f)
+            {
+                int fg = Math.Max(12, (int)Math.Round(StatCalculator.ComputeFortuneDrop(20, ComputeGreedMult(), ComputeCurseBonus()) * DiffFortuneMult));
+                SpawnPickup("ITEM04", d.X, d.Y, fg); // Gold pouch!
+            }
+            else
+            {
+                int fg = Math.Max(4, (int)Math.Round(StatCalculator.ComputeFortuneDrop(5, ComputeGreedMult(), ComputeCurseBonus()) * DiffFortuneMult));
+                SpawnPickup("ITEM02", d.X, d.Y, fg);
+            }
+        }
+
+        private void BreakDestructiblesInCircle(float cx, float cy, float radius)
+        {
+            for (int i = Destructibles.Count - 1; i >= 0; i--)
+            {
+                var d = Destructibles[i];
+                if (!d.Alive) { Destructibles.RemoveAt(i); continue; }
+                float dx = d.X - cx, dy = d.Y - cy;
+                float r = radius + d.Radius;
+                if (dx * dx + dy * dy <= r * r)
+                {
+                    BreakDestructible(d);
+                    Destructibles.RemoveAt(i);
+                }
+            }
+        }
+
+        private void BreakDestructiblesInArc(float centerAngle, float range, float arcDeg)
+        {
+            float halfRad = arcDeg * 0.5f * (float)(Math.PI / 180.0);
+            float rSq = range * range;
+            for (int i = Destructibles.Count - 1; i >= 0; i--)
+            {
+                var d = Destructibles[i];
+                if (!d.Alive) { Destructibles.RemoveAt(i); continue; }
+                float dx = d.X - PlayerX, dy = d.Y - PlayerY;
+                if (dx * dx + dy * dy > rSq + d.Radius * d.Radius) continue;
+                if (arcDeg < 359f)
+                {
+                    float ang = (float)Math.Atan2(dy, dx);
+                    if (Math.Abs(NormalizeAngle(ang - centerAngle)) > halfRad) continue;
+                }
+                BreakDestructible(d);
+                Destructibles.RemoveAt(i);
+            }
+        }
+
+        private void BreakDestructiblesInBeam(float ox, float oy, float angle, float length, float width)
+        {
+            float cx = (float)Math.Cos(angle), cy = (float)Math.Sin(angle);
+            float halfW = width * 0.5f;
+            for (int i = Destructibles.Count - 1; i >= 0; i--)
+            {
+                var d = Destructibles[i];
+                if (!d.Alive) { Destructibles.RemoveAt(i); continue; }
+                float rx = d.X - ox, ry = d.Y - oy;
+                float proj = rx * cx + ry * cy;
+                if (proj < -d.Radius || proj > length + d.Radius) continue;
+                float perp = Math.Abs(-rx * cy + ry * cx);
+                if (perp <= halfW + d.Radius)
+                {
+                    BreakDestructible(d);
+                    Destructibles.RemoveAt(i);
+                }
+            }
+        }
+
+        private void TryLifesteal(int amount, float cdSec)
+        {
+            if (amount <= 0 || PlayerHp <= 0 || PlayerHp >= PlayerMaxHp || _lifestealCooldown > 0f) return;
+            int prev = PlayerHp;
+            PlayerHp = Math.Min(PlayerMaxHp, PlayerHp + amount);
+            int healed = PlayerHp - prev;
+            if (healed > 0)
+            {
+                _lifestealCooldown = cdSec;
+                Events.Add(new FxEvent { Type = FxEventType.PickupHeal, X = PlayerX, Y = PlayerY, Value = healed, Text = "吸血" });
+            }
         }
 
         private void SpawnPickup(string itemId, float x, float y, int value)
@@ -799,13 +980,6 @@ namespace TimeSurvival.Core
                 float dist = (float)Math.Sqrt(dx * dx + dy * dy);
                 float nx = dist > 1e-4f ? dx / dist : 1f;
                 float ny = dist > 1e-4f ? dy / dist : 0f;
-
-                // Despawn far normal enemies
-                if (e.Kind == EnemyKind.Normal && dist > DespawnDist)
-                {
-                    Enemies.RemoveAt(i);
-                    continue;
-                }
 
                 // Active pull displacement (W15/WE15)
                 if (e.PullTimer > 0f)
@@ -944,6 +1118,7 @@ namespace TimeSurvival.Core
                             float step = Math.Min(180f, Math.Max(0f, dist - 120f));
                             e.BlinkTargetX = e.X + nx * step;
                             e.BlinkTargetY = e.Y + ny * step;
+                            Map.FindNearestWalkable(ref e.BlinkTargetX, ref e.BlinkTargetY, e.Radius);
                             e.TelegraphTimer = 0.6f;
                             GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = false, Kind = "blink_warn", X = e.BlinkTargetX, Y = e.BlinkTargetY, Radius = 24f, Life = 0.6f, MaxLife = 0.6f });
                         }
@@ -1009,6 +1184,12 @@ namespace TimeSurvival.Core
                 }
 
                 if (Math.Abs(nx) > 0.05f) e.FacingLeft = nx < 0f;
+
+                // Enforce finite map walls, pillars, and river collision for all enemies
+                float ex = e.X, ey = e.Y;
+                Map.ResolveCircleMove(ref ex, ref ey, e.Radius, isPlayer: false);
+                e.X = ex;
+                e.Y = ey;
 
                 // Soft enemy contact hit on player
                 float hitR = e.Radius + PlayerRadius;
@@ -1173,9 +1354,10 @@ namespace TimeSurvival.Core
                     float range = (evo ? 270f : (slot.Level >= 4 ? 245f : 220f)) * area;
                     float arc = evo ? 360f : (slot.Level >= 2 ? 145f : 135f);
                     firedEv.Value = range;
-                    ApplyArcDamage(baseAngle, range, arc, dmgForHit, def);
+                    bool hitAny = ApplyArcDamage(baseAngle, range, arc, dmgForHit, def);
                     if (!evo && slot.Level >= 6)
-                        ApplyArcDamage(baseAngle + (float)Math.PI, range, arc, dmgForHit * 0.6f, def);
+                        hitAny |= ApplyArcDamage(baseAngle + (float)Math.PI, range, arc, dmgForHit * 0.6f, def);
+                    if (evo && hitAny) TryLifesteal(3, 1.2f);
                     break;
                 }
                 case "W02": // Tanghulu linear pierce (flies well past viewport edges!)
@@ -1226,7 +1408,7 @@ namespace TimeSurvival.Core
                         var tgt = FindNearestEnemy(580f * rng);
                         float zx = tgt != null ? tgt.X + Rng.Spawn.Range(-70f, 70f) : PlayerX + Rng.Spawn.Range(-340f, 340f);
                         float zy = tgt != null ? tgt.Y + Rng.Spawn.Range(-70f, 70f) : PlayerY + Rng.Spawn.Range(-340f, 340f);
-                        GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = true, Kind = "sugar", X = zx, Y = zy, Radius = rad, Life = life, MaxLife = life, TickInterval = 0.5f, Damage = dmgForHit, SlowPct = evo ? 0.20f : 0f });
+                        GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = true, Kind = "sugar", X = zx, Y = zy, Radius = rad, Life = life, MaxLife = life, TickInterval = 0.5f, Damage = dmgForHit, SlowPct = evo ? 0.20f : 0f, LifestealOnHit = evo });
                     }
                     break;
                 }
@@ -1256,7 +1438,12 @@ namespace TimeSurvival.Core
                     firedEv.Value = rad;
                     float slow = evo ? 0.35f : (slot.Level >= 4 ? 0.30f : 0.20f);
                     float vuln = evo ? 0.15f : (slot.Level >= 6 ? 0.10f : 0f);
-                    ApplyRadialDamage(PlayerX, PlayerY, rad, dmgForHit, slowPct: slow, slowSec: 0.9f, vulnPct: vuln, vulnSec: 0.9f);
+                    bool hitAny = ApplyRadialDamage(PlayerX, PlayerY, rad, dmgForHit, slowPct: slow, slowSec: 0.9f, vulnPct: vuln, vulnSec: 0.9f);
+                    if (hitAny)
+                    {
+                        if (evo) TryLifesteal(2, 1.2f);
+                        else if (slot.Level >= 4) TryLifesteal(1, 2.0f);
+                    }
                     break;
                 }
                 case "W08": // Giant firecracker
@@ -1343,15 +1530,18 @@ namespace TimeSurvival.Core
                     if (tgt == null) return;
                     float ang = (float)Math.Atan2(tgt.Y - PlayerY, tgt.X - PlayerX);
                     float len = (evo ? 1150f : 960f) * rng;
-                    float wid = (evo ? 52f : (slot.Level >= 4 ? 46f : 38f)) * area;
+                    float wid = (evo ? 58f : (slot.Level >= 4 ? 50f : 42f)) * area;
                     ApplyBeamDamage(PlayerX, PlayerY, ang, len, wid, dmgForHit);
-                    Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = PlayerX, Y = PlayerY, IsBeam = true, BeamAngle = ang, BeamLength = len, BeamWidth = wid, Life = 0.25f, MaxLife = 0.25f });
+                    Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = PlayerX, Y = PlayerY, IsBeam = true, BeamAngle = ang, BeamLength = len, BeamWidth = wid, Life = 0.34f, MaxLife = 0.34f });
                     if (evo || slot.Level >= 6)
                     {
                         float subLen = evo ? 640f : 360f;
+                        float subWid = 32f * area;
                         float subPct = evo ? 0.70f : 0.45f;
-                        ApplyBeamDamage(tgt.X, tgt.Y, ang + 0.785f, subLen, 28f * area, dmgForHit * subPct);
-                        ApplyBeamDamage(tgt.X, tgt.Y, ang - 0.785f, subLen, 28f * area, dmgForHit * subPct);
+                        ApplyBeamDamage(tgt.X, tgt.Y, ang + 0.785f, subLen, subWid, dmgForHit * subPct);
+                        ApplyBeamDamage(tgt.X, tgt.Y, ang - 0.785f, subLen, subWid, dmgForHit * subPct);
+                        Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = tgt.X, Y = tgt.Y, IsBeam = true, BeamAngle = ang + 0.785f, BeamLength = subLen, BeamWidth = subWid, Life = 0.30f, MaxLife = 0.30f });
+                        Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = tgt.X, Y = tgt.Y, IsBeam = true, BeamAngle = ang - 0.785f, BeamLength = subLen, BeamWidth = subWid, Life = 0.30f, MaxLife = 0.30f });
                     }
                     break;
                 }
@@ -1409,11 +1599,15 @@ namespace TimeSurvival.Core
                         exclude.Add(tgt.Handle);
                         float colDmg = dmgForHit * ((evo || slot.Level >= 4) ? 0.75f : 0.50f);
                         DamageEnemy(tgt, dmgForHit, 0f, 0f, (evo || slot.Level >= 6) ? 0.50f : 0f, 0f);
+                        if (evo) TryLifesteal(2, 1.0f);
+                        else if (slot.Level >= 3) TryLifesteal(1, 1.5f);
+                        float d = (float)Math.Sqrt((tgt.X - PlayerX) * (tgt.X - PlayerX) + (tgt.Y - PlayerY) * (tgt.Y - PlayerY));
+                        float ropeAng = (float)Math.Atan2(tgt.Y - PlayerY, tgt.X - PlayerX);
+                        Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = PlayerX, Y = PlayerY, IsBeam = true, BeamAngle = ropeAng, BeamLength = Math.Max(60f, d), BeamWidth = 36f, Life = 0.40f, MaxLife = 0.40f });
                         if (tgt.DefId != "B01")
                         {
                             float res = tgt.DefId == "E04" || tgt.DefId == "EL01" ? 0.5f : 1f;
                             float pull = (evo ? 260f : 210f) * res;
-                            float d = (float)Math.Sqrt((tgt.X - PlayerX) * (tgt.X - PlayerX) + (tgt.Y - PlayerY) * (tgt.Y - PlayerY));
                             if (d > 20f)
                             {
                                 float nx = (PlayerX - tgt.X) / d, ny = (PlayerY - tgt.Y) / d;
@@ -1572,6 +1766,8 @@ namespace TimeSurvival.Core
                     continue;
                 }
 
+                BreakDestructiblesInCircle(p.X, p.Y, p.Radius);
+
                 // Player projectile hit checks (index loop safe against E05 split!)
                 int enemyCount = Enemies.Count;
                 for (int ei = 0; ei < enemyCount; ei++)
@@ -1658,13 +1854,15 @@ namespace TimeSurvival.Core
                 if (z.TickTimer <= 0f)
                 {
                     z.TickTimer = z.TickInterval;
-                    ApplyRadialDamage(z.X, z.Y, z.Radius, z.Damage, z.SlowPct, 0.7f, z.VulnPct, 0.7f);
+                    bool hitAny = ApplyRadialDamage(z.X, z.Y, z.Radius, z.Damage, z.SlowPct, 0.7f, z.VulnPct, 0.7f);
+                    if (hitAny && z.LifestealOnHit) TryLifesteal(1, 1.8f);
                 }
             }
         }
 
-        private void ApplyArcDamage(float centerAngle, float range, float arcDeg, float rawDmg, WeaponDef def)
+        private bool ApplyArcDamage(float centerAngle, float range, float arcDeg, float rawDmg, WeaponDef def)
         {
+            BreakDestructiblesInArc(centerAngle, range, arcDeg);
             float halfRad = arcDeg * 0.5f * (float)(Math.PI / 180.0);
             float rSq = range * range;
             bool hitAny = false;
@@ -1688,10 +1886,12 @@ namespace TimeSurvival.Core
             {
                 Events.Add(new FxEvent { Type = FxEventType.ScreenShake, Value = 1.6f });
             }
+            return hitAny;
         }
 
         private void ApplyBeamDamage(float ox, float oy, float angle, float length, float width, float rawDmg)
         {
+            BreakDestructiblesInBeam(ox, oy, angle, length, width);
             float cx = (float)Math.Cos(angle), cy = (float)Math.Sin(angle);
             float halfW = width * 0.5f;
             int enemyCount = Enemies.Count;
@@ -1714,8 +1914,10 @@ namespace TimeSurvival.Core
             ApplyRadialDamage(x, y, radius, rawDmg);
         }
 
-        private void ApplyRadialDamage(float x, float y, float radius, float rawDmg, float slowPct = 0f, float slowSec = 0f, float vulnPct = 0f, float vulnSec = 0f)
+        private bool ApplyRadialDamage(float x, float y, float radius, float rawDmg, float slowPct = 0f, float slowSec = 0f, float vulnPct = 0f, float vulnSec = 0f)
         {
+            BreakDestructiblesInCircle(x, y, radius);
+            bool hitAny = false;
             int enemyCount = Enemies.Count;
             for (int ei = 0; ei < enemyCount; ei++)
             {
@@ -1723,8 +1925,9 @@ namespace TimeSurvival.Core
                 if (!e.Alive) continue;
                 float dx = e.X - x, dy = e.Y - y;
                 float r = radius + e.Radius;
-                if (dx * dx + dy * dy <= r * r) DamageEnemy(e, rawDmg, 0f, slowPct, 0f, vulnPct, vulnSec, slowSec);
+                if (dx * dx + dy * dy <= r * r) { DamageEnemy(e, rawDmg, 0f, slowPct, 0f, vulnPct, vulnSec, slowSec); hitAny = true; }
             }
+            return hitAny;
         }
 
         private bool DamageEnemy(EnemyState e, float rawDmg, float knockbackPx, float slowPct, float stunSec, float vulnPct, float vulnSec = 2.0f, float slowSec = 0.7f)
@@ -1803,7 +2006,7 @@ namespace TimeSurvival.Core
             // Fortune drop (instant for elite/boss, ground drop for normal)
             if (e.Kind == EnemyKind.Elite)
             {
-                int fg = StatCalculator.ComputeFortuneDrop(e.FortuneAmount, ComputeGreedMult(), ComputeCurseBonus());
+                int fg = Math.Max(1, (int)Math.Round(StatCalculator.ComputeFortuneDrop(e.FortuneAmount, ComputeGreedMult(), ComputeCurseBonus()) * DiffFortuneMult));
                 AddFortuneImmediate(fg);
                 if (e.IsEnhanced)
                 {
@@ -1823,7 +2026,7 @@ namespace TimeSurvival.Core
             else if (e.Kind == EnemyKind.Boss)
             {
                 KilledBoss = true;
-                int fg = StatCalculator.ComputeFortuneDrop(e.FortuneAmount, ComputeGreedMult(), ComputeCurseBonus());
+                int fg = Math.Max(1, (int)Math.Round(StatCalculator.ComputeFortuneDrop(e.FortuneAmount, ComputeGreedMult(), ComputeCurseBonus()) * DiffFortuneMult));
                 AddFortuneImmediate(fg);
                 SpawnPickup("CHEST02", e.X, e.Y, 1);
                 UnlockAch("A02");
@@ -1835,16 +2038,24 @@ namespace TimeSurvival.Core
                 float chance = Math.Min(1f, e.FortuneChance * ComputeLuckMult());
                 if (Rng.Drops.Chance(chance))
                 {
-                    int fg = StatCalculator.ComputeFortuneDrop(e.FortuneAmount, ComputeGreedMult(), ComputeCurseBonus());
+                    int fg = Math.Max(1, (int)Math.Round(StatCalculator.ComputeFortuneDrop(e.FortuneAmount, ComputeGreedMult(), ComputeCurseBonus()) * DiffFortuneMult));
                     SpawnPickup("ITEM02", e.X + 10f, e.Y, fg);
                 }
             }
 
-            // Low-HP Tangyuan mercy drop (HP <= 35%, 5%, 25s cooldown)
-            if (PlayerHp <= PlayerMaxHp * 0.35f && _tangyuanCooldown <= 0f && Rng.Drops.Chance(0.05f))
+            // Vampire Survivors random Heal (at ANY HP!) & Gold Pouch drops
+            float healChance = (PlayerHp <= PlayerMaxHp * 0.40f ? 0.060f : 0.022f) * ComputeLuckMult();
+            if (_tangyuanCooldown <= 0f && Rng.Drops.Chance(Math.Min(0.25f, healChance)))
             {
-                _tangyuanCooldown = 25f;
-                SpawnPickup("ITEM03", e.X - 10f, e.Y, 30);
+                _tangyuanCooldown = 6.0f;
+                SpawnPickup("ITEM03", e.X - 10f, e.Y, 25);
+            }
+            float bagChance = 0.028f * ComputeLuckMult();
+            if (_goldBagCooldown <= 0f && Rng.Drops.Chance(Math.Min(0.20f, bagChance)))
+            {
+                _goldBagCooldown = 5.0f;
+                int fg = Math.Max(10, (int)Math.Round(StatCalculator.ComputeFortuneDrop(18, ComputeGreedMult(), ComputeCurseBonus()) * DiffFortuneMult));
+                SpawnPickup("ITEM04", e.X + 12f, e.Y - 8f, fg);
             }
 
             // Kill achievements
@@ -1923,10 +2134,10 @@ namespace TimeSurvival.Core
                     Events.Add(new FxEvent { Type = FxEventType.LevelUp, X = PlayerX, Y = PlayerY, Value = Level });
                 }
             }
-            else if (p.ItemId == "ITEM02")
+            else if (p.ItemId == "ITEM02" || p.ItemId == "ITEM04")
             {
                 AddFortuneImmediate(p.Value);
-                Events.Add(new FxEvent { Type = FxEventType.PickupFortune, X = p.X, Y = p.Y, Value = p.Value });
+                Events.Add(new FxEvent { Type = FxEventType.PickupFortune, X = p.X, Y = p.Y, Value = p.Value, VisualId = p.ItemId });
             }
             else if (p.ItemId == "ITEM03")
             {
@@ -2482,6 +2693,7 @@ namespace TimeSurvival.Core
             return new RunSummary
             {
                 Mode = Mode,
+                Difficulty = Difficulty,
                 Outcome = Outcome,
                 HeroId = Hero.Id,
                 StageId = Stage.Id,

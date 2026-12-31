@@ -231,3 +231,74 @@ powershell -ExecutionPolicy Bypass -File games/time-survival/unity/serve-webgl.p
    - 连续氛围层：**缓慢旋转金芒射线、呼吸光晕、8 字轨迹漂浮的专属起始武器挂件**；
    - **点击互动**：轻点首页搭档触发双跳欢呼、12 枚彩带星芒喷发与节日祝福气泡（5 句轮换），不遮挡也不阻断 `出发准备` 与 `开始守岁` 按钮。
    - 若后续为 `C02–C06` 补齐多方向立绘（`_side` / `_side_walk` / `_attack`），该管理器会自动发现并无缝接入切帧。
+
+---
+
+## v14 更新记录（`C02–C06` 五位搭档精绘重制 · 敞盖发光宝箱）
+
+已使用 Nano Banana 3 生成并完成切图、打包（增量导出仅 **20s**）、**35/35 Tuanjie EditMode 测试** 与 **WebGL `http://127.0.0.1:8080/?v=14`（0 控制台报错，90–179 FPS）** 实机截图核验：
+
+1. **五位搭档精绘立绘全量替换**（与 `C01 福羊` 统一水彩墨线立体书剪纸画风，脚底齐平、零洋红边）：
+   - `C02.png`（石墩墩：青石小狮灵、红绳金铃与吉祥结）
+   - `C03.png`（小春燕：衔柳展翅、桃花小坎肩）
+   - `C04.png`（年年：双髻红袄怀抱大锦鲤）
+   - `C05.png`（剪春：双髻棉袄手持红金剪刀与窗花）
+   - `C06.png`（小掌柜：瓜皮帽红金马甲、手拿算盘与鞭炮串）
+2. **敞盖发光宝箱替换**：`CHEST01_open.png`（敞盖满溢金元宝与红包）与暖金调色版 `CHEST02_open.png` 已替换旧闭盖图，开匣动画瞬间视觉反馈清晰饱满。
+
+---
+
+## v15 更新记录（全部 6 位搭档对标福羊补齐 6 姿态多方向图集）
+
+已补齐 **石墩墩 `C02`、小春燕 `C03`、年年 `C04`、剪春 `C05`、小掌柜 `C06`** 共 **30 张**多方向立绘（每角色完整 6 帧：`_front`、`_back`、`_side`、`_side_walk`、`_attack`、`_hit`，同步 `{id}.png` 为 `_front` 供 UI 卡片使用），并升级通用切帧逻辑：
+
+1. **通用多方向切帧**：
+   - `PopupBookWorldView.UpdateHero()` 移除 `heroId == "C01"` 硬编码，只要存在 `{heroId}_front` 即自动启用全部 6 位搭档的四向移动、行走 A/B 交替、出招与受击切帧（并统一比例 `0.64f * heroScale`）。
+   - `HomeHeroShowcaseAnimator.LoadHeroSprites()` 对所有搭档通用加载 `_front`、`_side`、`_side_walk`、`_attack`，首页展示与点击欢呼全部支持多姿态切帧。
+2. **WebGL 自动防缓存修复**：在 `Assets/WebGLTemplates/PortraitPaper/index.html` 与当前 `Builds/WebGL/index.html` 为 `WebGL.loader.js / .data / .framework.js / .wasm` 追加 `?v=Date.now()`，彻底避免浏览器混用旧缓存包体报错。
+3. **验证结果**：35/35 纯 C# & Tuanjie EditMode 测试全绿，WebGL 导出成功（`EXIT_CODE=0`），`http://127.0.0.1:8080/?v=15b` 实机核验 **0 控制台报错**（首页 **180 FPS** / 战斗 **90–120 FPS**）。
+
+## v16 更新记录（首页直切、出发准备重构、难度 I–V 逐级解锁、射线/钩索特效重做与特效图鉴）
+
+已完成全部 9 项优化与功能新增：
+
+1. **首页直切与入口重构**：
+   - `PortraitUIController.BuildHome()` 新增标题牌下方的场景 `‹ ›` 切换条（联动实时切换首页背景与氛围）及搭档两侧圆形 `‹ ›` 切换箭头，补充高对比角色铭牌与顶部摘要条。
+   - 移除重复的 `更换 >` 按钮与首页模式切换条；点击 **`开始守岁`** 改为进入 **`出发准备`** 页面（而非直接进局）。
+2. **「出发准备」游戏化战备台重构**：
+   - 采用全屏场景插画暗角底图 + 场景微缩预览卡片（带 `‹ ›` 切换、已通关印章、`选场景`）+ 搭档简报卡片（带 `‹ ›` 切换、初始武器图标胶囊、生效强化数、`选搭档`）。
+   - 将 **`守岁局 / 无尽守岁`** 模式切换移入出发准备页，并新增 **难度 `I–V` 印章选择区** 及实时倍率栏（生命 / 伤害 / 密度 / 福气）。
+3. **分场景难度 `I–V` 与无尽模式逐级解锁**：
+   - `GameModels.cs`、`GameCatalog.cs`、`SaveProfileStore.cs`、`RunSimulation.cs`、`GameApp.cs` 全面接入难度 `1..5`（`初试守岁`、`热闹升级`、`年味正浓`、`百妖贺岁`、`守岁宗师`）与逐级解锁：通关当前难度解锁下一级，通关难度 `V` 解锁该场景无尽守岁。
+   - 结算界面与战绩帖同步显示具体难度标签；`再守一程` 沿用上局难度。
+4. **调试板新增开发工具**：
+   - `BuildDebugDrawer()` 新增 **`一键解锁全难度`** 与 **`特效图鉴 (查看全部)`** 两个入口按钮（零重叠排布）。
+5. **射线与钩索特效重做**：
+   - `PopupBookWorldView.cs` 新增 3 张程序化高清纹理：`CreateCoupletInkBeamSprite`（朱红金墨飞白毛笔锋芒）、`CreateSparklerBeamSprite`（星芒闪烁光束）、`CreateReunionChainSprite`（朱红金珠双股编绳钩索）。
+   - `RunSimulation.cs` 修复 `W12/WE12 春联笔` L6/进化态 ±45° 副笔无视觉表现的问题，并为 `W15/WE15 团圆勺` 补齐牵引红绳视觉对象；`WE01 满堂红` 改为红金暖光环。
+6. **独立「特效图鉴」页面**：
+   - 新增 `Assets/Scripts/Runtime/VfxShowcaseController.cs`，提供 **搭档动画 (6)**（6 姿态轮播/单帧切换）、**小热闹 (14)**（正面/背面/侧面走/受击闪白）、**武器特效 (17)**（基础/进化形态实时沙盒演示 + 重播特效 + 完整参数说明与 3 列选择网格）。
+   - `GameApp.Update()` 在非 `Battle` 页面自动暂停局内 tick，防止战斗中查看特效图鉴时误伤。
+7. **验证结果**：36/36 纯 C# NUnit 与 Tuanjie EditMode 测试全绿（含新增 `DifficultyProgression_UnlocksSequentiallyAndUnlocksAllViaDevHelper`），WebGL 导出成功（`EXIT_CODE=0`），`http://127.0.0.1:8080/?v=16` 全流程浏览器实机截图核验 **0 控制台报错**（首页 **90–180 FPS** / 战斗 **90–98 FPS**），无布局重叠。
+
+## v17 更新记录（有限手绘地图与碰撞、吸血与回血/金币袋、可击破花灯台、开局怪潮与 200 上限、无尽切换动画）
+
+1. **有限手工布局地图与 AABB 碰撞系统**（[MapLayout.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/MapLayout.cs)）：
+   - 将原无限随机铺设地图全面重构为 **`52m × 52m`** 有限场景，外围增设红墙/江南粉墙及雾气边缘裙边。
+   - **M01 花灯街**：红墙围合中央花灯广场，4 座 **可穿行牌坊门框**（立柱碰撞、中央 `2.8m` 门洞畅通），北侧 **动态水彩运河 + 2 座石板桥**（四角金红灯柱，河岸松树外移不挡视野）。
+   - **M02 年货大集**：对称夜市长街摊位与宽敞主干道，2 座可穿行牌坊，南侧 **动态溪流 + 2 座木桥**。
+   - **M03 团圆小院**：江南粉墙无缝衔接南北 **2 座可穿行月洞门**，东西两侧 **对称荷塘 + 石桥**，配暖光石灯笼与红梅树。
+   - 新增水彩无缝流动水面（Nano Banana 3 生成的 `water_tile.png`）与手绘风格石桥/木桥/粉墙/红墙/大元宝袋/花灯台美术资产。
+2. **吸血恢复机制**：
+   - 在 [RunSimulation.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/RunSimulation.cs) 中为 `WE01 满堂红`、`W07 L4+/WE07 暖手炉`、`W15 L3+/WE15 团圆勺`、`WE05 蜜糖阵` 接入冷却节流的命中吸血效果，触发时在角色上方弹出绿色 `+{val}` 飘字。
+3. **类吸血鬼幸存者随机掉落与可击破花灯台**：
+   - 击杀小热闹可在 **任意血量** 下随机掉落 `ITEM03 热汤圆`（回血 25）与 `ITEM04 大元宝袋`（金币/福气，拾取弹出金色 `+{val} 福` 飘字）。
+   - 场内常驻可击破 `BRAZIER01` 花灯台（初始 6 座，每 14s 补至 8 座），击破掉落汤圆 / 元宝袋 / 小福币。
+4. **「出发准备」无尽守岁切换动画**：
+   - [PortraitUIController.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/PortraitUIController.cs) 原地挂载 `DiffDeck` 与 `EndlessDeck`（`∞ 无休无止 · 岁火长明`），切换模式时平滑缩放淡入淡出（无页面重绘闪烁，减弱动态模式下即时切换）。
+5. **开局怪潮强化与 200 上限**：
+   - `GameCatalog.EnemyCap` 由 `140` 提升至 **`200`**；`R10PointsY` 整体加密（首章理论刷怪总和 `1164` → `2034`）。
+   - 开局首帧直接刷新 **`14+`** 只怪物，并于 `2.5s` 追加 **`+8`** 侧翼增援，节奏更紧凑。
+6. **待 Nano Banana 3 额度恢复后补齐的美术项**：
+   - 需求 **#1**（`E05..E12`、`EL01`、`B01` 多方向立绘）与 **#4**（`C03 小春燕` 纯飞行叼柳枝无手臂 6 姿态重绘）触发了 Nano Banana 3 额度上限（`HTTP 429 RESOURCE_EXHAUSTED`，提示约 **3 小时 43 分钟** 后重置，约 `19:22`）。代码层已保持通用多方向加载及 `C03` 轻盈悬停扑翼动效，额度恢复后直接生成覆盖同名 PNG 即可生效。
+7. **验证结果**：40/40 纯 C# NUnit 与 Tuanjie EditMode 测试全绿，WebGL `v17b` 导出成功（`EXIT_CODE=0`），`http://127.0.0.1:8080/?v=17b` 实机截图核验 **0 控制台报错**（`M01` 石桥与牌坊、`M03` 月洞门无缝衔接、开局 `敌 14`、`180–181 FPS`）。

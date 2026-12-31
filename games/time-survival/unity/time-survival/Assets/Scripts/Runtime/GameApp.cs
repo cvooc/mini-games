@@ -60,11 +60,18 @@ namespace TimeSurvival.Runtime
             SaveProfile();
         }
 
-        public void StartNewRun(GameMode mode, string heroId, string stageId)
+        public void StartNewRun(GameMode mode, string heroId, string stageId, int difficulty = 1)
         {
+            int diff = GameCatalog.ClampDifficulty(difficulty);
             uint seed = (uint)(DateTime.UtcNow.Ticks ^ Environment.TickCount);
             var snapshot = Profile.BuildActiveUpgradeSnapshot();
-            ActiveRun = new RunSimulation(mode, heroId, stageId, seed, snapshot, Profile);
+            Profile.Data.LastMode = (int)mode;
+            Profile.Data.LastDifficulty = diff;
+            Profile.Data.LastHeroId = heroId;
+            Profile.Data.LastStageId = stageId;
+            SaveProfile();
+
+            ActiveRun = new RunSimulation(mode, heroId, stageId, seed, snapshot, Profile, diff);
             DebugFreeze = false;
             _accumulator = 0f;
             _bossBgmActive = false;
@@ -94,7 +101,7 @@ namespace TimeSurvival.Runtime
 
             if (ActiveRun != null)
             {
-                bool active = ActiveRun.Phase == RunPhase.Active && !DebugFreeze;
+                bool active = ActiveRun.Phase == RunPhase.Active && !DebugFreeze && UiController.ActiveScreen == AppScreen.Battle;
                 AudioEngine.SetDucked(ActiveRun.Phase != RunPhase.Active);
 
                 if (active)
