@@ -1,0 +1,50 @@
+# Unity / Tuanjie generated caches & build outputs
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+ExportedObj/
+
+# Tuanjie CLI & local test build outputs
+.codely-cli/
+.codelyignore
+.cli-build/
+
+# IDE / project generated files
+.vs/
+.vsconfig
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.tmp
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+*.apk
+*.aab
+*.unitypackage
+
+# Python & OS junk
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+desktop.ini

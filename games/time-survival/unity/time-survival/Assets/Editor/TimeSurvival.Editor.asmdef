@@ -1,0 +1,19 @@
+{
+  "name": "TimeSurvival.Editor",
+  "rootNamespace": "TimeSurvival.Editor",
+  "references": [
+    "TimeSurvival.Core",
+    "TimeSurvival.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
