@@ -324,3 +324,48 @@ powershell -ExecutionPolicy Bypass -File games/time-survival/unity/serve-webgl.p
    - **`WE13` 专属柔光去品红处理**：通过 `soft_glow=True` 通道解混消除半透明金芒轨道的洋红混色，暗青底检验零粉紫光环。
 2. **清理与索引更新**：已清空 `docs/asset_prompts/download/` 全部 20 张原始 JPG，并将 `asset_manifest.csv` 全部 20 行标记为 `"done"`；`README.md` 已更新 `v19` 完成状态。
 3. **验证结果**：Tuanjie WebGL `v19` 导出成功（`EXIT_CODE=0`，`22s`，`Build Finished, Result: Success.`），EditMode 测试 **`40/40`** 通过（`0 failed, 0 skipped`），`http://127.0.0.1:8080/?v=19` 浏览器实机核验 **0 控制台报错**（首页/年货铺 **`90 FPS`**、百宝图 **`179–181 FPS`**、特效图鉴 **`90–183 FPS`**，`小热闹 14`、`武器特效 17`、`百宝图` 与 `年货铺` 均渲染清晰正常）。
+
+## v20 更新记录（武器弹药逻辑修正 · 三标签调试台重构 · 特效图鉴 1:1 对齐实机）
+
+1. **修正武器发射物逻辑与新增专用弹药/绸带贴图**（[PopupBookWorldView.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/PopupBookWorldView.cs)、[RunSimulation.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/RunSimulation.cs)、[GameModels.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/GameModels.cs)）：
+   - 新增 8 张专用程序化贴图并统一通过 `ResolveProjectileVisualSprite(...)` 解析：**`W10/WE10` 连珠炮/万花筒**发射红金炮弹与彩星炮弹（不再飞炮筒本体）；**`W11/WE11` 鸡毛掸子/掸尘花**发射翎毛飞羽与孔雀花羽（含分裂小羽，不再飞掸子本体）；**`W16/WE16` 小门神/双门神**炮台发射棱形福符弹（进化态发 `WE16` 玉金符弹）。
+   - **`W01/WE01` 红绸扇/满堂红**：新增专属 `135°` 分层红金绸浪弧（`FanRibbonArcSprite`）与 `360°` 旋风绸环（`FanFullCircleRibbonSprite`，不再借用暖手炉光环），并移除进化弹体上的浑黄滤色统一保留手绘原色。
+   - **`W14/WE14` 仙女棒/双旋花**：光束新增 `FollowPlayer` 与 `BeamAngularSpeed` 支持，进化态双束真实跟随玩家并反向 `360°` 旋转；**`W13/WE13` 跳跳糖/回响糖**：`ExplodeAt` 附带 `VisualId`，爆炸叠加糖果弹跳爆裂金环。
+2. **「特效图鉴」与实机表现 1:1 对齐**（[VfxShowcaseController.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/VfxShowcaseController.cs)）：
+   - 默认直开 `W01 红绸扇`；全部 17 把基础与进化武器均复用 `PopupBookWorldView` 同一套贴图与解析函数，补齐 `W07` 脚底脉冲光环、`W08` 进化双响火地、`W10` 发射器留身射弹、`W11` 挥掸射羽、`W13` 抛物弹跳糖体、`W14` 跟随旋转双束、`W15` 纯红绳牵引、`W16` 炮台发福符弹、`W17` 二次爆裂。
+3. **开发调试台重构为三标签分栏**（[PortraitUIController.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/PortraitUIController.cs)）：
+   - 重排为 `436×780` 清爽分栏面板：**`局内调试`**（战斗状态条、原地冻结、刷怪/宝匣、图鉴快捷入口）、**`账号与图鉴`**（特效图鉴、开发福气修改、一键解锁全难度）、**`镜头与参数`**（快捷冻结/重置、分组可滚动滑杆、实时 JSON 与一键复制）；打开时按是否在战斗自动落到对应标签。
+4. **验证结果**：新增 2 条单元测试（`SparklerEvolved_CreatesFollowingRotatingTwinBeams`、`DoorGodEvolvedTurret_FiresEvolvedProjectiles_AndPoppingCandyTagsExplosions`），纯 C# 与 Tuanjie EditMode 均 **`42/42 Passed`**；WebGL `v20` 导出成功（`EXIT_CODE=0`）；`http://127.0.0.1:8080/?v=20` 浏览器核验 **0 控制台报错**，实机战斗 `160–181 FPS`、三标签调试台零重叠、图鉴与实机 `W01/W10` 完全一致。
+
+## v21 更新记录（特效图鉴升级为真实白底方格线框 3D 实时沙盒）
+
+1. **核心层新增无副作用沙盒模式**（[RunSimulation.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/RunSimulation.cs)）：
+   - 新增 `SandboxMode`、`EnterSandboxMode(weaponId, evolved, level)`、`SetSandboxHeroPose(...)` 与 `SpawnSandboxDummy(defId, x, y, hp)`，零刷怪、零掉落、零死亡/弹窗、不污染真实存档，保留真实击退/牵引/伤害与全部 `FxEvent` 事件。
+2. **隔离的白底方格 3D 摄影棚模式**（[PopupBookWorldView.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/PopupBookWorldView.cs)）：
+   - 新增 `IsStudioMode`、`InitializeAsStudio(...)`、`SetHeroVisible(...)` 与 `SyncStudioCamera(...)`，将预览场景隔离在 `y = -260` 处；共享全部程序化贴图，铺设 `44m × 44m` 白底蓝灰线框方格地面（`1m` 主网格 + `0.5m` 细网格 + 红/蓝原点坐标轴）。
+   - 挂载 `StudioCameraHook` 在 `OnPreRender` / `OnPostRender` 期间保存并还原全局雾效、三向环境光与方向光参数，确保实战夜色光照 100% 不被污染。
+3. **「特效图鉴」全面切换为 `RenderTexture` 3D 实时视口**（[VfxShowcaseController.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/VfxShowcaseController.cs)）：
+   - 移除全部旧版 2D 假动画，改由 `1024×512 RenderTexture` 直接输出真实 `RunSimulation + PopupBookWorldView` 3D 画面，与实机战斗达成 **100% 像素级同源一致**。
+   - 支持 **`45° 游戏视角` / `68° 俯视` / `24° 低角`** 一键切换与水平 **拖动旋转 3D 视角**；三页签（`搭档动画`、`小热闹`、`武器特效`）均在真实 3D 方格场景内驱动（`WE11` 自动放置低血量木桩触发分裂小羽，`W15` 牵引拉近后自动复位）。
+4. **验证结果**：新增单测 `SandboxMode_FiresWeaponsAndPreservesStationaryDummiesWithoutEndingRun`，纯 C# 与 Tuanjie EditMode 均 **`43/43 Passed`**；WebGL `v21` 导出成功（`EXIT_CODE=0`）；`http://127.0.0.1:8080/?v=21` 浏览器核验 **0 控制台报错**（`90–181 FPS`），白底线框 3D 地面、红/蓝坐标轴、视角预设切换、拖动旋转以及退出后夜战光照复原全部通过（小记录：`B01 花灯大王` 最高皇冠尖在默认 `45°` 略微贴近上边框，后续可按需微调镜头距离）。
+
+## v22 / v22b 更新记录（内凹五面 3D 展示盒 · 统一固定近景镜头 · 数据驱动架构 & B01 比例修复）
+
+1. **新增独立可复用 [VfxStudioStage.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/VfxStudioStage.cs)**：
+   - 统一五面内凹白底方格线框 3D 展示盒（`9.6m` 宽 × `3.45m` 高 × `7.6m` 深，含 Floor / BackWall / LeftWall / RightWall / Ceiling、烘焙四角柔和 AO、蓝灰内折线框与原点 X/Z 细轴），前框贴齐视口边缘无天空/地平线漏出。
+   - **三页签完全统一尺寸与固定近景镜头**（`Tilt=16°`、`Distance=8.0m`、`FOV=35°`，固定朝前无旋转按钮与拖动提示）。
+   - **数据驱动、零重复特效代码**：`ShowHero / ShowEnemy / ShowWeapon` 直接复用 `GameCatalog`、`RunSimulation` 与 `PopupBookWorldView`；自动根据武器 `Targeting / BaseSpeed / BaseRange` 计算木桩与角色站位，并自动匹配对应搭档，后续新增/更新素材或特效自动同步生效。
+2. **精简 [VfxShowcaseController.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/VfxShowcaseController.cs)** 为纯 UI 壳层（`688×348` 精确 `2:1` 固定视口，仅保留左上角简洁铭牌）。
+3. **沙盒内边界裁剪**（[RunSimulation.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/RunSimulation.cs)）：`EnterSandboxMode` 支持自定义 `(heroX, heroY)`，沙盒弹药触碰内墙自动回收，`W12/W14` 光束长度适配盒内空间。
+4. **实机验收抓出并修复两项细节（`v22b`）**：
+   - 将 `AddSeamEdge` 中 `GameObject.CreatePrimitive(Cube)` 替换为纯程序化 `Mesh` 立方体，彻底消除 WebGL 下 `BoxCollider doesn't exist` 报错。
+   - 修复 [PopupBookWorldView.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/PopupBookWorldView.cs) `SyncEnemies` 未按 `sprite.bounds.size.y` 归一化的历史问题——`512×512` 高清 `B01 花灯大王` 此前实际高达 `6.40m`（预期两倍），现精准回归 **`3.20m`**，在实战与展示盒中均完整入框、比例匀称。
+5. **验证结果**：新增单测 `SandboxMode_HonorsCustomHeroPosAndCullsOutOfBoxProjectiles`，纯 C# 与 Tuanjie EditMode 均 **`44/44 Passed`**；WebGL `v22b` 导出成功（`EXIT_CODE=0`）；`http://127.0.0.1:8080/?v=22b` 核验 **0 控制台报错**、**`180 FPS`**，五面内凹盒体、`W01/WE01/W10/W11/WE14/W16`、`C01`、`E01`、`B01` 全身皇冠与流苏均完整呈现，返回实机战斗夜色光照完全不受影响。
+
+## v23 更新记录（正交偏心一点透视「窗口内挖」3D 展示盒）
+
+1. **升级为真实偏心一点透视（Off-Axis 1-Point Perspective）**（[VfxStudioStage.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/VfxStudioStage.cs)）：
+   - 改为 `0°` 俯仰 / `0°` 偏航直视 `+Z`，使用 `Matrix4x4.Frustum(...)` 将 `7.0m × 3.5m` 前框精准锁死到 UI 视口四个直角 `NDC (±1, ±1)`，**四条纵深对角棱线从窗口四角笔直向里收敛，所有垂直墙线 100% 竖直**，呈现真正的「从窗口往里挖出一个房间」的空间错觉。
+   - 镜头拉近至 `CamDist = 5.4m`（`EyeY = 2.32m`），网格重构为对称 `8×4×6` 格；强化从前窗亮口向内侧背墙/顶檐的明暗衰减，配合 [VfxShowcaseController.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/VfxShowcaseController.cs) 新增的程序化内凹边框阴影遮罩（`CreateCarvedInnerShadowSprite`），进一步增强内嵌纸雕景深。
+2. **紧凑沙盒边界**（[RunSimulation.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/RunSimulation.cs)）：`W12/W14` 光束长度适配至 `390f`（副束 `210f`），沙盒弹药在内墙前（`±335 / -185..295`）自动回收，三页签站位同步拉近放大细节。
+3. **验证结果**：纯 C# 与 Tuanjie EditMode 均 **`44/44 Passed`**；WebGL `v23` 导出成功（`EXIT_CODE=0`）；`http://127.0.0.1:8080/?v=23` 核验 **0 控制台报错**、**`90–181 FPS`**，四条对角线直连窗口四角、垂直墙线绝对竖直，`W01 / W10 / WE14 / C01 / E01 / B01`（皇冠与流苏零裁切）均近景饱满入框。

@@ -574,5 +574,78 @@ namespace TimeSurvival.Tests
                 Assert.IsTrue(_profile.IsEndlessUnlocked(s.Id));
             }
         }
+
+        [Test]
+        public void SparklerEvolved_CreatesFollowingRotatingTwinBeams()
+        {
+            var sim = new RunSimulation(GameMode.Standard, "C06", "M01", 808u, null, _profile);
+            sim.Weapons.Clear();
+            sim.Weapons.Add(new WeaponSlotState { WeaponId = "W14", Level = 6, Evolved = true, CooldownTimer = 0f });
+            sim.Step(Vec2.Zero);
+
+            var beams = sim.Projectiles.Where(p => p.IsPlayer && p.IsBeam && p.VisualId == "WE14").ToList();
+            Assert.AreEqual(2, beams.Count, "WE14 should spawn twin opposite beams.");
+            Assert.IsTrue(beams.All(b => b.FollowPlayer && b.BeamAngularSpeed > 0f));
+
+            float ang0 = beams[0].BeamAngle;
+            sim.Step(new Vec2(1f, 0f));
+            Assert.AreEqual(sim.PlayerX, beams[0].X, 0.01f, "WE14 beam should follow player X.");
+            Assert.Greater(beams[0].BeamAngle, ang0, "WE14 beam should rotate over time.");
+        }
+
+        [Test]
+        public void DoorGodEvolvedTurret_FiresEvolvedProjectiles_AndPoppingCandyTagsExplosions()
+        {
+            var sim = new RunSimulation(GameMode.Standard, "C06", "M01", 909u, null, _profile);
+            sim.Weapons.Clear();
+            sim.Weapons.Add(new WeaponSlotState { WeaponId = "W16", Level = 6, Evolved = true, CooldownTimer = 0f });
+            sim.SpawnEnemyAtRing("E01", EnemyKind.Normal, false, 200f, 0f);
+            for (int i = 0; i < 30; i++) sim.Step(Vec2.Zero);
+
+            var shots = sim.Projectiles.Where(p => p.IsPlayer && !p.IsTurret && p.VisualId == "WE16").ToList();
+            Assert.GreaterOrEqual(shots.Count, 1, "Evolved Door-God turret should emit WE16 talisman bolts.");
+
+            var sim2 = new RunSimulation(GameMode.Standard, "C06", "M01", 910u, null, _profile);
+            sim2.Weapons.Clear();
+            sim2.Weapons.Add(new WeaponSlotState { WeaponId = "W13", Level = 1, Evolved = false, CooldownTimer = 0f });
+            sim2.SpawnEnemyAtRing("E01", EnemyKind.Normal, false, 200f, 0f);
+            sim2.Step(Vec2.Zero);
+            Assert.IsTrue(sim2.Events.Any(e => e.Type == FxEventType.Explosion && e.VisualId == "W13"), "W13 explosions should carry VisualId='W13'.");
+        }
+
+        [Test]
+        public void SandboxMode_FiresWeaponsAndPreservesStationaryDummiesWithoutEndingRun()
+        {
+            var sandboxProfile = new SaveProfileStore(null);
+            var sim = new RunSimulation(GameMode.Standard, "C01", "M01", 1234u, null, sandboxProfile);
+            sim.EnterSandboxMode("W01", evolved: true, level: 6);
+            var d = sim.SpawnSandboxDummy("E01", 180f, 0f, hp: 999999);
+            Assert.IsTrue(sim.SandboxMode);
+            Assert.AreEqual(1, sim.Enemies.Count);
+
+            for (int i = 0; i < 60; i++) sim.Step(Vec2.Zero);
+
+            Assert.AreEqual(RunPhase.Active, sim.Phase, "Sandbox must never end/pause/choose.");
+            Assert.AreEqual(1, sim.Enemies.Count, "Sandbox must never spawn wave enemies.");
+            Assert.GreaterOrEqual(d.X, 180f, "Sandbox dummy must not chase player (only knockback away is allowed).");
+            Assert.Less(d.Hp, d.MaxHp, "Equipped WE01 should hit sandbox dummy.");
+            Assert.IsTrue(sim.Events.Any(e => e.Type == FxEventType.WeaponFired && e.VisualId == "WE01"));
+            Assert.AreEqual(0, sim.Pickups.Count, "Sandbox should not spawn loot pickups.");
+        }
+
+        [Test]
+        public void SandboxMode_HonorsCustomHeroPosAndCullsOutOfBoxProjectiles()
+        {
+            var sandboxProfile = new SaveProfileStore(null);
+            var sim = new RunSimulation(GameMode.Standard, "C06", "M01", 4321u, null, sandboxProfile);
+            sim.EnterSandboxMode("W02", evolved: false, level: 6, heroX: -165f, heroY: 0f);
+            Assert.AreEqual(-165f, sim.PlayerX, 0.01f);
+            Assert.AreEqual(0f, sim.PlayerY, 0.01f);
+
+            // Step until W02 tanghulu travels past the carved-in 3D box right wall (+335f)
+            for (int i = 0; i < 90; i++) sim.Step(Vec2.Zero);
+            Assert.IsTrue(sim.Projectiles.All(p => Math.Abs(p.X) <= 335f && p.Y >= -185f && p.Y <= 295f),
+                "Sandbox projectiles must be culled before clipping outside carved-in 3D box walls.");
+        }
     }
 }

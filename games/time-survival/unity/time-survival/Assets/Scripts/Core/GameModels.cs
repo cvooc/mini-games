@@ -347,6 +347,8 @@ namespace TimeSurvival.Core
         public float BeamAngle;
         public float BeamLength;
         public float BeamWidth;
+        public bool FollowPlayer;
+        public float BeamAngularSpeed;
         public bool IsTurret;
         public float FireTimer;
         public int FiredRounds;

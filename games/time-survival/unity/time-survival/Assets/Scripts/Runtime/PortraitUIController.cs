@@ -58,6 +58,7 @@ namespace TimeSurvival.Runtime
 
         // Live Camera/Diorama Debug Panel
         private bool _debugOpen;
+        private int _debugTab = -1; // 0=局内调试, 1=账号与图鉴, 2=镜头与参数
         private InputField _debugJsonField;
         private Text _debugFortuneTxt;
 
@@ -2134,7 +2135,12 @@ namespace TimeSurvival.Runtime
         private void ToggleDebugPanel()
         {
             _debugOpen = !_debugOpen;
-            if (_debugOpen) BuildDebugDrawer();
+            if (_debugOpen)
+            {
+                if (_debugTab < 0)
+                    _debugTab = ActiveScreen == AppScreen.Battle ? 0 : 1;
+                BuildDebugDrawer();
+            }
             else ClearChildren(_debugRoot);
         }
 
@@ -2143,149 +2149,276 @@ namespace TimeSurvival.Runtime
             ClearChildren(_debugRoot);
             var cfg = _app.WorldView.DebugCfg;
 
-            var drawer = MakeCard(_debugRoot, "DebugDrawer", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-222f, -6f), new Vector2(428f, 956f), new Color(0.08f, 0.11f, 0.20f, 0.94f), ColGold);
+            var drawer = MakeCard(_debugRoot, "DebugDrawer", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-226f, -8f), new Vector2(436f, 780f), new Color(0.08f, 0.11f, 0.20f, 0.95f), ColGold);
 
-            var hdr = MakeText(drawer, "相机与开发调试板  (F9)", 20, ColGold, TextAnchor.UpperLeft, bold: true);
-            hdr.rectTransform.offsetMin = new Vector2(14f, 902f); hdr.rectTransform.offsetMax = new Vector2(-68f, -12f);
+            // Header
+            var hdr = MakeText(drawer, "开发调试台  (F9)", 20, ColGold, TextAnchor.UpperLeft, bold: true);
+            hdr.rectTransform.offsetMin = new Vector2(16f, 730f); hdr.rectTransform.offsetMax = new Vector2(-68f, -12f);
 
             var closeTop = MakeButton(drawer, "×", 24, ColRed, Color.white, () => ToggleDebugPanel());
-            SetRect(closeTop.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -28f), new Vector2(40f, 34f));
+            SetRect(closeTop.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-32f, -28f), new Vector2(42f, 34f));
 
-            // Live In-Place Freeze + Spawn Wave + Quick Test Chest row
+            // 3-Tab Bar
+            string[] tabLabels = { "局内调试", "账号与图鉴", "镜头与参数" };
+            for (int i = 0; i < 3; i++)
+            {
+                int cap = i;
+                bool active = _debugTab == i;
+                var tb = MakeButton(drawer, tabLabels[i], 15, active ? ColGold : new Color(0.16f, 0.20f, 0.30f, 1f), active ? ColInk : new Color(0.84f, 0.88f, 0.94f, 1f), () =>
+                {
+                    _app.AudioEngine.PlayUiTap();
+                    _debugTab = cap;
+                    BuildDebugDrawer();
+                });
+                SetRect(tb.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-134f + i * 134f, -74f), new Vector2(128f, 38f));
+            }
+
+            // Tab body container
+            var body = MakeRect(drawer, "DebugBody", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -46f), new Vector2(404f, 654f));
+            _debugFortuneTxt = null;
+            _debugJsonField = null;
+
             bool inActiveBattle = _app.ActiveRun != null && _app.ActiveRun.Phase == RunPhase.Active;
-            var freezeBtn = MakeButton(drawer,
-                _app.DebugFreeze ? "▶ 恢复运行" : "⏸ 冻结画面",
-                15,
-                _app.DebugFreeze ? ColRed : ColJade,
-                Color.white,
-                () =>
+
+            if (_debugTab == 0)
+            {
+                // Status Banner
+                string statusTxt = inActiveBattle
+                    ? $"● 战斗进行中  ·  场上敌人 {_app.ActiveRun.Enemies.Count}/{GameCatalog.EnemyCap}"
+                    : "○ 当前不在战斗局内（请先开始守岁局）";
+                Color stCol = inActiveBattle ? new Color(0.12f, 0.28f, 0.24f, 0.95f) : new Color(0.18f, 0.20f, 0.26f, 0.95f);
+                var statusBox = MakeCard(body, "StatusBanner", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(400f, 44f), stCol, inActiveBattle ? ColJade : ColBorder);
+                var stTxt = MakeText(statusBox, statusTxt, 14, inActiveBattle ? new Color(0.72f, 1f, 0.88f, 1f) : new Color(0.80f, 0.82f, 0.88f, 1f), TextAnchor.MiddleCenter, bold: true);
+                stTxt.rectTransform.offsetMin = new Vector2(8f, 4f); stTxt.rectTransform.offsetMax = new Vector2(-8f, -4f);
+
+                // Section: Frame Control
+                var ctrlCard = MakeCard(body, "FrameCtrlCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -138f), new Vector2(400f, 142f), new Color(0.11f, 0.14f, 0.24f, 0.96f), ColBorder);
+                var ctrlHdr = MakeText(ctrlCard, "画面控制", 16, ColGold, TextAnchor.UpperLeft, bold: true);
+                ctrlHdr.rectTransform.offsetMin = new Vector2(14f, 102f); ctrlHdr.rectTransform.offsetMax = new Vector2(-14f, -10f);
+
+                var freezeBtn = MakeButton(ctrlCard,
+                    _app.DebugFreeze ? "▶ 恢复实时运行" : "⏸ 原地冻结画面",
+                    17,
+                    _app.DebugFreeze ? ColRed : ColJade,
+                    Color.white,
+                    () =>
+                    {
+                        _app.DebugFreeze = !_app.DebugFreeze;
+                        _app.AudioEngine.PlayUiTap();
+                        EnqueueToast(_app.DebugFreeze ? "已原地冻结画面，可切换「镜头与参数」微调视角" : "已恢复实时运行");
+                        BuildDebugDrawer();
+                    });
+                SetRect(freezeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(368f, 46f));
+
+                var hint = MakeText(ctrlCard, "冻结后不弹暂停框，可切至「镜头与参数」自由拖动视角并复制 JSON", 12, new Color(0.76f, 0.80f, 0.88f, 1f), TextAnchor.LowerCenter);
+                hint.rectTransform.offsetMin = new Vector2(12f, 10f); hint.rectTransform.offsetMax = new Vector2(-12f, -102f);
+
+                // Section: Battle Tests
+                var testCard = MakeCard(body, "BattleTestCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -296f), new Vector2(400f, 142f), new Color(0.11f, 0.14f, 0.24f, 0.96f), ColBorder);
+                var tHdr = MakeText(testCard, "战斗测试", 16, ColGold, TextAnchor.UpperLeft, bold: true);
+                tHdr.rectTransform.offsetMin = new Vector2(14f, 102f); tHdr.rectTransform.offsetMax = new Vector2(-14f, -10f);
+
+                var spawnWaveBtn = MakeButton(testCard,
+                    "招一大波怪 (+24)",
+                    15,
+                    inActiveBattle ? ColRed : new Color(0.28f, 0.31f, 0.38f, 1f),
+                    inActiveBattle ? Color.white : new Color(0.72f, 0.74f, 0.78f, 1f),
+                    () =>
+                    {
+                        if (_app.ActiveRun == null || _app.ActiveRun.Phase != RunPhase.Active)
+                        {
+                            EnqueueToast("请先进入战斗再召唤怪物");
+                            return;
+                        }
+                        int spawned = _app.ActiveRun.TriggerDebugSpawnWave(24);
+                        _app.AudioEngine.PlaySfx("warn", 0.55f, 1f, 0.15f);
+                        EnqueueToast(spawned > 0 ? $"已召唤 +{spawned} 只怪物来袭！" : $"场上怪物已达上限 ({GameCatalog.EnemyCap})");
+                        BuildDebugDrawer();
+                    });
+                SetRect(spawnWaveBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-95f, -84f), new Vector2(178f, 50f));
+
+                var testChestBtn = MakeButton(testCard,
+                    "测试年货宝匣",
+                    15,
+                    inActiveBattle ? ColGold : new Color(0.28f, 0.31f, 0.38f, 1f),
+                    inActiveBattle ? ColInk : new Color(0.72f, 0.74f, 0.78f, 1f),
+                    () =>
+                    {
+                        if (_app.ActiveRun == null || _app.ActiveRun.Phase != RunPhase.Active)
+                        {
+                            EnqueueToast("请先进入战斗再测试开匣");
+                            return;
+                        }
+                        _app.DebugFreeze = false;
+                        _app.ActiveRun.TriggerDebugChest01();
+                        _lastOverlaySig = "";
+                        _debugOpen = false;
+                        ClearChildren(_debugRoot);
+                    });
+                SetRect(testChestBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(95f, -84f), new Vector2(178f, 50f));
+
+                // Quick link to VFX Gallery
+                var linkCard = MakeCard(body, "VfxQuickCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(400f, 94f), new Color(0.14f, 0.12f, 0.10f, 0.94f), ColGold);
+                var quickBtn = MakeButton(linkCard, "打开「特效图鉴」 →", 17, ColGold, ColInk, () =>
+                {
+                    _app.AudioEngine.PlayPageFlip();
+                    _vfxReturnScreen = ActiveScreen == AppScreen.Battle ? AppScreen.Battle : ActiveScreen;
+                    _debugOpen = false;
+                    ClearChildren(_debugRoot);
+                    ShowScreen(AppScreen.VfxGallery);
+                });
+                SetRect(quickBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(364f, 52f));
+            }
+            else if (_debugTab == 1)
+            {
+                // Section: VFX Gallery
+                var vfxCard = MakeCard(body, "VfxCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(400f, 146f), new Color(0.14f, 0.12f, 0.10f, 0.94f), ColGold);
+                var vHdr = MakeText(vfxCard, "特效与动画图鉴", 16, ColGold, TextAnchor.UpperLeft, bold: true);
+                vHdr.rectTransform.offsetMin = new Vector2(14f, 108f); vHdr.rectTransform.offsetMax = new Vector2(-14f, -10f);
+
+                var vfxBtn = MakeButton(vfxCard, "打开「特效图鉴」", 18, ColGold, ColInk, () =>
+                {
+                    _app.AudioEngine.PlayPageFlip();
+                    _vfxReturnScreen = ActiveScreen == AppScreen.Battle ? AppScreen.Battle : ActiveScreen;
+                    _debugOpen = false;
+                    ClearChildren(_debugRoot);
+                    ShowScreen(AppScreen.VfxGallery);
+                });
+                SetRect(vfxBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -74f), new Vector2(368f, 48f));
+
+                var vSub = MakeText(vfxCard, "查看 6 搭档 / 14 小热闹 / 17 武器基础与进化特效", 12, new Color(0.92f, 0.88f, 0.76f, 1f), TextAnchor.LowerCenter);
+                vSub.rectTransform.offsetMin = new Vector2(12f, 12f); vSub.rectTransform.offsetMax = new Vector2(-12f, -104f);
+
+                // Section: Dev Gold / Fortune
+                var goldBox = MakeCard(body, "GoldBox", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -242f), new Vector2(400f, 136f), new Color(0.11f, 0.14f, 0.24f, 0.96f), ColBorder);
+                var gHdr = MakeText(goldBox, "开发福气（金币）", 16, ColGold, TextAnchor.UpperLeft, bold: true);
+                gHdr.rectTransform.offsetMin = new Vector2(14f, 96f); gHdr.rectTransform.offsetMax = new Vector2(-14f, -10f);
+
+                _debugFortuneTxt = MakeText(goldBox, $"当前余额：{StatCalculator.FormatBigNumber(_app.Profile.Data.FortuneBalance)}", 15, new Color(1f, 0.92f, 0.68f, 1f), TextAnchor.MiddleLeft, bold: true);
+                _debugFortuneTxt.rectTransform.offsetMin = new Vector2(14f, 56f); _debugFortuneTxt.rectTransform.offsetMax = new Vector2(-14f, -40f);
+
+                int[] deltas = { 100, 1000, 10000, 0 };
+                string[] dLabels = { "+100", "+1000", "+10000", "清零" };
+                for (int i = 0; i < 4; i++)
+                {
+                    int d = deltas[i];
+                    Color bCol = d == 0 ? ColRed : new Color(0.28f, 0.24f, 0.14f, 1f);
+                    Color tCol = d == 0 ? Color.white : ColGold;
+                    var gb = MakeButton(goldBox, dLabels[i], 14, bCol, tCol, () => ApplyDevFortune(d));
+                    SetRect(gb.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(56f + i * 96f, 29f), new Vector2(86f, 34f));
+                }
+
+                // Section: Unlock Progression
+                var progCard = MakeCard(body, "UnlockCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -394f), new Vector2(400f, 130f), new Color(0.11f, 0.14f, 0.24f, 0.96f), ColBorder);
+                var pHdr = MakeText(progCard, "全局进度解锁", 16, ColGold, TextAnchor.UpperLeft, bold: true);
+                pHdr.rectTransform.offsetMin = new Vector2(14f, 90f); pHdr.rectTransform.offsetMax = new Vector2(-14f, -10f);
+
+                var unlockAllBtn = MakeButton(progCard, "一键解锁全场景难度 I–V 与无尽模式", 15, ColJade, Color.white, () =>
+                {
+                    _app.Profile.UnlockAllStagesAndDifficultiesDev();
+                    _app.SaveProfile();
+                    _app.AudioEngine.PlaySealStamp();
+                    EnqueueToast("已解锁全部场景难度 I–V 与无尽守岁！");
+                    if (ActiveScreen == AppScreen.Prepare || ActiveScreen == AppScreen.Home)
+                        ShowScreen(ActiveScreen);
+                });
+                SetRect(unlockAllBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(368f, 48f));
+            }
+            else
+            {
+                // Tab 2: Camera & Diorama Sliders (Scrollable) + JSON Copy
+                var topStrip = MakeRect(body, "CamTopStrip", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(400f, 36f));
+                var qFreeze = MakeButton(topStrip, _app.DebugFreeze ? "▶ 恢复画面" : "⏸ 冻结画面", 14, _app.DebugFreeze ? ColRed : (inActiveBattle ? ColJade : new Color(0.28f, 0.31f, 0.38f, 1f)), Color.white, () =>
                 {
                     _app.DebugFreeze = !_app.DebugFreeze;
                     _app.AudioEngine.PlayUiTap();
-                    EnqueueToast(_app.DebugFreeze ? "已原地冻结画面，可拖动镜头参数" : "已恢复实时运行");
                     BuildDebugDrawer();
                 });
-            SetRect(freezeBtn.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(85f, -72f), new Vector2(136f, 38f));
+                SetRect(qFreeze.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-102f, 0f), new Vector2(190f, 34f));
 
-            var spawnWaveBtn = MakeButton(drawer,
-                "招一大波怪",
-                15,
-                inActiveBattle ? ColRed : new Color(0.28f, 0.31f, 0.38f, 1f),
-                inActiveBattle ? Color.white : new Color(0.72f, 0.74f, 0.78f, 1f),
-                () =>
+                var resetBtn = MakeButton(topStrip, "重置默认参数", 14, ColPanel, ColInk, () =>
                 {
-                    if (_app.ActiveRun == null || _app.ActiveRun.Phase != RunPhase.Active)
-                    {
-                        EnqueueToast("请先进入战斗再召唤怪物");
-                        return;
-                    }
-                    int spawned = _app.ActiveRun.TriggerDebugSpawnWave(24);
-                    _app.AudioEngine.PlaySfx("warn", 0.55f, 1f, 0.15f);
-                    EnqueueToast(spawned > 0 ? $"已召唤 +{spawned} 只怪物来袭！" : $"场上怪物已达上限 ({GameCatalog.EnemyCap})");
+                    _app.WorldView.DebugCfg.ResetDefaults();
+                    _app.WorldView.ApplyDebugConfig();
+                    _app.AudioEngine.PlayUiTap();
+                    BuildDebugDrawer();
                 });
-            SetRect(spawnWaveBtn.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(226f, -72f), new Vector2(130f, 38f));
+                SetRect(resetBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(102f, 0f), new Vector2(190f, 34f));
 
-            var testChestBtn = MakeButton(drawer,
-                "测试开匣",
-                15,
-                inActiveBattle ? ColGold : new Color(0.28f, 0.31f, 0.38f, 1f),
-                inActiveBattle ? ColInk : new Color(0.72f, 0.74f, 0.78f, 1f),
-                () =>
+                // Scrollable slider area
+                var svGo = new GameObject("CamScroll");
+                svGo.transform.SetParent(body, false);
+                var svRt = svGo.AddComponent<RectTransform>();
+                svRt.anchorMin = new Vector2(0f, 0f);
+                svRt.anchorMax = new Vector2(1f, 1f);
+                svRt.offsetMin = new Vector2(2f, 186f);
+                svRt.offsetMax = new Vector2(-2f, -48f);
+                svGo.AddComponent<Image>().color = new Color(0.05f, 0.08f, 0.14f, 0.55f);
+                var sr = svGo.AddComponent<ScrollRect>();
+                sr.horizontal = false;
+                sr.scrollSensitivity = 32f;
+
+                var vpGo = new GameObject("Viewport");
+                vpGo.transform.SetParent(svGo.transform, false);
+                var vpRt = vpGo.AddComponent<RectTransform>();
+                Stretch(vpRt);
+                vpGo.AddComponent<RectMask2D>();
+                sr.viewport = vpRt;
+
+                var contentGo = new GameObject("Content");
+                contentGo.transform.SetParent(vpGo.transform, false);
+                var contentRt = contentGo.AddComponent<RectTransform>();
+                contentRt.anchorMin = new Vector2(0f, 1f);
+                contentRt.anchorMax = new Vector2(1f, 1f);
+                contentRt.pivot = new Vector2(0.5f, 1f);
+                contentRt.anchoredPosition = Vector2.zero;
+                contentRt.sizeDelta = new Vector2(0f, 470f);
+                sr.content = contentRt;
+
+                float y = -18f;
+                var grp1 = MakeText(contentRt, "— 镜头视角 —", 14, ColGold, TextAnchor.UpperLeft, bold: true);
+                SetRect(grp1.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(380f, 24f));
+                y -= 30f;
+                AddDebugRow(contentRt, "镜头俯角 °", cfg.cameraTiltDeg, 15f, 75f, 1f, "F0", ref y, v => cfg.cameraTiltDeg = v);
+                AddDebugRow(contentRt, "相机距离 m", cfg.cameraDistanceM, 12f, 65f, 1f, "F1", ref y, v => cfg.cameraDistanceM = v);
+                AddDebugRow(contentRt, "视野 FOV °", cfg.cameraFov, 18f, 55f, 1f, "F0", ref y, v => cfg.cameraFov = v);
+                AddDebugRow(contentRt, "前后偏置 m", cfg.cameraOffsetZM, -4f, 4f, 0.2f, "F1", ref y, v => cfg.cameraOffsetZM = v);
+
+                y -= 8f;
+                var grp2 = MakeText(contentRt, "— 画面与缩放 —", 14, ColGold, TextAnchor.UpperLeft, bold: true);
+                SetRect(grp2.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(380f, 24f));
+                y -= 30f;
+                AddDebugRow(contentRt, "景深模糊", cfg.tiltShiftBlur, 0f, 0.020f, 0.001f, "F4", ref y, v => cfg.tiltShiftBlur = v);
+                AddDebugRow(contentRt, "清晰带宽", cfg.tiltShiftFocusBand, 0.05f, 0.40f, 0.01f, "F2", ref y, v => cfg.tiltShiftFocusBand = v);
+                AddDebugRow(contentRt, "人物缩放", cfg.heroScale, 0.5f, 1.6f, 0.05f, "F2", ref y, v => cfg.heroScale = v);
+                AddDebugRow(contentRt, "怪物缩放", cfg.enemyScale, 0.5f, 1.6f, 0.05f, "F2", ref y, v => cfg.enemyScale = v);
+                AddDebugRow(contentRt, "景物缩放", cfg.propScale, 0.5f, 1.6f, 0.05f, "F2", ref y, v => cfg.propScale = v);
+                AddDebugRow(contentRt, "月光亮度", cfg.lightIntensity, 0.4f, 1.8f, 0.05f, "F2", ref y, v => cfg.lightIntensity = v);
+                contentRt.sizeDelta = new Vector2(0f, Mathf.Abs(y) + 28f);
+
+                // Bottom compact read-only JSON preview + Copy Button
+                var jsonBg = MakeCard(body, "JsonBox", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 114f), new Vector2(400f, 118f), new Color(0.04f, 0.06f, 0.12f, 0.96f), ColBorder);
+                var inp = jsonBg.gameObject.AddComponent<InputField>();
+                var inpTxt = MakeText(jsonBg, cfg.ToJson(), 12, new Color(0.68f, 0.94f, 0.78f, 1f), TextAnchor.UpperLeft);
+                inpTxt.rectTransform.offsetMin = new Vector2(8f, 6f); inpTxt.rectTransform.offsetMax = new Vector2(-8f, -6f);
+                inp.textComponent = inpTxt;
+                inp.lineType = InputField.LineType.MultiLineNewline;
+                inp.readOnly = true;
+                inp.text = cfg.ToJson();
+                _debugJsonField = inp;
+
+                var copyBtn = MakeButton(body, "复制镜头参数 JSON", 18, ColGold, ColInk, () =>
                 {
-                    if (_app.ActiveRun == null || _app.ActiveRun.Phase != RunPhase.Active)
-                    {
-                        EnqueueToast("请先进入战斗再测试开匣");
-                        return;
-                    }
-                    _app.DebugFreeze = false;
-                    _app.ActiveRun.TriggerDebugChest01();
-                    _lastOverlaySig = "";
-                    _debugOpen = false;
-                    ClearChildren(_debugRoot);
-                });
-            SetRect(testChestBtn.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(355f, -72f), new Vector2(112f, 38f));
-
-            float y = -114f;
-            AddDebugRow(drawer, "镜头俯角 °", cfg.cameraTiltDeg, 15f, 75f, 1f, "F0", ref y, v => cfg.cameraTiltDeg = v);
-            AddDebugRow(drawer, "相机距离 m", cfg.cameraDistanceM, 12f, 65f, 1f, "F1", ref y, v => cfg.cameraDistanceM = v);
-            AddDebugRow(drawer, "视野 FOV °", cfg.cameraFov, 18f, 55f, 1f, "F0", ref y, v => cfg.cameraFov = v);
-            AddDebugRow(drawer, "前后偏置 m", cfg.cameraOffsetZM, -4f, 4f, 0.2f, "F1", ref y, v => cfg.cameraOffsetZM = v);
-            AddDebugRow(drawer, "景深模糊", cfg.tiltShiftBlur, 0f, 0.020f, 0.001f, "F4", ref y, v => cfg.tiltShiftBlur = v);
-            AddDebugRow(drawer, "清晰带宽", cfg.tiltShiftFocusBand, 0.05f, 0.40f, 0.01f, "F2", ref y, v => cfg.tiltShiftFocusBand = v);
-            AddDebugRow(drawer, "人物缩放", cfg.heroScale, 0.5f, 1.6f, 0.05f, "F2", ref y, v => cfg.heroScale = v);
-            AddDebugRow(drawer, "怪物缩放", cfg.enemyScale, 0.5f, 1.6f, 0.05f, "F2", ref y, v => cfg.enemyScale = v);
-            AddDebugRow(drawer, "景物缩放", cfg.propScale, 0.5f, 1.6f, 0.05f, "F2", ref y, v => cfg.propScale = v);
-            AddDebugRow(drawer, "月光亮度", cfg.lightIntensity, 0.4f, 1.8f, 0.05f, "F2", ref y, v => cfg.lightIntensity = v);
-
-            // Dev Progression + VFX Gallery Row
-            var unlockAllBtn = MakeButton(drawer, "一键解锁全难度", 16, ColJade, Color.white, () =>
-            {
-                _app.Profile.UnlockAllStagesAndDifficultiesDev();
-                _app.SaveProfile();
-                _app.AudioEngine.PlaySealStamp();
-                EnqueueToast("已解锁全部场景难度 I–V 与无尽守岁！");
-                if (ActiveScreen == AppScreen.Prepare || ActiveScreen == AppScreen.Home)
-                    ShowScreen(ActiveScreen);
-            });
-            SetRect(unlockAllBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-101f, -546f), new Vector2(190f, 42f));
-
-            var vfxBtn = MakeButton(drawer, "特效图鉴 (查看全部)", 16, ColGold, ColInk, () =>
-            {
-                _app.AudioEngine.PlayPageFlip();
-                _vfxReturnScreen = ActiveScreen == AppScreen.Battle ? AppScreen.Battle : ActiveScreen;
-                _debugOpen = false;
-                ClearChildren(_debugRoot);
-                ShowScreen(AppScreen.VfxGallery);
-            });
-            SetRect(vfxBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(101f, -546f), new Vector2(190f, 42f));
-
-            // Dev Gold / Fortune Modifier Box
-            var goldBox = MakeCard(drawer, "GoldBox", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -622f), new Vector2(394f, 76f), new Color(0.14f, 0.12f, 0.10f, 0.92f), ColGold);
-            _debugFortuneTxt = MakeText(goldBox, $"开发福气(金币)：{StatCalculator.FormatBigNumber(_app.Profile.Data.FortuneBalance)}", 15, ColGold, TextAnchor.UpperCenter, bold: true);
-            _debugFortuneTxt.rectTransform.offsetMin = new Vector2(8f, 38f); _debugFortuneTxt.rectTransform.offsetMax = new Vector2(-8f, -6f);
-
-            int[] deltas = { 100, 1000, 10000, 0 };
-            string[] dLabels = { "+100", "+1000", "+10000", "清零" };
-            for (int i = 0; i < 4; i++)
-            {
-                int d = deltas[i];
-                Color bCol = d == 0 ? ColRed : new Color(0.28f, 0.24f, 0.14f, 1f);
-                Color tCol = d == 0 ? Color.white : ColGold;
-                var gb = MakeButton(goldBox, dLabels[i], 14, bCol, tCol, () => ApplyDevFortune(d));
-                SetRect(gb.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(54f + i * 95f, 22f), new Vector2(86f, 28f));
-            }
-
-            // Live read-only JSON preview InputField
-            var jsonBg = MakeCard(drawer, "JsonBox", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 146f), new Vector2(394f, 144f), new Color(0.04f, 0.06f, 0.12f, 0.96f), ColBorder);
-            var inp = jsonBg.gameObject.AddComponent<InputField>();
-            var inpTxt = MakeText(jsonBg, cfg.ToJson(), 12, new Color(0.68f, 0.94f, 0.78f, 1f), TextAnchor.UpperLeft);
-            inpTxt.rectTransform.offsetMin = new Vector2(8f, 6f); inpTxt.rectTransform.offsetMax = new Vector2(-8f, -6f);
-            inp.textComponent = inpTxt;
-            inp.lineType = InputField.LineType.MultiLineNewline;
-            inp.readOnly = true;
-            inp.text = cfg.ToJson();
-            _debugJsonField = inp;
-
-            var copyBtn = MakeButton(drawer, "复制 JSON", 19, ColGold, ColInk, () =>
-            {
-                string json = _app.WorldView.DebugCfg.ToJson();
-                GUIUtility.systemCopyBuffer = json;
+                    string json = _app.WorldView.DebugCfg.ToJson();
+                    GUIUtility.systemCopyBuffer = json;
 #if UNITY_WEBGL && !UNITY_EDITOR
-                try { CopyTextToClipboard(json); } catch { }
+                    try { CopyTextToClipboard(json); } catch { }
 #endif
-                _app.AudioEngine.PlaySealStamp();
-                EnqueueToast("已复制镜头参数 JSON 到剪贴板！");
-            });
-            SetRect(copyBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-100f, 38f), new Vector2(188f, 48f));
-
-            var resetBtn = MakeButton(drawer, "重置默认", 18, ColPanel, ColInk, () =>
-            {
-                _app.WorldView.DebugCfg.ResetDefaults();
-                _app.WorldView.ApplyDebugConfig();
-                _app.AudioEngine.PlayUiTap();
-                BuildDebugDrawer();
-            });
-            SetRect(resetBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(100f, 38f), new Vector2(188f, 48f));
+                    _app.AudioEngine.PlaySealStamp();
+                    EnqueueToast("已复制镜头参数 JSON 到剪贴板！");
+                });
+                SetRect(copyBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(400f, 44f));
+            }
         }
 
         private void ApplyDevFortune(int delta)
@@ -2303,7 +2436,7 @@ namespace TimeSurvival.Runtime
             _app.SaveProfile();
             _app.AudioEngine.PlaySfx("fortune", 0.45f, 1f, 0.05f);
             if (_debugFortuneTxt != null)
-                _debugFortuneTxt.text = $"开发福气(金币)：{StatCalculator.FormatBigNumber(_app.Profile.Data.FortuneBalance)}";
+                _debugFortuneTxt.text = $"当前余额：{StatCalculator.FormatBigNumber(_app.Profile.Data.FortuneBalance)}";
             if (ActiveScreen == AppScreen.Home || ActiveScreen == AppScreen.Shop)
                 ShowScreen(ActiveScreen);
         }

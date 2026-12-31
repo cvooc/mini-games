@@ -54,6 +54,14 @@ namespace TimeSurvival.Runtime
         private Sprite _coupletBeamSprite;
         private Sprite _sparklerBeamSprite;
         private Sprite _reunionChainSprite;
+        private Sprite _fanRibbonArcSprite;
+        private Sprite _fanFullCircleRibbonSprite;
+        private Sprite _cannonShellSprite;
+        private Sprite _kaleidoShellSprite;
+        private Sprite _featherDartSprite;
+        private Sprite _featherBloomSprite;
+        private Sprite _talismanBoltSprite;
+        private Sprite _talismanBoltEvoSprite;
         private Font _dmgFont;
         private float _simVisualTime;
         private float _zoneMoteTimer;
@@ -89,6 +97,14 @@ namespace TimeSurvival.Runtime
         public Sprite SparklerBeamSprite => _sparklerBeamSprite;
         public Sprite ReunionChainSprite => _reunionChainSprite;
         public Sprite CrescentSprite => _crescentSprite;
+        public Sprite FanRibbonArcSprite => _fanRibbonArcSprite;
+        public Sprite FanFullCircleRibbonSprite => _fanFullCircleRibbonSprite;
+        public Sprite CannonShellSprite => _cannonShellSprite;
+        public Sprite KaleidoShellSprite => _kaleidoShellSprite;
+        public Sprite FeatherDartSprite => _featherDartSprite;
+        public Sprite FeatherBloomSprite => _featherBloomSprite;
+        public Sprite TalismanBoltSprite => _talismanBoltSprite;
+        public Sprite TalismanBoltEvoSprite => _talismanBoltEvoSprite;
 
         private sealed class StandeeObj
         {
@@ -204,8 +220,245 @@ namespace TimeSurvival.Runtime
             "Art/Stage/prop_05", // moon gate garden wall
         };
 
+        public bool IsStudioMode { get; private set; }
+        public Transform WorldRoot => _worldRoot;
+        public Material UnlitSpriteMaterial => _unlitSpriteMat;
+        public Sprite QuadSprite => _quadSprite;
+        private Vector3 _worldOrigin = Vector3.zero;
+        private bool _studioHeroForcedHidden;
+        private Material _studioGridMat;
+        private Texture2D _studioGridTex;
+
         public int ActivePropCount => _activeProps.Count;
         public int ActiveVfxCount => _activeConfetti.Count + _activeSlashes.Count + _activeTexts.Count;
+
+        private sealed class StudioCameraHook : MonoBehaviour
+        {
+            public Light SunLight;
+            private bool _savedFog;
+            private AmbientMode _savedAmbMode;
+            private Color _savedSky, _savedEq, _savedGrd;
+            private Color _savedSunColor;
+            private float _savedSunIntensity;
+
+            private void OnPreRender()
+            {
+                _savedFog = RenderSettings.fog;
+                _savedAmbMode = RenderSettings.ambientMode;
+                _savedSky = RenderSettings.ambientSkyColor;
+                _savedEq = RenderSettings.ambientEquatorColor;
+                _savedGrd = RenderSettings.ambientGroundColor;
+
+                RenderSettings.fog = false;
+                RenderSettings.ambientMode = AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(0.94f, 0.96f, 0.99f, 1f);
+                RenderSettings.ambientEquatorColor = new Color(0.92f, 0.94f, 0.97f, 1f);
+                RenderSettings.ambientGroundColor = new Color(0.88f, 0.91f, 0.95f, 1f);
+
+                if (SunLight != null)
+                {
+                    _savedSunColor = SunLight.color;
+                    _savedSunIntensity = SunLight.intensity;
+                    SunLight.color = new Color(1.00f, 0.99f, 0.97f, 1f);
+                    SunLight.intensity = 1.05f;
+                }
+            }
+
+            private void OnPostRender()
+            {
+                RenderSettings.fog = _savedFog;
+                RenderSettings.ambientMode = _savedAmbMode;
+                RenderSettings.ambientSkyColor = _savedSky;
+                RenderSettings.ambientEquatorColor = _savedEq;
+                RenderSettings.ambientGroundColor = _savedGrd;
+                if (SunLight != null)
+                {
+                    SunLight.color = _savedSunColor;
+                    SunLight.intensity = _savedSunIntensity;
+                }
+            }
+        }
+
+        public void InitializeAsStudio(Camera studioCam, Vector3 origin, PopupBookWorldView sharedSource, bool buildDefaultFloor = true)
+        {
+            IsStudioMode = true;
+            _cam = studioCam;
+            _worldOrigin = origin;
+            _sunLight = sharedSource != null ? sharedSource._sunLight : null;
+            _spriteShader = Shader.Find("Sprites/Default");
+            _unlitSpriteMat = new Material(_spriteShader);
+
+            // Share all procedural textures zero-duplication so visuals match gameplay 1:1
+            if (sharedSource != null)
+            {
+                _circleSprite = sharedSource._circleSprite;
+                _softGlowSprite = sharedSource._softGlowSprite;
+                _quadSprite = sharedSource._quadSprite;
+                _crescentSprite = sharedSource._crescentSprite;
+                _sugarFrostSprite = sharedSource._sugarFrostSprite;
+                _warmHearthSprite = sharedSource._warmHearthSprite;
+                _fireRingSprite = sharedSource._fireRingSprite;
+                _warnRingSprite = sharedSource._warnRingSprite;
+                _glueTrailSprite = sharedSource._glueTrailSprite;
+                _coupletBeamSprite = sharedSource._coupletBeamSprite;
+                _sparklerBeamSprite = sharedSource._sparklerBeamSprite;
+                _reunionChainSprite = sharedSource._reunionChainSprite;
+                _fanRibbonArcSprite = sharedSource._fanRibbonArcSprite;
+                _fanFullCircleRibbonSprite = sharedSource._fanFullCircleRibbonSprite;
+                _cannonShellSprite = sharedSource._cannonShellSprite;
+                _kaleidoShellSprite = sharedSource._kaleidoShellSprite;
+                _featherDartSprite = sharedSource._featherDartSprite;
+                _featherBloomSprite = sharedSource._featherBloomSprite;
+                _talismanBoltSprite = sharedSource._talismanBoltSprite;
+                _talismanBoltEvoSprite = sharedSource._talismanBoltEvoSprite;
+                _dmgFont = sharedSource._dmgFont;
+            }
+
+            // Crisp bright standee material for pure white studio lighting
+            BuildPapercraftMaterials();
+            if (_standeeMat != null)
+            {
+                if (_standeeMat.HasProperty("_ShadowLeak"))
+                    _standeeMat.SetColor("_ShadowLeak", new Color(0.84f, 0.88f, 0.94f, 1f));
+                if (_standeeMat.HasProperty("_Wrap"))
+                    _standeeMat.SetFloat("_Wrap", 0.58f);
+            }
+
+            _worldRoot = new GameObject("VfxStudioWorld").transform;
+            _worldRoot.SetParent(transform, false);
+            _worldRoot.position = _worldOrigin;
+
+            if (buildDefaultFloor) CreateStudioGridPlane();
+            CreateHeroStandee();
+
+            if (_cam != null)
+            {
+                _cam.clearFlags = CameraClearFlags.SolidColor;
+                _cam.backgroundColor = new Color(0.95f, 0.965f, 0.985f, 1f);
+                _cam.nearClipPlane = 0.5f;
+                _cam.farClipPlane = 75f;
+                _cam.fieldOfView = 30f;
+                var hook = _cam.GetComponent<StudioCameraHook>() ?? _cam.gameObject.AddComponent<StudioCameraHook>();
+                hook.SunLight = _sunLight;
+            }
+        }
+
+        public void SetHeroVisible(bool visible)
+        {
+            _studioHeroForcedHidden = !visible;
+            if (_heroRoot != null) _heroRoot.gameObject.SetActive(visible);
+        }
+
+        public void SyncStudioCamera(Vector3 focusLocalOffset, float tiltDeg, float yawDeg, float distanceM)
+        {
+            if (_cam == null) return;
+            Vector3 focusWorld = _worldOrigin + focusLocalOffset;
+            float tiltRad = Mathf.Clamp(tiltDeg, 12f, 82f) * Mathf.Deg2Rad;
+            float yawRad = yawDeg * Mathf.Deg2Rad;
+            float horiz = distanceM * Mathf.Cos(tiltRad);
+            float y = distanceM * Mathf.Sin(tiltRad);
+            Vector3 offset = new Vector3(Mathf.Sin(yawRad) * horiz, y, -Mathf.Cos(yawRad) * horiz);
+            _cam.transform.position = focusWorld + offset;
+            _cam.transform.LookAt(focusWorld, Vector3.up);
+        }
+
+        private void CreateStudioGridPlane()
+        {
+            // 128x128 tileable 1m wireframe grid texture (crisp light white floor + 1m slate line + 0.5m sub-grid)
+            const int sz = 128;
+            _studioGridTex = new Texture2D(sz, sz, TextureFormat.RGBA32, true)
+            {
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Trilinear
+            };
+            Color bg = new Color(0.949f, 0.961f, 0.980f, 1f);       // #F2F5FA
+            Color major = new Color(0.761f, 0.812f, 0.878f, 1f);    // #C2CFE0
+            Color minor = new Color(0.886f, 0.914f, 0.949f, 1f);    // #E2E9F2
+
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    bool isMajor = x <= 1 || y <= 1 || x == sz - 1 || y == sz - 1;
+                    bool isMinor = Mathf.Abs(x - 64) <= 0 || Mathf.Abs(y - 64) <= 0;
+                    _studioGridTex.SetPixel(x, y, isMajor ? major : (isMinor ? minor : bg));
+                }
+            }
+            _studioGridTex.Apply();
+
+            var plane = new GameObject("StudioGridPlane");
+            plane.transform.SetParent(_worldRoot, false);
+            plane.transform.localPosition = Vector3.zero;
+            var mf = plane.AddComponent<MeshFilter>();
+            var mr = plane.AddComponent<MeshRenderer>();
+
+            const float h = 22f; // 44m x 44m
+            const float rep = 44f; // 1 tile = 1.0m
+            var mesh = new Mesh
+            {
+                name = "StudioWhiteGridQuad",
+                vertices = new[]
+                {
+                    new Vector3(-h, 0f, -h),
+                    new Vector3( h, 0f, -h),
+                    new Vector3(-h, 0f,  h),
+                    new Vector3( h, 0f,  h),
+                },
+                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
+                uv = new[]
+                {
+                    new Vector2(0f, 0f),
+                    new Vector2(rep, 0f),
+                    new Vector2(0f, rep),
+                    new Vector2(rep, rep),
+                },
+                triangles = new[] { 0, 2, 1, 2, 3, 1 }
+            };
+            mesh.RecalculateBounds();
+            mf.sharedMesh = mesh;
+
+            _studioGridMat = new Material(Shader.Find("Unlit/Texture") ?? _spriteShader)
+            {
+                mainTexture = _studioGridTex
+            };
+            mr.sharedMaterial = _studioGridMat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+
+            // Subtle X / Z origin crosshair reference axes (zero clutter)
+            var axisX = new GameObject("AxisX");
+            axisX.transform.SetParent(_worldRoot, false);
+            axisX.transform.localPosition = new Vector3(0f, 0.008f, 0f);
+            axisX.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            axisX.transform.localScale = new Vector3(16f, 0.055f, 1f);
+            var axSr = axisX.AddComponent<SpriteRenderer>();
+            axSr.sharedMaterial = _unlitSpriteMat;
+            axSr.sprite = _quadSprite;
+            axSr.color = new Color(0.84f, 0.42f, 0.40f, 0.45f);
+            axSr.sortingOrder = 0;
+
+            var axisZ = new GameObject("AxisZ");
+            axisZ.transform.SetParent(_worldRoot, false);
+            axisZ.transform.localPosition = new Vector3(0f, 0.008f, 0f);
+            axisZ.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            axisZ.transform.localScale = new Vector3(0.055f, 16f, 1f);
+            var azSr = axisZ.AddComponent<SpriteRenderer>();
+            azSr.sharedMaterial = _unlitSpriteMat;
+            azSr.sprite = _quadSprite;
+            azSr.color = new Color(0.32f, 0.56f, 0.84f, 0.45f);
+            azSr.sortingOrder = 0;
+        }
+
+        private void OnDestroy()
+        {
+            if (IsStudioMode)
+            {
+                if (_studioGridMat != null) Destroy(_studioGridMat);
+                if (_studioGridTex != null) Destroy(_studioGridTex);
+                if (_unlitSpriteMat != null) Destroy(_unlitSpriteMat);
+                if (_standeeMat != null) Destroy(_standeeMat);
+            }
+        }
 
         public void Initialize()
         {
@@ -235,6 +488,14 @@ namespace TimeSurvival.Runtime
             _coupletBeamSprite = CreateCoupletInkBeamSprite(256, 64);
             _sparklerBeamSprite = CreateSparklerBeamSprite(256, 64);
             _reunionChainSprite = CreateReunionChainSprite(256, 64);
+            _fanRibbonArcSprite = CreateFanRibbonArcSprite(160);
+            _fanFullCircleRibbonSprite = CreateFanFullCircleRibbonSprite(192);
+            _cannonShellSprite = CreateCannonShellSprite(96, 64, evolved: false);
+            _kaleidoShellSprite = CreateCannonShellSprite(96, 64, evolved: true);
+            _featherDartSprite = CreateFeatherDartSprite(96, 64, evolved: false);
+            _featherBloomSprite = CreateFeatherDartSprite(96, 64, evolved: true);
+            _talismanBoltSprite = CreateTalismanBoltSprite(96, 64, evolved: false);
+            _talismanBoltEvoSprite = CreateTalismanBoltSprite(96, 64, evolved: true);
             JoyRingSprite = CreateJoyRingSprite(128);
             JoyThumbSprite = CreateJoyThumbSprite(96);
             _dmgFont = Resources.Load<Font>("Fonts/GameFont");
@@ -438,7 +699,8 @@ namespace TimeSurvival.Runtime
             foreach (var kv in _zoneViews) { kv.Value.gameObject.SetActive(false); _zonePool.Push(kv.Value); }
             _zoneViews.Clear();
 
-            BuildCraftedStageMap(MapLayout.CreateForStage(_activeStageId));
+            if (!IsStudioMode)
+                BuildCraftedStageMap(MapLayout.CreateForStage(_activeStageId));
 
             foreach (var t in _activeTexts) { t.Go.SetActive(false); _textPool.Push(t); }
             _activeTexts.Clear();
@@ -457,7 +719,7 @@ namespace TimeSurvival.Runtime
             _heroLastFacingLeft = false;
             _lastHeroDir = new Vec2(0f, -1f);
             if (_hearthAuraSr != null) _hearthAuraSr.gameObject.SetActive(false);
-            if (_heroRoot != null) _heroRoot.position = Vector3.zero;
+            if (_heroRoot != null) _heroRoot.position = _worldOrigin;
         }
 
         public void Sync(RunSimulation sim, float dt)
@@ -469,13 +731,13 @@ namespace TimeSurvival.Runtime
             }
 
             _simVisualTime += dt;
-            if (_activeStageId != sim.Stage.Id) ApplyStageTheme(sim.Stage.Id);
-            if (_heroRoot != null) _heroRoot.gameObject.SetActive(true);
+            if (!IsStudioMode && _activeStageId != sim.Stage.Id) ApplyStageTheme(sim.Stage.Id);
+            if (_heroRoot != null) _heroRoot.gameObject.SetActive(!_studioHeroForcedHidden);
 
             Vector3 heroPos = ToWorld(sim.PlayerX, sim.PlayerY);
             if (sim.LastMoveDir.LengthSq > 0.01f) _lastHeroDir = sim.LastMoveDir;
 
-            if (_waterMat != null && dt > 0f)
+            if (!IsStudioMode && _waterMat != null && dt > 0f)
             {
                 Vector2 off = _waterMat.mainTextureOffset;
                 off.x += 0.035f * dt;
@@ -509,8 +771,8 @@ namespace TimeSurvival.Runtime
             UpdateConfetti(dt);
             UpdateSlashes(dt);
 
-            // Snappy 45-degree camera follow (stays responsive even while DebugFreeze is active)
-            if (_cam != null)
+            // Snappy 45-degree camera follow (stays responsive even while DebugFreeze is active; Studio manages its own orbit camera)
+            if (!IsStudioMode && _cam != null)
             {
                 Vector3 shakeOffset = Vector3.zero;
                 if (_shakeTimer > 0f && !_reducedMotion)
@@ -541,7 +803,7 @@ namespace TimeSurvival.Runtime
             switch (ev.Type)
             {
                 case FxEventType.Hit:
-                    SpawnDamageText(wp + Vector3.up * 1.0f, ((int)ev.Value).ToString(), new Color(1.00f, 0.90f, 0.48f, 1f), 0.30f);
+                    SpawnDamageText(wp + Vector3.up * 1.0f, ((int)ev.Value).ToString(), IsStudioMode ? new Color(0.86f, 0.28f, 0.14f, 1f) : new Color(1.00f, 0.90f, 0.48f, 1f), 0.30f);
                     break;
                 case FxEventType.PlayerHit:
                     SpawnDamageText(wp + Vector3.up * 1.25f, $"-{(int)ev.Value}", new Color(1.00f, 0.30f, 0.28f, 1f), 0.36f);
@@ -556,6 +818,12 @@ namespace TimeSurvival.Runtime
                 case FxEventType.WeaponFired:
                     if (ev.VisualId == "W01" || ev.VisualId == "WE01")
                         SpawnFanSweepVfx(wp + Vector3.up * 0.55f, ev.VisualId == "WE01", _lastHeroDir, ev.Value);
+                    else if (ev.VisualId == "W10" || ev.VisualId == "WE10")
+                    {
+                        Vector3 muzzle = wp + new Vector3(_lastHeroDir.X * 0.55f, 0.62f, _lastHeroDir.Y * 0.55f);
+                        SpawnAmbientMote(muzzle, ev.VisualId == "WE10" ? new Color(1.00f, 0.90f, 0.42f, 0.96f) : new Color(1.00f, 0.64f, 0.24f, 0.95f));
+                        SpawnAmbientMote(muzzle + new Vector3(0.08f, 0.06f, 0.08f), new Color(1.00f, 0.96f, 0.78f, 0.92f));
+                    }
                     else if (ev.VisualId == "W07" || ev.VisualId == "WE07")
                     {
                         float dia = ev.Value > 0f ? ev.Value * WorldScale * 2f : (ev.VisualId == "WE07" ? 4.7f : 3.3f);
@@ -577,6 +845,11 @@ namespace TimeSurvival.Runtime
                 case FxEventType.Explosion:
                     SpawnConfetti(wp + Vector3.up * 0.40f, _qualityTier == 2 ? 5 : 10);
                     SpawnAuraVfx(wp + Vector3.up * 0.09f, Mathf.Max(1.6f, ev.Value * WorldScale * 2f), new Color(1.00f, 0.48f, 0.18f, 0.90f), _fireRingSprite);
+                    if (ev.VisualId == "W13" || ev.VisualId == "WE13")
+                    {
+                        SpawnAuraVfx(wp + Vector3.up * 0.22f, Mathf.Max(1.1f, ev.Value * WorldScale * 1.15f), new Color(1.00f, 0.92f, 0.52f, 0.95f), _fanFullCircleRibbonSprite);
+                        SpawnCandyHopVfx(wp + Vector3.up * 0.45f, ev.VisualId == "WE13");
+                    }
                     break;
                 case FxEventType.ScreenShake:
                     if (!_reducedMotion)
@@ -853,7 +1126,8 @@ namespace TimeSurvival.Runtime
             _heroShadow.color = new Color(0.08f, 0.12f, 0.26f, 0.28f);
             _heroShadow.sortingOrder = 1;
 
-            AddGroundGlowDecal(_heroRoot, Vector3.zero, 3.4f, HeroGlowDecal);
+            if (!IsStudioMode)
+                AddGroundGlowDecal(_heroRoot, Vector3.zero, 3.4f, HeroGlowDecal);
 
             // Persistent rotating hollow lantern-cloud aura for W07/WE07 (暖手炉)
             var hearthGo = new GameObject("HearthAura");
@@ -1128,19 +1402,21 @@ namespace TimeSurvival.Runtime
                 float hop = Mathf.Abs(Mathf.Sin(_simVisualTime * 10f + e.Handle * 1.7f)) * 0.07f;
                 view.TurnPivot.localRotation = Quaternion.Euler(0f, 0f, waddle);
 
-                // Unified meter scale: normal ~1.28m, elite ~2.25m, boss ~3.2m
-                float baseScale = (e.DefId == "B01" ? 1.25f : (e.DefId == "EL01" ? 0.88f : 0.50f)) * DebugCfg.enemyScale;
-                if (e.Kind == EnemyKind.Split) baseScale *= 0.72f;
-                if (e.IsEnhanced) baseScale *= 1.16f;
+                // Unified meter scale normalized against actual sprite bounds (so 512px B01 = exact 3.20m, NOT 6.40m!)
+                float targetScale = (e.DefId == "B01" ? 1.25f : (e.DefId == "EL01" ? 0.88f : 0.50f)) * DebugCfg.enemyScale;
+                if (e.Kind == EnemyKind.Split) targetScale *= 0.72f;
+                if (e.IsEnhanced) targetScale *= 1.16f;
+                float spriteRefH = view.Sr.sprite != null ? Mathf.Max(0.5f, view.Sr.sprite.bounds.size.y) : 2.56f;
+                float baseScale = targetScale * (2.56f / spriteRefH);
 
                 float squash = e.HitReactionTimer > 0f ? 1.14f : 1f;
-                float halfH = view.Sr.sprite != null ? (view.Sr.sprite.bounds.size.y * baseScale * 0.5f) : baseScale * 0.75f;
+                float halfH = view.Sr.sprite != null ? (view.Sr.sprite.bounds.size.y * baseScale * 0.5f) : targetScale * 0.75f;
                 Vector3 wp = ToWorld(e.X, e.Y);
                 view.Go.transform.position = wp;
                 view.TurnPivot.localPosition = new Vector3(0f, halfH * (2f - squash) + hop, 0f);
                 view.TurnPivot.localScale = new Vector3(baseScale * squash * flipXScale, baseScale * (2f - squash), 1f);
                 view.Sr.sortingOrder = e.DefId == "B01" ? 28 : (e.DefId == "EL01" ? 26 : 15);
-                view.Shadow.transform.localScale = new Vector3(baseScale * 1.25f, baseScale * 0.62f, 1f);
+                view.Shadow.transform.localScale = new Vector3(targetScale * 1.25f, targetScale * 0.62f, 1f);
 
                 Color c = Color.white;
                 if (e.HitFlashTimer > 0f) c = new Color(1f, 0.90f, 0.55f, 1f);
@@ -1355,19 +1631,32 @@ namespace TimeSurvival.Runtime
                 }
                 else
                 {
-                    Sprite spr = p.IsPlayer ? LoadWeaponSpriteFallback(p.VisualId) : _circleSprite;
+                    bool orientAlongVelocity = false;
+                    bool spinFast = false;
+                    bool useCross = false;
+                    Sprite spr = p.IsPlayer
+                        ? ResolveProjectileVisualSprite(p.VisualId, p.IsTurret, out orientAlongVelocity, out spinFast, out useCross)
+                        : _circleSprite;
                     po.Sr.sprite = spr ?? _circleSprite;
                     po.CrossSr.sprite = po.Sr.sprite;
-                    bool useCross = p.IsPlayer && (p.IsOrbit || p.IsTurret || p.VisualId == "W03" || p.VisualId == "WE03" || p.VisualId == "W06" || p.VisualId == "WE06");
                     po.CrossSr.gameObject.SetActive(useCross);
 
-                    // Normalize scale against ACTUAL sprite bounds (256px@100PPU = 2.56m!) so no weapon ever blows up or clips floor
+                    bool isSlimAmmo = p.IsPlayer && !p.IsTurret &&
+                        (p.VisualId == "W10" || p.VisualId == "WE10" ||
+                         p.VisualId == "W11" || p.VisualId == "WE11" ||
+                         p.VisualId == "W16" || p.VisualId == "WE16");
+
+                    // Normalize scale against ACTUAL sprite bounds so no weapon/ammo ever blows up or clips floor
                     float spriteRefSize = po.Sr.sprite != null ? Mathf.Max(0.5f, po.Sr.sprite.bounds.size.y) : 2.56f;
                     float desiredSizeM;
                     if (!p.IsPlayer)
                         desiredSizeM = Mathf.Clamp(p.Radius * WorldScale * 2.10f, 0.34f, 0.68f);
                     else if (p.IsTurret)
                         desiredSizeM = 1.22f;
+                    else if (p.VisualId == "WE11" && p.Radius < 12f)
+                        desiredSizeM = 0.42f;
+                    else if (isSlimAmmo)
+                        desiredSizeM = Mathf.Clamp(p.Radius * WorldScale * 2.65f, 0.50f, 0.80f);
                     else if (p.IsOrbit)
                         desiredSizeM = Mathf.Clamp(p.Radius * WorldScale * 2.15f, 0.62f, 0.96f);
                     else if (p.VisualId == "W09" || p.VisualId == "WE09")
@@ -1383,13 +1672,13 @@ namespace TimeSurvival.Runtime
                         po.Go.transform.position = wp + new Vector3(0f, yPos, 0f);
                         po.Go.transform.rotation = Quaternion.Euler(0f, _simVisualTime * (p.IsTurret ? 18f : 220f) + p.Handle * 25f, 0f);
                     }
-                    else if (p.IsPlayer && (p.VisualId == "W04" || p.VisualId == "WE04" || p.VisualId == "W08" || p.VisualId == "WE08" || p.VisualId == "W09" || p.VisualId == "WE09"))
+                    else if (spinFast)
                     {
                         // Spin near-parallel to ground at y=0.68m -> mathematically impossible to clip through floor!
                         po.Go.transform.position = wp + new Vector3(0f, 0.68f, 0f);
                         po.Go.transform.rotation = Quaternion.Euler(84f, _simVisualTime * 480f + p.Handle * 30f, 0f);
                     }
-                    else if (p.IsPlayer && (Mathf.Abs(p.Vx) > 1f || Mathf.Abs(p.Vy) > 1f))
+                    else if (orientAlongVelocity && (Mathf.Abs(p.Vx) > 1f || Mathf.Abs(p.Vy) > 1f))
                     {
                         float flyAng = Mathf.Atan2(p.Vy, p.Vx) * Mathf.Rad2Deg;
                         po.Go.transform.position = wp + new Vector3(0f, 0.66f, 0f);
@@ -1400,11 +1689,13 @@ namespace TimeSurvival.Runtime
                         po.Go.transform.position = wp + new Vector3(0f, Mathf.Max(0.45f, desiredSizeM * 0.55f), 0f);
                         po.Go.transform.rotation = Quaternion.Euler(DebugCfg.cameraTiltDeg, 0f, 0f);
                     }
-                    po.Go.transform.localScale = Vector3.one * sc;
+                    po.Go.transform.localScale = isSlimAmmo
+                        ? new Vector3(sc * 1.25f, sc, 1f)
+                        : Vector3.one * sc;
 
-                    bool isEvolved = p.VisualId != null && p.VisualId.StartsWith("WE");
+                    // Preserve crisp original hand-painted & procedural sprite colors!
                     po.Sr.color = p.IsPlayer
-                        ? (isEvolved ? new Color(1f, 0.92f, 0.52f, 1f) : new Color(1f, 0.98f, 0.92f, 1f))
+                        ? Color.white
                         : new Color(1.0f, 0.30f, 0.24f, 0.98f);
                     po.Sr.sortingOrder = 24;
                     po.CrossSr.sortingOrder = 24;
@@ -1566,7 +1857,7 @@ namespace TimeSurvival.Runtime
             ft.Tm.text = text;
             ft.Tm.color = color;
             ft.Go.transform.position = pos + new Vector3(UnityEngine.Random.Range(-0.20f, 0.20f), 0f, 0f);
-            ft.Go.transform.rotation = Quaternion.Euler(DebugCfg.cameraTiltDeg, 0f, 0f);
+            ft.Go.transform.rotation = _cam != null ? _cam.transform.rotation : Quaternion.Euler(DebugCfg.cameraTiltDeg, 0f, 0f);
             ft.Go.transform.localScale = Vector3.one * (size / 0.28f);
             ft.Vel = new Vector3(UnityEngine.Random.Range(-0.3f, 0.3f), 1.45f, 0.25f);
             ft.Life = 0.55f;
@@ -1593,48 +1884,69 @@ namespace TimeSurvival.Runtime
         {
             var s = AcquireSlash();
             s.IsFanSweep = true;
-            float scaleMult = rangePx > 0f ? Mathf.Clamp(rangePx / 175f, 0.85f, 2.2f) : 1f;
+            float scaleMult = rangePx > 0f ? Mathf.Clamp(rangePx / 185f, 0.90f, 2.2f) : 1f;
             float dirDeg = Mathf.Atan2(moveDir.Y, moveDir.X) * Mathf.Rad2Deg;
-            s.BaseYawDeg = dirDeg - 68f;
-            s.SweepDeg = 136f;
-            s.StartScale = (evolved ? 1.25f : 0.96f) * scaleMult;
-            s.EndScale = (evolved ? 1.78f : 1.40f) * scaleMult;
-            s.BaseColor = evolved
-                ? new Color(1.00f, 0.90f, 0.42f, 1.00f)
-                : new Color(1.00f, 0.44f, 0.30f, 0.96f);
+            s.BaseYawDeg = evolved ? dirDeg : (dirDeg - 67.5f);
+            s.SweepDeg = evolved ? 360f : 135f;
+            s.StartScale = (evolved ? 1.15f : 0.96f) * scaleMult;
+            s.EndScale = (evolved ? 1.62f : 1.38f) * scaleMult;
+            s.BaseColor = Color.white;
 
             var fanSpr = LoadWeaponSpriteFallback(evolved ? "WE01" : "W01");
             s.Sr.sprite = fanSpr ?? _crescentSprite;
-            s.Sr.color = s.BaseColor;
+            s.Sr.color = Color.white;
             s.Sr.sortingOrder = 29;
-            s.Sr.transform.localPosition = new Vector3(0.85f, 0f, 0f);
+            s.Sr.transform.localPosition = new Vector3(evolved ? 1.15f : 0.96f, 0.04f, 0f);
             s.Sr.transform.localRotation = Quaternion.Euler(90f, 0f, -90f);
-            s.Sr.transform.localScale = Vector3.one * 0.68f;
+            s.Sr.transform.localScale = Vector3.one * (evolved ? 0.54f : 0.52f);
 
             s.GlowSr.gameObject.SetActive(true);
             if (evolved)
             {
-                s.GlowSr.sprite = _warmHearthSprite;
-                s.GlowSr.color = new Color(1.00f, 0.44f, 0.24f, 0.78f);
+                s.GlowSr.sprite = _fanFullCircleRibbonSprite;
+                s.GlowSr.color = Color.white;
                 s.GlowSr.transform.localPosition = Vector3.zero;
                 s.GlowSr.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                s.GlowSr.transform.localScale = Vector3.one * 2.25f;
+                s.GlowSr.transform.localScale = Vector3.one * 3.10f;
             }
             else
             {
-                s.GlowSr.sprite = _crescentSprite;
-                s.GlowSr.color = new Color(1.00f, 0.42f, 0.24f, 0.72f);
-                s.GlowSr.transform.localPosition = new Vector3(0.50f, -0.04f, 0f);
+                s.GlowSr.sprite = _fanRibbonArcSprite;
+                s.GlowSr.color = Color.white;
+                s.GlowSr.transform.localPosition = Vector3.zero;
                 s.GlowSr.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                s.GlowSr.transform.localScale = Vector3.one * 1.55f;
+                s.GlowSr.transform.localScale = Vector3.one * 2.55f;
             }
             s.GlowSr.sortingOrder = 28;
 
             s.Go.transform.position = pos;
             s.Go.transform.rotation = Quaternion.Euler(0f, -s.BaseYawDeg, 0f);
             s.Go.transform.localScale = Vector3.one * s.StartScale;
-            s.Life = 0.22f;
-            s.MaxLife = 0.22f;
+            s.Life = evolved ? 0.28f : 0.24f;
+            s.MaxLife = s.Life;
+            s.Go.SetActive(true);
+            _activeSlashes.Add(s);
+        }
+
+        private void SpawnCandyHopVfx(Vector3 pos, bool evolved)
+        {
+            var s = AcquireSlash();
+            s.IsFanSweep = false;
+            s.Sr.sprite = LoadWeaponSpriteFallback(evolved ? "WE13" : "W13") ?? _circleSprite;
+            s.Sr.transform.localPosition = Vector3.up * 0.42f;
+            s.Sr.transform.localRotation = Quaternion.Euler(DebugCfg.cameraTiltDeg, 0f, 0f);
+            s.Sr.transform.localScale = Vector3.one * 0.42f;
+            s.GlowSr.gameObject.SetActive(false);
+
+            s.Go.transform.position = pos;
+            s.Go.transform.rotation = Quaternion.identity;
+            s.StartScale = 0.72f;
+            s.EndScale = 1.25f;
+            s.BaseColor = Color.white;
+            s.Sr.color = Color.white;
+            s.Sr.sortingOrder = 30;
+            s.Life = 0.26f;
+            s.MaxLife = 0.26f;
             s.Go.SetActive(true);
             _activeSlashes.Add(s);
         }
@@ -1921,6 +2233,54 @@ namespace TimeSurvival.Runtime
             return sr;
         }
 
+        public Sprite ResolveProjectileVisualSprite(string visualId, bool isTurret, out bool orientAlongVelocity, out bool spinFast, out bool useCross)
+        {
+            orientAlongVelocity = false;
+            spinFast = false;
+            useCross = false;
+
+            if (string.IsNullOrEmpty(visualId)) return _circleSprite;
+
+            if (visualId == "W10") { orientAlongVelocity = true; return _cannonShellSprite; }
+            if (visualId == "WE10") { orientAlongVelocity = true; return _kaleidoShellSprite; }
+            if (visualId == "W11") { orientAlongVelocity = true; return _featherDartSprite; }
+            if (visualId == "WE11") { orientAlongVelocity = true; return _featherBloomSprite; }
+
+            if (visualId == "W16" || visualId == "WE16")
+            {
+                if (isTurret)
+                {
+                    useCross = true;
+                    return LoadWeaponSpriteFallback(visualId);
+                }
+                orientAlongVelocity = true;
+                return visualId == "WE16" ? _talismanBoltEvoSprite : _talismanBoltSprite;
+            }
+
+            if (visualId == "W03" || visualId == "WE03" || visualId == "W06")
+            {
+                useCross = true;
+                return LoadWeaponSpriteFallback(visualId);
+            }
+            if (visualId == "WE06")
+            {
+                orientAlongVelocity = true;
+                return LoadWeaponSpriteFallback("WE06");
+            }
+            if (visualId == "W04" || visualId == "WE04" || visualId == "W08" || visualId == "W09" || visualId == "WE09")
+            {
+                spinFast = true;
+                return LoadWeaponSpriteFallback(visualId);
+            }
+            if (visualId == "W02" || visualId == "WE02")
+            {
+                orientAlongVelocity = true;
+                return LoadWeaponSpriteFallback(visualId);
+            }
+
+            return LoadWeaponSpriteFallback(visualId);
+        }
+
         public Sprite LoadWeaponSpriteFallback(string weaponOrEvoId)
         {
             if (string.IsNullOrEmpty(weaponOrEvoId)) return null;
@@ -1949,9 +2309,9 @@ namespace TimeSurvival.Runtime
             return spr;
         }
 
-        private static Vector3 ToWorld(float simX, float simY)
+        private Vector3 ToWorld(float simX, float simY)
         {
-            return new Vector3(simX * WorldScale, 0f, simY * WorldScale);
+            return _worldOrigin + new Vector3(simX * WorldScale, 0f, simY * WorldScale);
         }
 
         private static Sprite CreateProceduralCircleSprite(int size)
@@ -2469,6 +2829,230 @@ namespace TimeSurvival.Runtime
                         col = Color.Lerp(col, Color.Lerp(knotGold, cream, hook * 0.65f), hook);
 
                     col.a = alpha;
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), h);
+        }
+
+        private static Sprite CreateFanRibbonArcSprite(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            float half = (size - 1) * 0.5f;
+            Color deepCrimson = new Color(0.76f, 0.12f, 0.14f, 1f);
+            Color silkRed = new Color(0.96f, 0.28f, 0.20f, 1f);
+            Color goldTrim = new Color(1.00f, 0.84f, 0.30f, 1f);
+            Color creamWind = new Color(1.00f, 0.96f, 0.82f, 1f);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x - half) / half;
+                    float ny = (y - half) / half;
+                    float r = Mathf.Sqrt(nx * nx + ny * ny);
+                    if (r > 0.98f || r < 0.24f) { tex.SetPixel(x, y, Color.clear); continue; }
+                    float ang = Mathf.Atan2(ny, nx);
+                    float maxAng = 1.18f; // ~135 deg total sweep
+                    if (Mathf.Abs(ang) > maxAng) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    float angT = 1f - Mathf.Abs(ang) / maxAng;
+                    float wave = 0.72f + 0.06f * Mathf.Sin(ang * 8f);
+                    float band = Mathf.Clamp01(1f - Mathf.Abs(r - wave) / 0.24f);
+                    float trail = Mathf.Clamp01(1f - Mathf.Abs(r - (wave - 0.19f)) / 0.12f) * 0.65f;
+                    float goldEdge = Mathf.Clamp01(1f - Mathf.Abs(r - (wave + 0.13f)) / 0.055f);
+                    float alpha = Mathf.Clamp01((Mathf.Max(band, trail) + goldEdge * 0.6f) * Mathf.Pow(angT, 0.55f));
+                    if (alpha <= 0.01f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    float stripe = 0.5f + 0.5f * Mathf.Sin(r * 28f - ang * 6f);
+                    Color col = Color.Lerp(deepCrimson, silkRed, band);
+                    col = Color.Lerp(col, creamWind, trail * 0.45f * stripe);
+                    col = Color.Lerp(col, goldTrim, goldEdge * 0.92f);
+                    col.a = alpha * 0.94f;
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size * 0.5f);
+        }
+
+        private static Sprite CreateFanFullCircleRibbonSprite(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            float half = (size - 1) * 0.5f;
+            Color deepCrimson = new Color(0.76f, 0.10f, 0.14f, 1f);
+            Color silkRed = new Color(0.98f, 0.28f, 0.22f, 1f);
+            Color goldTrim = new Color(1.00f, 0.86f, 0.30f, 1f);
+            Color creamHi = new Color(1.00f, 0.97f, 0.84f, 1f);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x - half) / half;
+                    float ny = (y - half) / half;
+                    float r = Mathf.Sqrt(nx * nx + ny * ny);
+                    if (r > 0.98f || r < 0.20f) { tex.SetPixel(x, y, Color.clear); continue; }
+                    float ang = Mathf.Atan2(ny, nx);
+
+                    // Swirling 4-tail crimson-gold silk cyclone ring (clearly distinct from WarmHearth!)
+                    float swirl = 0.72f + 0.08f * Mathf.Sin(4f * ang + r * 5f);
+                    float outerSilk = Mathf.Clamp01(1f - Mathf.Abs(r - swirl) / 0.18f);
+                    float innerSilk = Mathf.Clamp01(1f - Mathf.Abs(r - (swirl - 0.24f)) / 0.10f) * 0.72f;
+                    float goldRim = Mathf.Clamp01(1f - Mathf.Abs(r - (swirl + 0.10f)) / 0.048f);
+                    float flow = 0.65f + 0.35f * Mathf.Sin(4f * ang);
+
+                    float alpha = Mathf.Clamp01(Mathf.Max(outerSilk * flow, innerSilk) + goldRim * 0.85f);
+                    if (alpha <= 0.01f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    Color col = Color.Lerp(deepCrimson, silkRed, outerSilk);
+                    col = Color.Lerp(col, goldTrim, Mathf.Clamp01(goldRim + innerSilk * 0.42f));
+                    col = Color.Lerp(col, creamHi, Mathf.Clamp01(goldRim * 0.55f));
+                    col.a = alpha * 0.94f * Mathf.Clamp01((0.98f - r) / 0.06f);
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size * 0.5f);
+        }
+
+        private static Sprite CreateCannonShellSprite(int w, int h, bool evolved)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color cream = new Color(1.00f, 0.97f, 0.88f, 1f);
+            Color bodyA = evolved ? new Color(0.14f, 0.68f, 0.64f, 1f) : new Color(0.84f, 0.18f, 0.16f, 1f);
+            Color bodyB = evolved ? new Color(0.96f, 0.28f, 0.24f, 1f) : new Color(0.98f, 0.44f, 0.18f, 1f);
+            Color gold = new Color(1.00f, 0.84f, 0.28f, 1f);
+            Color hot = new Color(1.00f, 0.98f, 0.82f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = ((y / (float)(h - 1)) - 0.5f) * 2f;
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1); // 0=tail left, 1=nose right
+                    // Radiant spark comet tail
+                    if (u < 0.54f)
+                    {
+                        float tEnv = Mathf.Pow(u / 0.54f, 0.9f) * (evolved ? 0.58f : 0.48f);
+                        float flick = 0.78f + 0.22f * Mathf.Sin(u * 40f + ny * 8f);
+                        float a = Mathf.Clamp01((tEnv - Mathf.Abs(ny)) / 0.18f) * Mathf.Clamp01(u / 0.12f) * flick;
+                        if (a <= 0.01f) { tex.SetPixel(x, y, Color.clear); continue; }
+                        Color tc = Color.Lerp(evolved ? bodyA : bodyB, gold, Mathf.Clamp01(u / 0.50f));
+                        tc = Color.Lerp(tc, hot, Mathf.Clamp01(1f - Mathf.Abs(ny) / 0.24f) * 0.75f);
+                        tc.a = a * 0.92f;
+                        tex.SetPixel(x, y, tc);
+                        continue;
+                    }
+
+                    // Rounded cannonball / shell nosecone at u in [0.44..0.95]
+                    float bx = (u - 0.68f) / 0.26f;
+                    float by = ny / 0.56f;
+                    float d = Mathf.Sqrt(bx * bx + by * by);
+                    if (d > 1.08f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    Color col;
+                    if (d > 0.88f) col = cream; // die-cut cream border
+                    else
+                    {
+                        col = Color.Lerp(bodyA, bodyB, Mathf.Clamp01(0.5f + bx * 0.45f));
+                        if (evolved && Mathf.Abs(bx) < 0.22f) col = Color.Lerp(col, gold, 0.85f);
+                        else if (!evolved && Mathf.Abs(bx + 0.15f) < 0.16f) col = Color.Lerp(col, gold, 0.90f);
+                        float hi = Mathf.Clamp01(1f - Mathf.Sqrt((bx - 0.25f) * (bx - 0.25f) + (by - 0.30f) * (by - 0.30f)) / 0.36f);
+                        col = Color.Lerp(col, hot, hi * 0.75f);
+                    }
+                    col.a = Mathf.Clamp01((1.08f - d) / 0.14f);
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), h);
+        }
+
+        private static Sprite CreateFeatherDartSprite(int w, int h, bool evolved)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color cream = new Color(1.00f, 0.97f, 0.88f, 1f);
+            Color quill = new Color(0.96f, 0.90f, 0.74f, 1f);
+            Color plumeA = evolved ? new Color(0.10f, 0.62f, 0.58f, 1f) : new Color(0.84f, 0.24f, 0.14f, 1f);
+            Color plumeB = evolved ? new Color(0.96f, 0.32f, 0.26f, 1f) : new Color(0.98f, 0.62f, 0.22f, 1f);
+            Color gold = new Color(1.00f, 0.86f, 0.34f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = ((y / (float)(h - 1)) - 0.5f) * 2f;
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1); // 0=tail shaft, 1=feather tip
+                    if (u < 0.05f || u > 0.97f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    // Tapered leaf-feather silhouette
+                    float t = (u - 0.14f) / 0.80f;
+                    float env = t < 0f ? 0.12f : Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI) * (evolved ? 0.78f : 0.66f);
+                    // Subtle swept feather barbs
+                    float notch = 0.06f * Mathf.Sin(u * 48f - Mathf.Abs(ny) * 10f);
+                    float effEnv = env + notch * Mathf.Clamp01(t);
+                    float absY = Mathf.Abs(ny);
+
+                    if (absY > effEnv + 0.11f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    Color col;
+                    if (absY > effEnv) col = cream;
+                    else if (absY < 0.08f) col = quill;
+                    else
+                    {
+                        float barbStripe = 0.5f + 0.5f * Mathf.Sin(u * 54f - absY * 18f);
+                        col = Color.Lerp(plumeA, plumeB, Mathf.Clamp01(u * 0.85f + barbStripe * 0.25f));
+                        if (evolved && u > 0.62f && absY < env * 0.60f) col = Color.Lerp(col, gold, 0.68f);
+                    }
+                    col.a = Mathf.Clamp01((effEnv + 0.11f - absY) / 0.10f);
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), h);
+        }
+
+        private static Sprite CreateTalismanBoltSprite(int w, int h, bool evolved)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color cream = new Color(1.00f, 0.98f, 0.88f, 1f);
+            Color outer = evolved ? new Color(0.95f, 0.26f, 0.20f, 1f) : new Color(0.86f, 0.22f, 0.18f, 1f);
+            Color gold = new Color(1.00f, 0.84f, 0.28f, 1f);
+            Color jade = new Color(0.22f, 0.82f, 0.72f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = ((y / (float)(h - 1)) - 0.5f) * 2f;
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1);
+                    // Glowing trail behind diamond talisman
+                    if (u < 0.50f)
+                    {
+                        float env = (u / 0.50f) * 0.42f;
+                        float a = Mathf.Clamp01((env - Mathf.Abs(ny)) / 0.16f) * Mathf.Clamp01(u / 0.10f);
+                        if (a <= 0.01f) { tex.SetPixel(x, y, Color.clear); continue; }
+                        Color tc = Color.Lerp(outer, evolved ? jade : gold, u / 0.50f);
+                        tc.a = a * 0.88f;
+                        tex.SetPixel(x, y, tc);
+                        continue;
+                    }
+
+                    // Crisp lucky-charm diamond arrowhead at right half
+                    float dx = Mathf.Abs(u - 0.70f) / 0.26f;
+                    float dy = Mathf.Abs(ny) / 0.68f;
+                    float manh = dx + dy;
+                    if (manh > 1.12f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                    Color col;
+                    if (manh > 0.92f) col = cream;
+                    else if (manh > 0.52f) col = evolved ? Color.Lerp(outer, jade, 0.35f) : outer;
+                    else if (manh > 0.26f) col = gold;
+                    else col = cream;
+
+                    col.a = Mathf.Clamp01((1.12f - manh) / 0.14f);
                     tex.SetPixel(x, y, col);
                 }
             }

@@ -375,9 +375,111 @@ namespace TimeSurvival.Core
 
         #region Fixed-Step Simulation
 
+        // Live VFX Studio Sandbox mode (zero wave spawns, stationary dummies, no death/rewards)
+        public bool SandboxMode { get; private set; }
+
+        public void EnterSandboxMode(string weaponId, bool evolved, int level = 6, float heroX = 0f, float heroY = 0f)
+        {
+            SandboxMode = true;
+            Phase = RunPhase.Active;
+            PlayerX = heroX;
+            PlayerY = heroY;
+            LastMoveDir = new Vec2(1f, 0f);
+            PlayerFacingLeft = false;
+            PlayerIsMoving = false;
+            PlayerMoveAnimTimer = 0f;
+            PlayerAttackAnimTimer = 0f;
+            PlayerHitAnimTimer = 0f;
+            PlayerInvulnTimer = 0f;
+            PlayerSlowTimer = 0f;
+            PlayerHp = PlayerMaxHp;
+            ActiveWarningText = "";
+            ActiveWarningTimer = 0f;
+
+            Enemies.Clear();
+            Destructibles.Clear();
+            Pickups.Clear();
+            Projectiles.Clear();
+            GroundZones.Clear();
+            _delayedActions.Clear();
+            Events.Clear();
+            Weapons.Clear();
+            Passives.Clear();
+
+            if (!string.IsNullOrEmpty(weaponId) && GameCatalog.Weapons.ContainsKey(weaponId))
+            {
+                Weapons.Add(new WeaponSlotState
+                {
+                    WeaponId = weaponId,
+                    Level = Math.Max(1, Math.Min(6, level)),
+                    Evolved = evolved,
+                    CooldownTimer = 0.08f
+                });
+            }
+        }
+
+        public void SetSandboxHeroPose(Vec2 dir, bool facingLeft, bool isMoving, float moveAnimTimer, float attackTimer, float hitTimer)
+        {
+            if (!SandboxMode) return;
+            LastMoveDir = dir;
+            PlayerFacingLeft = facingLeft;
+            PlayerIsMoving = isMoving;
+            PlayerMoveAnimTimer = moveAnimTimer;
+            PlayerAttackAnimTimer = attackTimer;
+            PlayerHitAnimTimer = hitTimer;
+        }
+
+        public EnemyState SpawnSandboxDummy(string defId, float x, float y, int hp = 999999)
+        {
+            if (!GameCatalog.Enemies.TryGetValue(defId, out var def)) def = GameCatalog.Enemies["E01"];
+            var dummy = new EnemyState
+            {
+                Handle = _nextHandle++,
+                DefId = def.Id,
+                Kind = def.Id == "B01" ? EnemyKind.Boss : (def.Id == "EL01" ? EnemyKind.Elite : EnemyKind.Normal),
+                X = x,
+                Y = y,
+                Hp = Math.Max(1, hp),
+                MaxHp = Math.Max(1, hp),
+                Damage = 0,
+                BaseSpeed = 0f,
+                Armor = 0,
+                Xp = 0,
+                FortuneChance = 0f,
+                FortuneAmount = 0,
+                Radius = def.Radius,
+                MoveDirX = x > 0f ? -1f : 1f,
+                MoveDirY = 0f,
+                FacingLeft = x > 0f,
+                Alive = true
+            };
+            Enemies.Add(dummy);
+            return dummy;
+        }
+
         public void Step(Vec2 moveInput)
         {
             if (Phase != RunPhase.Active) return;
+
+            if (SandboxMode)
+            {
+                if (PlayerAttackAnimTimer > 0f) PlayerAttackAnimTimer -= FixedDt;
+                if (PlayerHitAnimTimer > 0f) PlayerHitAnimTimer -= FixedDt;
+                int sdc = _delayedActions.Count;
+                for (int i = 0; i < sdc; i++)
+                {
+                    var da = _delayedActions.Dequeue();
+                    da.Timer -= FixedDt;
+                    if (da.Timer <= 0f) da.Callback?.Invoke();
+                    else _delayedActions.Enqueue(da);
+                }
+                UpdateEnemies(FixedDt);
+                UpdateWeapons(FixedDt);
+                UpdateProjectiles(FixedDt);
+                UpdateGroundZones(FixedDt);
+                TickCount++;
+                return;
+            }
 
             // 1. Freeze input & update timers
             Vec2 dir = QuantizeEightWay(moveInput);
@@ -1010,6 +1112,12 @@ namespace TimeSurvival.Core
                     continue;
                 }
 
+                if (SandboxMode)
+                {
+                    // Stationary target dummy: still responds cleanly to pull (W15) without chasing or dealing damage
+                    continue;
+                }
+
                 if (e.StunTimer > 0f) continue;
 
                 float moveMult = (1f - Math.Min(0.60f, e.SlowPct)) * (e.HasteTimer > 0f ? 1.20f : 1f);
@@ -1242,7 +1350,7 @@ namespace TimeSurvival.Core
 
         public void HitPlayer(int rawEnemyDamage)
         {
-            if (PlayerInvulnTimer > 0f || Phase != RunPhase.Active) return;
+            if (SandboxMode || PlayerInvulnTimer > 0f || Phase != RunPhase.Active) return;
             int dmg = StatCalculator.ComputePlayerHitDamage(rawEnemyDamage, ComputeArmor());
             PlayerHp = Math.Max(0, PlayerHp - dmg);
             TookEnemyDamage = true;
@@ -1457,7 +1565,7 @@ namespace TimeSurvival.Core
                             float d = 200f + 160f * i;
                             float bx = PlayerX + (float)Math.Cos(baseAngle) * d;
                             float by = PlayerY + (float)Math.Sin(baseAngle) * d;
-                            ExplodeAt(bx, by, rad, dmgForHit);
+                            ExplodeAt(bx, by, rad, dmgForHit, vis);
                             GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = true, Kind = "fire", X = bx, Y = by, Radius = 135f * area, Life = 2.5f * dur, MaxLife = 2.5f * dur, TickInterval = 0.5f, Damage = 12f * might });
                         }
                     }
@@ -1530,12 +1638,14 @@ namespace TimeSurvival.Core
                     if (tgt == null) return;
                     float ang = (float)Math.Atan2(tgt.Y - PlayerY, tgt.X - PlayerX);
                     float len = (evo ? 1150f : 960f) * rng;
+                    if (SandboxMode) len = Math.Min(len, 390f);
                     float wid = (evo ? 58f : (slot.Level >= 4 ? 50f : 42f)) * area;
                     ApplyBeamDamage(PlayerX, PlayerY, ang, len, wid, dmgForHit);
                     Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = PlayerX, Y = PlayerY, IsBeam = true, BeamAngle = ang, BeamLength = len, BeamWidth = wid, Life = 0.34f, MaxLife = 0.34f });
                     if (evo || slot.Level >= 6)
                     {
                         float subLen = evo ? 640f : 360f;
+                        if (SandboxMode) subLen = Math.Min(subLen, 210f);
                         float subWid = 32f * area;
                         float subPct = evo ? 0.70f : 0.45f;
                         ApplyBeamDamage(tgt.X, tgt.Y, ang + 0.785f, subLen, subWid, dmgForHit * subPct);
@@ -1557,8 +1667,8 @@ namespace TimeSurvival.Core
                     {
                         float ox = tx + Rng.Spawn.Range(-40f, 40f);
                         float oy = ty + Rng.Spawn.Range(-40f, 40f);
-                        ExplodeAt(ox, oy, rad, dmgForHit);
-                        if (evo) _delayedActions.Enqueue(new DelayedAction { Timer = 0.40f, Callback = () => ExplodeAt(ox, oy, rad * 0.7f, dmgForHit * 0.5f) });
+                        ExplodeAt(ox, oy, rad, dmgForHit, vis);
+                        if (evo) _delayedActions.Enqueue(new DelayedAction { Timer = 0.40f, Callback = () => ExplodeAt(ox, oy, rad * 0.7f, dmgForHit * 0.5f, vis) });
                         float curDmg = dmgForHit, curRad = rad, cx = ox, cy = oy;
                         float decay = (evo || slot.Level >= 6) ? 0.85f : 0.80f;
                         for (int b = 1; b <= bounces; b++)
@@ -1566,7 +1676,7 @@ namespace TimeSurvival.Core
                             curDmg *= decay; curRad *= decay;
                             float bd = curDmg, br = curRad;
                             float bx = cx + Rng.Spawn.Range(-180f, 180f), by = cy + Rng.Spawn.Range(-180f, 180f);
-                            _delayedActions.Enqueue(new DelayedAction { Timer = 0.35f * b, Callback = () => ExplodeAt(bx, by, br, bd) });
+                            _delayedActions.Enqueue(new DelayedAction { Timer = 0.35f * b, Callback = () => ExplodeAt(bx, by, br, bd, vis) });
                             cx = bx; cy = by;
                         }
                     }
@@ -1577,14 +1687,17 @@ namespace TimeSurvival.Core
                     var tgt = FindNearestEnemy((evo ? 840f : 680f) * rng);
                     float ang = tgt != null ? (float)Math.Atan2(tgt.Y - PlayerY, tgt.X - PlayerX) : baseAngle;
                     float len = (evo ? 840f : 680f) * rng;
+                    if (SandboxMode) len = Math.Min(len, 390f);
                     float wid = (evo ? 36f : (slot.Level >= 4 ? 32f : 26f)) * area;
                     float life = (evo ? 2.4f : (slot.Level >= 2 ? 2.2f : 2.0f)) * dur;
+                    float visLife = evo ? 1.25f : 0.65f;
+                    float angSpd = evo ? 2.8f : 0f;
                     ApplyBeamDamage(PlayerX, PlayerY, ang, len, wid, dmgForHit * (life / 0.1f) * 0.35f);
-                    Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = PlayerX, Y = PlayerY, IsBeam = true, BeamAngle = ang, BeamLength = len, BeamWidth = wid, Life = 0.45f, MaxLife = 0.45f });
+                    Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = PlayerX, Y = PlayerY, IsBeam = true, FollowPlayer = true, BeamAngle = ang, BeamAngularSpeed = angSpd, BeamLength = len, BeamWidth = wid, Life = visLife, MaxLife = visLife });
                     if (evo)
                     {
                         ApplyBeamDamage(PlayerX, PlayerY, ang + (float)Math.PI, len, wid, dmgForHit * (life / 0.1f) * 0.35f);
-                        Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = PlayerX, Y = PlayerY, IsBeam = true, BeamAngle = ang + (float)Math.PI, BeamLength = len, BeamWidth = wid, Life = 0.45f, MaxLife = 0.45f });
+                        Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = PlayerX, Y = PlayerY, IsBeam = true, FollowPlayer = true, BeamAngle = ang + (float)Math.PI, BeamAngularSpeed = angSpd, BeamLength = len, BeamWidth = wid, Life = visLife, MaxLife = visLife });
                     }
                     break;
                 }
@@ -1626,7 +1739,7 @@ namespace TimeSurvival.Core
                     if (turrets.Count >= GameCatalog.MaxTurretCount)
                     {
                         var oldest = turrets.OrderBy(t => t.Life).First();
-                        if (oldest.EvolvedTurret) ExplodeAt(oldest.X, oldest.Y, 155f * area, 40f * might);
+                        if (oldest.EvolvedTurret) ExplodeAt(oldest.X, oldest.Y, 155f * area, 40f * might, "WE16");
                         oldest.Life = (evo ? 13f : 10.5f) * dur;
                         oldest.MaxLife = oldest.Life;
                     }
@@ -1691,7 +1804,7 @@ namespace TimeSurvival.Core
                     if (p.ExplodeOnEnd)
                     {
                         float eDmg = p.VisualId == "W06" ? p.Damage * 0.5f : (p.EvolvedTurret ? 30f * ComputeMightMult() : p.Damage);
-                        ExplodeAt(p.X, p.Y, p.ExplodeRadius, eDmg);
+                        ExplodeAt(p.X, p.Y, p.ExplodeRadius, eDmg, p.VisualId);
                         if (p.SpawnFireZone)
                             GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = true, Kind = "fire", X = p.X, Y = p.Y, Radius = 60f * ComputeAreaMult(), Life = 1.5f, MaxLife = 1.5f, TickInterval = 0.5f, Damage = p.Damage * 0.3f });
                     }
@@ -1699,6 +1812,8 @@ namespace TimeSurvival.Core
                     continue;
                 }
 
+                if (p.FollowPlayer) { p.X = PlayerX; p.Y = PlayerY; }
+                if (p.BeamAngularSpeed != 0f) p.BeamAngle += p.BeamAngularSpeed * dt;
                 if (p.IsBeam) continue;
 
                 if (p.IsTurret)
@@ -1716,7 +1831,7 @@ namespace TimeSurvival.Core
                             int shots = p.EvolvedTurret ? 2 : 1;
                             for (int s = 0; s < shots; s++)
                             {
-                                SpawnPlayerProj("W16", p.X, p.Y, a + (shots == 2 ? (s == 0 ? -0.08f : 0.08f) : 0f), (p.EvolvedTurret ? 920f : 860f) * ComputeProjSpeedMult(), 1.50f, 15f, p.Damage * (boost ? 1.5f : 1f), boost ? 2 : 1);
+                                SpawnPlayerProj(p.EvolvedTurret ? "WE16" : "W16", p.X, p.Y, a + (shots == 2 ? (s == 0 ? -0.08f : 0.08f) : 0f), (p.EvolvedTurret ? 920f : 860f) * ComputeProjSpeedMult(), 1.50f, 15f, p.Damage * (boost ? 1.5f : 1f), boost ? 2 : 1);
                             }
                         }
                     }
@@ -1752,6 +1867,11 @@ namespace TimeSurvival.Core
                     }
                     p.X += p.Vx * dt;
                     p.Y += p.Vy * dt;
+                    if (SandboxMode && (Math.Abs(p.X) > 335f || p.Y < -185f || p.Y > 295f))
+                    {
+                        p.Alive = false;
+                        continue;
+                    }
                 }
 
                 if (!p.IsPlayer)
@@ -1788,11 +1908,12 @@ namespace TimeSurvival.Core
                     }
                     if (p.ExplodeOnEnd && !p.IsOrbit)
                     {
-                        ExplodeAt(p.X, p.Y, p.ExplodeRadius, p.Damage);
+                        ExplodeAt(p.X, p.Y, p.ExplodeRadius, p.Damage, p.VisualId);
                         if (p.SecondaryEcho)
                         {
                             float ex = p.X, ey = p.Y, er = p.ExplodeRadius * 0.7f, ed = p.Damage * 0.7f;
-                            _delayedActions.Enqueue(new DelayedAction { Timer = 0.60f, Callback = () => ExplodeAt(ex, ey, er, ed) });
+                            string evis = p.VisualId;
+                            _delayedActions.Enqueue(new DelayedAction { Timer = 0.60f, Callback = () => ExplodeAt(ex, ey, er, ed, evis) });
                         }
                         if (p.SpawnFireZone)
                             GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = true, Kind = "fire", X = p.X, Y = p.Y, Radius = 60f * ComputeAreaMult(), Life = 1.5f, MaxLife = 1.5f, TickInterval = 0.5f, Damage = p.Damage * 0.3f });
@@ -1907,9 +2028,9 @@ namespace TimeSurvival.Core
             }
         }
 
-        private void ExplodeAt(float x, float y, float radius, float rawDmg)
+        private void ExplodeAt(float x, float y, float radius, float rawDmg, string visualId = "")
         {
-            Events.Add(new FxEvent { Type = FxEventType.Explosion, X = x, Y = y, Value = radius });
+            Events.Add(new FxEvent { Type = FxEventType.Explosion, X = x, Y = y, Value = radius, VisualId = visualId });
             Events.Add(new FxEvent { Type = FxEventType.ScreenShake, Value = 3f });
             ApplyRadialDamage(x, y, radius, rawDmg);
         }
@@ -1984,8 +2105,9 @@ namespace TimeSurvival.Core
         {
             if (!e.Alive) return;
             e.Alive = false;
-            KillsAll++;
             Events.Add(new FxEvent { Type = FxEventType.EnemyDefeated, X = e.X, Y = e.Y, VisualId = e.DefId });
+            if (SandboxMode) return;
+            KillsAll++;
 
             if (e.Kind == EnemyKind.Normal) NativeKilledTypes.Add(e.DefId);
             if (e.DefId == "E05" && e.Kind == EnemyKind.Normal)
