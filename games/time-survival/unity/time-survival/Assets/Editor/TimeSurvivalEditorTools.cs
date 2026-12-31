@@ -241,10 +241,46 @@ namespace TimeSurvival.Editor
             }
         }
 
+        public static void ConfigureAudioClips()
+        {
+            const string audioRoot = "Assets/Resources/Audio";
+            if (!Directory.Exists(audioRoot)) return;
+            string[] files = Directory.GetFiles(audioRoot, "*.*", SearchOption.AllDirectories)
+                .Where(f => f.EndsWith(".wav") || f.EndsWith(".ogg") || f.EndsWith(".mp3"))
+                .ToArray();
+            int count = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (string rawPath in files)
+                {
+                    string assetPath = rawPath.Replace("\\", "/");
+                    var importer = AssetImporter.GetAtPath(assetPath) as AudioImporter;
+                    if (importer == null) continue;
+                    importer.forceToMono = false;
+                    importer.loadInBackground = false;
+                    var s = importer.defaultSampleSettings;
+                    s.loadType = AudioClipLoadType.CompressedInMemory;
+                    s.compressionFormat = AudioCompressionFormat.Vorbis;
+                    s.quality = 0.55f;
+                    s.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+                    importer.defaultSampleSettings = s;
+                    importer.SaveAndReimport();
+                    count++;
+                }
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
+            if (count > 0) Debug.Log($"[守卫新年大作战] 已配置 {count} 个背景音乐的 Vorbis 压缩导入设置。");
+        }
+
         [MenuItem("守卫新年大作战/4. 一键全部执行（素材+场景+WebGL）")]
         public static void BuildAll()
         {
             ConfigureArtSprites();
+            ConfigureAudioClips();
             BuildMainScene();
             BuildWebGL();
         }

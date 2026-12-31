@@ -51,7 +51,7 @@ namespace TimeSurvival.Runtime
                 _bgmSource = gameObject.AddComponent<AudioSource>();
                 _bgmSource.loop = true;
                 _bgmSource.playOnAwake = false;
-                _bgmSource.volume = BgmEnabled ? 0.28f : 0f;
+                _bgmSource.volume = BgmEnabled ? 0.34f : 0f;
 
                 for (int i = 0; i < SfxPoolSize; i++)
                 {
@@ -115,7 +115,7 @@ namespace TimeSurvival.Runtime
         {
             if (_bgmSource == null) return;
             if (!BgmEnabled) { _bgmSource.volume = 0f; return; }
-            _bgmSource.volume = _ducked ? 0.09f : 0.26f;
+            _bgmSource.volume = _ducked ? 0.12f : 0.34f;
         }
 
         public void PlayBgm(BgmTrack track)
@@ -190,14 +190,22 @@ namespace TimeSurvival.Runtime
 
         private void BuildBgmClips()
         {
-            // Warm Chinese New Year pentatonic loops
-            _bgmClips[BgmTrack.Home] = MakeMelodyLoop("bgm_home", 96f,
+            // Load freshly synthesized Public Domain Chinese New Year orchestral arrangements:
+            //   bgm_home   -> 《彩云追月》 (Ren Guang 1935, d. 1941)
+            //   bgm_battle -> 《金蛇狂舞》 (Nie Er 1934, d. 1935; from 《倒八板》)
+            //   bgm_boss   -> 《金蛇狂舞·急板鼓乐》
+            // Fall back to lightweight procedural loops only if Resources/Audio is absent.
+            var homeClip = Resources.Load<AudioClip>("Audio/bgm_home");
+            var battleClip = Resources.Load<AudioClip>("Audio/bgm_battle");
+            var bossClip = Resources.Load<AudioClip>("Audio/bgm_boss");
+
+            _bgmClips[BgmTrack.Home] = homeClip != null ? homeClip : MakeMelodyLoop("bgm_home", 96f,
                 new[] { 523.25f, 587.33f, 659.25f, 523.25f, 783.99f, 659.25f, 587.33f, 0f,
                         440.00f, 523.25f, 587.33f, 440.00f, 659.25f, 587.33f, 523.25f, 0f },
                 new[] { 130.81f, 196.00f, 130.81f, 196.00f, 164.81f, 196.00f, 130.81f, 196.00f },
                 0.18f, soft: true);
 
-            _bgmClips[BgmTrack.Battle] = MakeMelodyLoop("bgm_battle", 118f,
+            _bgmClips[BgmTrack.Battle] = battleClip != null ? battleClip : MakeMelodyLoop("bgm_battle", 118f,
                 new[] { 523.25f, 659.25f, 783.99f, 659.25f, 880.00f, 783.99f, 659.25f, 587.33f,
                         523.25f, 587.33f, 659.25f, 783.99f, 659.25f, 523.25f, 440.00f, 523.25f,
                         783.99f, 880.00f, 1046.5f, 880.00f, 783.99f, 659.25f, 783.99f, 659.25f,
@@ -205,7 +213,7 @@ namespace TimeSurvival.Runtime
                 new[] { 130.81f, 130.81f, 196.00f, 196.00f, 146.83f, 146.83f, 196.00f, 196.00f },
                 0.20f, soft: false);
 
-            _bgmClips[BgmTrack.Boss] = MakeMelodyLoop("bgm_boss", 132f,
+            _bgmClips[BgmTrack.Boss] = bossClip != null ? bossClip : MakeMelodyLoop("bgm_boss", 132f,
                 new[] { 587.33f, 659.25f, 783.99f, 880.00f, 783.99f, 659.25f, 587.33f, 523.25f,
                         587.33f, 783.99f, 880.00f, 1046.5f, 880.00f, 783.99f, 659.25f, 587.33f },
                 new[] { 146.83f, 220.00f, 146.83f, 220.00f, 174.61f, 220.00f, 196.00f, 146.83f },

@@ -369,3 +369,24 @@ powershell -ExecutionPolicy Bypass -File games/time-survival/unity/serve-webgl.p
    - 镜头拉近至 `CamDist = 5.4m`（`EyeY = 2.32m`），网格重构为对称 `8×4×6` 格；强化从前窗亮口向内侧背墙/顶檐的明暗衰减，配合 [VfxShowcaseController.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/VfxShowcaseController.cs) 新增的程序化内凹边框阴影遮罩（`CreateCarvedInnerShadowSprite`），进一步增强内嵌纸雕景深。
 2. **紧凑沙盒边界**（[RunSimulation.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/RunSimulation.cs)）：`W12/W14` 光束长度适配至 `390f`（副束 `210f`），沙盒弹药在内墙前（`±335 / -185..295`）自动回收，三页签站位同步拉近放大细节。
 3. **验证结果**：纯 C# 与 Tuanjie EditMode 均 **`44/44 Passed`**；WebGL `v23` 导出成功（`EXIT_CODE=0`）；`http://127.0.0.1:8080/?v=23` 核验 **0 控制台报错**、**`90–181 FPS`**，四条对角线直连窗口四角、垂直墙线绝对竖直，`W01 / W10 / WE14 / C01 / E01 / B01`（皇冠与流苏零裁切）均近景饱满入框。
+
+## v24 更新记录（公共领域新春喜庆配乐 + GitHub Pages 测试版自动发布）
+
+1. **替换为 100% 公共领域中国经典喜庆纯音乐**（[render_cny_bgm.py](file:///D:/workspace/github/mini-games/games/time-survival/tools/render_cny_bgm.py)、[AUDIO_CREDITS.md](file:///D:/workspace/github/mini-games/games/time-survival/docs/AUDIO_CREDITS.md)）：
+   - `bgm_home.wav`：**《彩云追月》**（任光 1935，1941 逝世，公共领域）— `92 BPM` 古筝 + 竹笛 + 玉风铃，月夜花灯无缝循环（`31.30s`）。
+   - `bgm_battle.wav`：**《金蛇狂舞》**（聂耳 1934，1935 逝世，改编自古曲《倒八板》，公共领域）— `132 BPM` 竹笛 + 琵琶/古筝 + 堂鼓 + 梆子 + 小锣/大镲（`29.09s`）。
+   - `bgm_boss.wav`：**《金蛇狂舞·急板鼓乐》** — `148 BPM` 急板变奏（`19.46s`）。
+   - [ProceduralAudioEngine.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/ProceduralAudioEngine.cs) 优先加载 `Resources/Audio/bgm_*`（缺失时自动回退程序化合成），音量平衡为 `0.34f / 0.12f(ducked)`。
+   - [TimeSurvivalEditorTools.cs](file:///D:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Editor/TimeSurvivalEditorTools.cs) 新增 `ConfigureAudioClips()`，统一 Vorbis 压缩（`quality=0.55`），三首立体声循环共仅增加 **`1.54 MB`**（`WebGL.data`: `12.58 MB → 14.12 MB`）。
+2. **GitHub Pages 测试版发布 & GitHub Actions 自动部署**：
+   - 新增 [.github/workflows/deploy-pages.yml](file:///D:/workspace/github/mini-games/.github/workflows/deploy-pages.yml)（监听 `main` 分支 `docs/**` 变更自动发布至 GitHub Pages）。
+   - 新增仓库根 [docs/index.html](file:///D:/workspace/github/mini-games/docs/index.html) 试玩门户、`docs/.nojekyll`，更新 [.gitignore](file:///D:/workspace/github/mini-games/.gitignore) 放行 `!docs/**/Build/**`。
+   - 新增一键发布脚本 [publish-webgl-pages.ps1](file:///D:/workspace/github/mini-games/games/time-survival/unity/publish-webgl-pages.ps1)（调用团结 CLI 导出 WebGL → 镜像同步至 `docs/time-survival/` → 校验单文件 `< 95 MB`）。
+3. **验证结果**：纯 C# 与 Tuanjie EditMode 均 **`44/44 Passed`**；`publish-webgl-pages.ps1` 成功产出 `docs/time-survival/`（`WebGL.data 14.12 MB` / `WebGL.wasm 19.04 MB` / `WebGL.framework.js 0.38 MB`）；`http://127.0.0.1:8080/?v=24` 核验 **0 控制台报错**、`HTTP 200`、`90–180 FPS`、`配乐: 开` 正常。
+
+## GitHub Pages 自动同步发布规则（后续约定）
+
+以后凡收到「提交 GitHub / 推送」指令，默认按以下顺序执行：
+1. 先运行 `powershell -ExecutionPolicy Bypass -File games/time-survival/unity/publish-webgl-pages.ps1` 重新导出最新 WebGL 并同步至仓库根 `docs/time-survival/`；
+2. 确认所有 `docs/time-survival/Build/*` 文件未超 95 MB 且未被 `.gitignore` 忽略；
+3. `git add -A && git commit && git push origin main`，触发 GitHub Actions 自动更新 `https://cvooc.github.io/mini-games/time-survival/`。

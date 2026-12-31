@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Mini Games · 网页试玩合集</title>
+  <style>
+    :root {
+      --bg: #fff6e6;
+      --paper: #fffdf7;
+      --ink: #3a2118;
+      --muted: #6e584a;
+      --crimson: #c9342b;
+      --gold: #f5b935;
+      --jade: #0c6b62;
+      --border: #e7d6be;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at top, #fffaf0 0%, #f8e9d2 100%);
+    }
+    .panel {
+      width: 100%;
+      max-width: 520px;
+      background: var(--paper);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 18px 48px rgba(80, 42, 20, 0.14);
+    }
+    .badge {
+      display: inline-block;
+      background: var(--crimson);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      line-height: 1.25;
+    }
+    .subtitle {
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .game-card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: #fff7e8;
+      border: 2px solid #e6c68b;
+      border-radius: 14px;
+      padding: 18px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--crimson);
+      box-shadow: 0 10px 24px rgba(180, 62, 32, 0.16);
+    }
+    .game-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--jade);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+    .game-desc {
+      margin: 0 0 14px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .cta {
+      display: inline-block;
+      background: var(--crimson);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 10px 20px;
+      border-radius: 10px;
+    }
+    .meta {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <span class="badge">GITHUB PAGES · 测试版发布</span>
+    <h1>Mini Games 网页试玩合集</h1>
+    <p class="subtitle">每次同步提交 <code>docs/</code> 后，由 GitHub Actions 自动构建并部署最新版本。</p>
+
+    <a class="game-card" href="./time-survival/">
+      <div class="game-title">
+        <span>《守卫新年大作战》</span>
+        <span class="tag">WebGL 测试版</span>
+      </div>
+      <p class="game-desc">
+        3D 立体书剪纸风新春割草生存游戏：6 位搭档、17+17 把特色与进化招式、三套主题有限手绘地图、
+        公共领域喜庆配乐（《彩云追月》《金蛇狂舞》）。
+      </p>
+      <span class="cta">立即开始试玩 →</span>
+    </a>
+
+    <div class="meta">
+      提示：首次加载 WebGL 包体（约 30 MB）需几秒钟，请耐心等待进度条完成；
+      点击画面后自动解锁浏览器音频播放背景音乐。
+    </div>
+  </main>
+</body>
+</html>
