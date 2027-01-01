@@ -18,6 +18,20 @@ namespace TimeSurvival.Core
         public const float DespawnDist = 2800f;
         public const float SpawnRingMin = 840f;
         public const float SpawnRingMax = 1280f;
+        private const float SpatialCellSize = 220f;
+
+        private int _dynamicEnemyCap = GameCatalog.EnemyCap;
+        public int DynamicEnemyCap
+        {
+            get => _dynamicEnemyCap;
+            set => _dynamicEnemyCap = Math.Max(100, Math.Min(GameCatalog.EnemyCap, value));
+        }
+
+        // Preallocated zero-GC 2D spatial hash grid for 450-enemy separation & combat queries
+        private readonly Dictionary<long, List<int>> _spatialGrid = new Dictionary<long, List<int>>(256);
+        private readonly List<List<int>> _spatialPool = new List<List<int>>(256);
+        private int _spatialPoolUsed;
+        private readonly List<long> _spatialActiveKeys = new List<long>(256);
 
         public readonly string RunId;
         public readonly GameMode Mode;
@@ -117,6 +131,7 @@ namespace TimeSurvival.Core
         // Internal schedulers
         private int _nextHandle = 1;
         private int _lastWaveWindow = -1;
+        private float _floorCheckTimer = 0f;
         private int _lastScheduleChapter = -1;
         private readonly HashSet<string> _firedEvents = new HashSet<string>();
         private readonly HashSet<string> _firedWarnings = new HashSet<string>();
@@ -533,7 +548,13 @@ namespace TimeSurvival.Core
             PlayerX = nextPx;
             PlayerY = nextPy;
 
+            for (int i = Enemies.Count - 1; i >= 0; i--)
+                if (!Enemies[i].Alive) Enemies.RemoveAt(i);
+            RebuildEnemySpatialGrid();
             UpdateEnemies(FixedDt);
+            for (int i = Enemies.Count - 1; i >= 0; i--)
+                if (!Enemies[i].Alive) Enemies.RemoveAt(i);
+            RebuildEnemySpatialGrid();
 
             // 3. Weapon cooldowns & fire
             UpdateWeapons(FixedDt);
@@ -659,6 +680,39 @@ namespace TimeSurvival.Core
 
         #endregion
 
+        #region Spatial Grid
+
+        private static long CellKey(int cx, int cy) => ((long)cx << 32) ^ (uint)cy;
+
+        private void RebuildEnemySpatialGrid()
+        {
+            for (int i = 0; i < _spatialActiveKeys.Count; i++)
+                _spatialGrid[_spatialActiveKeys[i]].Clear();
+            _spatialGrid.Clear();
+            _spatialActiveKeys.Clear();
+            _spatialPoolUsed = 0;
+
+            for (int i = 0; i < Enemies.Count; i++)
+            {
+                var e = Enemies[i];
+                if (!e.Alive) continue;
+                int cx = (int)Math.Floor(e.X / SpatialCellSize);
+                int cy = (int)Math.Floor(e.Y / SpatialCellSize);
+                long key = CellKey(cx, cy);
+                if (!_spatialGrid.TryGetValue(key, out var list))
+                {
+                    if (_spatialPoolUsed < _spatialPool.Count) list = _spatialPool[_spatialPoolUsed++];
+                    else { list = new List<int>(8); _spatialPool.Add(list); _spatialPoolUsed++; }
+                    list.Clear();
+                    _spatialGrid[key] = list;
+                    _spatialActiveKeys.Add(key);
+                }
+                list.Add(i);
+            }
+        }
+
+        #endregion
+
         #region Waves & Events
 
         private void UpdateWavesAndEvents()
@@ -674,32 +728,74 @@ namespace TimeSurvival.Core
 
             float chapSec = StatCalculator.ComputeChapterTemplateSec(elapsed);
             int kEff = StatCalculator.ComputeEffectiveChapter(elapsed);
+            var wave = StatCalculator.GetWaveDef(chapSec);
+            int activeCap = DynamicEnemyCap;
 
-            // 5s sub-wave spawn rhythm for brisk action from second 1
-            int subWave = chapRaw * 180 + (int)(chapSec / 5f);
+            // 1. Trigger minute-based Wave Event Surge (RingEncircle / FastSwarm / ArmorWall / EliteHorde / FinalTide)
+            string waveEventKey = $"W_EV_{wave.Minute}";
+            if (wave.EventKind != WaveEventKind.None && !_firedEvents.Contains(waveEventKey))
+            {
+                _firedEvents.Add(waveEventKey);
+                int evCount = Math.Max(8, (int)Math.Round(wave.EventCount * DiffDensityMult));
+                if (!string.IsNullOrEmpty(wave.EventBanner))
+                    Events.Add(new FxEvent { Type = FxEventType.WaveEvent, Text = wave.EventBanner });
+
+                if (wave.EventKind == WaveEventKind.RingEncircle)
+                {
+                    int spawned = 0;
+                    for (int i = 0; i < evCount && Enemies.Count < activeCap; i++)
+                    {
+                        float a = i * (float)(Math.PI * 2.0 / Math.Max(1, evCount));
+                        float dist = 780f + Rng.Spawn.Range(0f, 120f);
+                        float sx = PlayerX + (float)Math.Cos(a) * dist;
+                        float sy = PlayerY + (float)Math.Sin(a) * dist;
+                        if (Map.IsWalkable(sx, sy, 24f))
+                        {
+                            SpawnEnemyAtRing(wave.EventEnemyId, EnemyKind.Normal, false, sx, sy);
+                            spawned++;
+                        }
+                    }
+                    // Fallback ring fill if part of circle sat in water/walls
+                    for (int i = spawned; i < evCount && Enemies.Count < activeCap; i++)
+                        SpawnEnemyAtRing(wave.EventEnemyId, EnemyKind.Normal, false);
+                }
+                else
+                {
+                    for (int i = 0; i < evCount && Enemies.Count < activeCap; i++)
+                        SpawnEnemyAtRing(wave.EventEnemyId, EnemyKind.Normal, false);
+                }
+            }
+
+            // 2. 2.5s rhythmic spawn pulse scaled from the current wave's SpawnPer10Sec
+            int subWave = chapRaw * 360 + (int)(chapSec / 2.5f);
             if (subWave != _lastWaveWindow)
             {
                 _lastWaveWindow = subWave;
-                int waveCount = (int)Math.Ceiling(StatCalculator.ComputeWaveSpawnCount(chapSec, kEff, ComputeCurseBonus()) * DiffDensityMult);
+                int waveCount10 = (int)Math.Ceiling(StatCalculator.ComputeWaveSpawnCount(chapSec, kEff, ComputeCurseBonus()) * DiffDensityMult);
                 int count = subWave == 0
-                    ? Math.Max(14, (int)Math.Round(14 * DiffDensityMult))
-                    : (subWave % 2 == 0 ? Math.Max(4, (waveCount + 1) / 2) : Math.Max(4, waveCount / 2));
-                int phaseIdx = StatCalculator.ComputePhaseIndex(chapSec);
+                    ? Math.Max(14, (int)Math.Round(wave.MinActiveFloor * DiffDensityMult))
+                    : Math.Max(3, (waveCount10 + 3) / 4);
                 for (int i = 0; i < count; i++)
                 {
-                    if (Enemies.Count >= GameCatalog.EnemyCap) break;
-                    string eid = PickEnemyForPhaseAndTide(phaseIdx, kEff);
+                    if (Enemies.Count >= activeCap) break;
+                    string eid = PickEnemyForWave(wave, kEff);
                     SpawnEnemyAtRing(eid, EnemyKind.Normal, false);
                 }
             }
 
-            // Early opening flank wave at 2.5s for brisk Vampire Survivors pacing right away
-            if (elapsed >= 2.5f && !_firedEvents.Contains("EARLY_FLANK"))
+            // 3. Vampire Survivors Minimum Active Floor replenishment (every 1.5s):
+            //    faster killing -> faster replenishment -> faster XP -> joyful power snowball!
+            _floorCheckTimer -= FixedDt;
+            if (_floorCheckTimer <= 0f)
             {
-                _firedEvents.Add("EARLY_FLANK");
-                int extra = Math.Max(8, (int)Math.Round(8 * DiffDensityMult));
-                for (int i = 0; i < extra && Enemies.Count < GameCatalog.EnemyCap; i++)
-                    SpawnEnemyAtRing(PickEnemyForPhaseAndTide(0, kEff), EnemyKind.Normal, false);
+                _floorCheckTimer = 1.5f;
+                int floorTarget = StatCalculator.ComputeWaveFloor(chapSec, kEff, ComputeCurseBonus(), DiffDensityMult, activeCap);
+                int aliveNormal = 0;
+                for (int i = 0; i < Enemies.Count; i++)
+                    if (Enemies[i].Alive && Enemies[i].Kind != EnemyKind.Boss && Enemies[i].Kind != EnemyKind.Elite) aliveNormal++;
+                int deficit = Math.Min(24, floorTarget - aliveNormal);
+                for (int i = 0; i < deficit && Enemies.Count < activeCap; i++)
+                    SpawnEnemyAtRing(PickEnemyForWave(wave, kEff), EnemyKind.Normal, false);
             }
 
             // Fixed Chest01
@@ -768,6 +864,39 @@ namespace TimeSurvival.Core
                     Events.Add(new FxEvent { Type = FxEventType.BossWarning, Text = "花灯大王登场，注意躲开环弹！" });
                 }
             }
+        }
+
+        private string PickEnemyForWave(WaveDef wave, int kEff)
+        {
+            if (wave == null || wave.EnemyPoolIds == null || wave.EnemyPoolIds.Length == 0)
+                return "E01";
+            int tide = kEff % 4; // 0 balanced, 1 fast, 2 armor, 3 siege (Endless variety)
+            int n = wave.EnemyPoolIds.Length;
+            int total = 0;
+            int[] weights = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                int w = wave.EnemyWeights[i];
+                if (w > 0 && kEff > 0)
+                {
+                    string id = wave.EnemyPoolIds[i];
+                    bool boost = (tide == 1 && (id == "E02" || id == "E03" || id == "E08" || id == "E12")) ||
+                                 (tide == 2 && (id == "E04" || id == "E09" || id == "E11")) ||
+                                 (tide == 3 && (id == "E06" || id == "E07" || id == "E10"));
+                    if (boost) w = (int)Math.Round(w * 1.45f);
+                }
+                weights[i] = w;
+                total += w;
+            }
+            if (total <= 0) return wave.EnemyPoolIds[0];
+            int roll = Rng.Spawn.Range(total);
+            int acc = 0;
+            for (int i = 0; i < n; i++)
+            {
+                acc += weights[i];
+                if (roll < acc) return wave.EnemyPoolIds[i];
+            }
+            return wave.EnemyPoolIds[0];
         }
 
         private void CheckEventWarning(string key, float chapSec, int dueSec, bool isBoss, string text)
@@ -950,14 +1079,18 @@ namespace TimeSurvival.Core
             d.Alive = false;
             Events.Add(new FxEvent { Type = FxEventType.Explosion, X = d.X, Y = d.Y, Value = 75f, VisualId = d.DefId });
             float roll = Rng.Drops.NextFloat();
-            if (roll < 0.45f)
+            if (roll < 0.38f)
             {
                 SpawnPickup("ITEM03", d.X, d.Y, 25); // Tangyuan heal!
             }
-            else if (roll < 0.90f)
+            else if (roll < 0.76f)
             {
                 int fg = Math.Max(12, (int)Math.Round(StatCalculator.ComputeFortuneDrop(20, ComputeGreedMult(), ComputeCurseBonus()) * DiffFortuneMult));
                 SpawnPickup("ITEM04", d.X, d.Y, fg); // Gold pouch!
+            }
+            else if (roll < 0.90f)
+            {
+                SpawnPickup("ITEM05", d.X, d.Y, 1); // Magnet Bell (full-map XP vacuum!)
             }
             else
             {
@@ -1039,19 +1172,26 @@ namespace TimeSurvival.Core
         {
             if (itemId == "ITEM01" || itemId == "ITEM02")
             {
-                int nonChest = Pickups.Count(p => p.Alive && (p.ItemId == "ITEM01" || p.ItemId == "ITEM02" || p.ItemId == "ITEM03"));
+                int nonChest = 0;
+                for (int i = 0; i < Pickups.Count; i++)
+                {
+                    var pk = Pickups[i];
+                    if (pk.Alive && (pk.ItemId == "ITEM01" || pk.ItemId == "ITEM02" || pk.ItemId == "ITEM03")) nonChest++;
+                }
                 if (nonChest >= GameCatalog.PickupCap)
                 {
-                    PickupState nearest = null;
-                    float bestSq = float.MaxValue;
-                    foreach (var p in Pickups)
+                    // VS Red-Gem Condensation: merge into the FURTHEST loose gem of same type so zero XP is ever lost
+                    PickupState target = null;
+                    float bestScore = -1f;
+                    for (int i = 0; i < Pickups.Count; i++)
                     {
-                        if (!p.Alive || p.ItemId != itemId) continue;
-                        float dx = p.X - x, dy = p.Y - y;
+                        var pk = Pickups[i];
+                        if (!pk.Alive || pk.ItemId != itemId) continue;
+                        float dx = pk.X - PlayerX, dy = pk.Y - PlayerY;
                         float dsq = dx * dx + dy * dy;
-                        if (dsq < bestSq) { bestSq = dsq; nearest = p; }
+                        if (dsq > bestScore) { bestScore = dsq; target = pk; }
                     }
-                    if (nearest != null) { nearest.Value += value; return; }
+                    if (target != null) { target.Value += value; return; }
                 }
             }
             Pickups.Add(new PickupState { Handle = _nextHandle++, ItemId = itemId, X = x, Y = y, Value = value });
@@ -1293,6 +1433,62 @@ namespace TimeSurvival.Core
 
                 if (Math.Abs(nx) > 0.05f) e.FacingLeft = nx < 0f;
 
+                // Soft spatial-grid separation so 450 enemies fan out organically instead of collapsing to 1 point
+                if (e.DefId != "B01" && _spatialGrid.Count > 0)
+                {
+                    int cx = (int)Math.Floor(e.X / SpatialCellSize);
+                    int cy = (int)Math.Floor(e.Y / SpatialCellSize);
+                    float sepX = 0f, sepY = 0f;
+                    int checkedCount = 0;
+                    for (int ox = -1; ox <= 1 && checkedCount < 10; ox++)
+                    {
+                        for (int oy = -1; oy <= 1 && checkedCount < 10; oy++)
+                        {
+                            if (!_spatialGrid.TryGetValue(CellKey(cx + ox, cy + oy), out var cell)) continue;
+                            for (int ci = 0; ci < cell.Count && checkedCount < 10; ci++)
+                            {
+                                int otherIdx = cell[ci];
+                                if (otherIdx < 0 || otherIdx >= Enemies.Count) continue;
+                                var other = Enemies[otherIdx];
+                                if (!other.Alive || other.Handle == e.Handle) continue;
+                                float sdx = e.X - other.X, sdy = e.Y - other.Y;
+                                float minDist = (e.Radius + other.Radius) * 0.92f;
+                                float dSq = sdx * sdx + sdy * sdy;
+                                if (dSq > 0.01f && dSq < minDist * minDist)
+                                {
+                                    float sd = (float)Math.Sqrt(dSq);
+                                    float push = (minDist - sd) * 0.35f;
+                                    sepX += (sdx / sd) * push;
+                                    sepY += (sdy / sd) * push;
+                                    checkedCount++;
+                                }
+                            }
+                        }
+                    }
+                    e.X += sepX;
+                    e.Y += sepY;
+                }
+
+                // Remote normal enemy forward relocation (VS core rule: keep active horde concentrated around player)
+                if (e.Kind == EnemyKind.Normal && dist > 1650f)
+                {
+                    e.FarAwayTimer += dt;
+                    if (e.FarAwayTimer >= 1.5f)
+                    {
+                        e.FarAwayTimer = 0f;
+                        float moveAng = LastMoveDir.LengthSq > 0.01f ? (float)Math.Atan2(LastMoveDir.Y, LastMoveDir.X) : 0f;
+                        float randAng = moveAng + Rng.Spawn.Range(-1.30f, 1.30f);
+                        float rdist = Rng.Spawn.Range(860f, 1180f);
+                        float rx = PlayerX + (float)Math.Cos(randAng) * rdist;
+                        float ry = PlayerY + (float)Math.Sin(randAng) * rdist;
+                        if (Map.IsWalkable(rx, ry, e.Radius + 8f)) { e.X = rx; e.Y = ry; }
+                    }
+                }
+                else if (e.DefId != "B01")
+                {
+                    e.FarAwayTimer = 0f;
+                }
+
                 // Enforce finite map walls, pillars, and river collision for all enemies
                 float ex = e.X, ey = e.Y;
                 Map.ResolveCircleMove(ref ex, ref ey, e.Radius, isPlayer: false);
@@ -1354,8 +1550,30 @@ namespace TimeSurvival.Core
             int dmg = StatCalculator.ComputePlayerHitDamage(rawEnemyDamage, ComputeArmor());
             PlayerHp = Math.Max(0, PlayerHp - dmg);
             TookEnemyDamage = true;
-            PlayerInvulnTimer = 0.5f;
+            PlayerInvulnTimer = 0.65f;
             PlayerHitAnimTimer = 0.25f;
+
+            // Gentle anti-stunlock radial breathing pulse pushing stacked non-boss enemies back ~1.1m
+            const float pulseRad = 155f;
+            const float pulseRadSq = pulseRad * pulseRad;
+            for (int i = 0; i < Enemies.Count; i++)
+            {
+                var e = Enemies[i];
+                if (!e.Alive || e.DefId == "B01") continue;
+                float dx = e.X - PlayerX, dy = e.Y - PlayerY;
+                float dSq = dx * dx + dy * dy;
+                if (dSq > 1e-4f && dSq <= pulseRadSq)
+                {
+                    float d = (float)Math.Sqrt(dSq);
+                    float push = (e.DefId == "EL01" || e.DefId == "E04") ? 55f : 110f;
+                    float ex = e.X + (dx / d) * push;
+                    float ey = e.Y + (dy / d) * push;
+                    Map.ResolveCircleMove(ref ex, ref ey, e.Radius, isPlayer: false);
+                    e.X = ex;
+                    e.Y = ey;
+                }
+            }
+
             Events.Add(new FxEvent { Type = FxEventType.PlayerHit, X = PlayerX, Y = PlayerY, Value = dmg });
             Events.Add(new FxEvent { Type = FxEventType.ScreenShake, Value = 4f });
         }
@@ -1888,53 +2106,87 @@ namespace TimeSurvival.Core
 
                 BreakDestructiblesInCircle(p.X, p.Y, p.Radius);
 
-                // Player projectile hit checks (index loop safe against E05 split!)
-                int enemyCount = Enemies.Count;
-                for (int ei = 0; ei < enemyCount; ei++)
+                // Player projectile hit checks via 2D spatial hash grid (fast O(1) cell lookup for 450 horde!)
+                if (_spatialGrid.Count > 0)
                 {
-                    var e = Enemies[ei];
-                    if (!e.Alive || p.HitHandles.Contains(e.Handle)) continue;
-                    float dx = e.X - p.X, dy = e.Y - p.Y;
-                    float r = p.Radius + e.Radius;
-                    if (dx * dx + dy * dy > r * r) continue;
+                    float searchR = p.Radius + 52f;
+                    int minCx = (int)Math.Floor((p.X - searchR) / SpatialCellSize);
+                    int maxCx = (int)Math.Floor((p.X + searchR) / SpatialCellSize);
+                    int minCy = (int)Math.Floor((p.Y - searchR) / SpatialCellSize);
+                    int maxCy = (int)Math.Floor((p.Y + searchR) / SpatialCellSize);
+                    bool stopped = false;
+                    for (int gcx = minCx; gcx <= maxCx && !stopped; gcx++)
+                    {
+                        for (int gcy = minCy; gcy <= maxCy && !stopped; gcy++)
+                        {
+                            if (!_spatialGrid.TryGetValue(CellKey(gcx, gcy), out var cell)) continue;
+                            for (int ci = 0; ci < cell.Count; ci++)
+                            {
+                                int eIdx = cell[ci];
+                                if (eIdx < 0 || eIdx >= Enemies.Count) continue;
+                                var e = Enemies[eIdx];
+                                if (!e.Alive || p.HitHandles.Contains(e.Handle)) continue;
+                                float dx = e.X - p.X, dy = e.Y - p.Y;
+                                float r = p.Radius + e.Radius;
+                                if (dx * dx + dy * dy > r * r) continue;
 
-                    p.HitHandles.Add(e.Handle);
-                    bool killed = DamageEnemy(e, p.Damage, p.KnockbackPx, p.SlowPct, p.StunSec, p.VulnerablePct, p.VulnerableSec);
-                    if (p.SplitOnKill && killed)
-                    {
-                        float a = (float)Math.Atan2(p.Vy, p.Vx);
-                        SpawnPlayerProj("WE11", e.X, e.Y, a - 0.4f, 650f, 0.25f, 8f, p.Damage * 0.5f, 0);
-                        SpawnPlayerProj("WE11", e.X, e.Y, a + 0.4f, 650f, 0.25f, 8f, p.Damage * 0.5f, 0);
-                    }
-                    if (p.ExplodeOnEnd && !p.IsOrbit)
-                    {
-                        ExplodeAt(p.X, p.Y, p.ExplodeRadius, p.Damage, p.VisualId);
-                        if (p.SecondaryEcho)
-                        {
-                            float ex = p.X, ey = p.Y, er = p.ExplodeRadius * 0.7f, ed = p.Damage * 0.7f;
-                            string evis = p.VisualId;
-                            _delayedActions.Enqueue(new DelayedAction { Timer = 0.60f, Callback = () => ExplodeAt(ex, ey, er, ed, evis) });
+                                p.HitHandles.Add(e.Handle);
+                                bool killed = DamageEnemy(e, p.Damage, p.KnockbackPx, p.SlowPct, p.StunSec, p.VulnerablePct, p.VulnerableSec);
+                                if (p.SplitOnKill && killed)
+                                {
+                                    float a = (float)Math.Atan2(p.Vy, p.Vx);
+                                    SpawnPlayerProj("WE11", e.X, e.Y, a - 0.4f, 650f, 0.25f, 8f, p.Damage * 0.5f, 0);
+                                    SpawnPlayerProj("WE11", e.X, e.Y, a + 0.4f, 650f, 0.25f, 8f, p.Damage * 0.5f, 0);
+                                }
+                                if (p.ExplodeOnEnd && !p.IsOrbit)
+                                {
+                                    ExplodeAt(p.X, p.Y, p.ExplodeRadius, p.Damage, p.VisualId);
+                                    if (p.SecondaryEcho)
+                                    {
+                                        float ex = p.X, ey = p.Y, er = p.ExplodeRadius * 0.7f, ed = p.Damage * 0.7f;
+                                        string evis = p.VisualId;
+                                        _delayedActions.Enqueue(new DelayedAction { Timer = 0.60f, Callback = () => ExplodeAt(ex, ey, er, ed, evis) });
+                                    }
+                                    if (p.SpawnFireZone)
+                                        GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = true, Kind = "fire", X = p.X, Y = p.Y, Radius = 60f * ComputeAreaMult(), Life = 1.5f, MaxLife = 1.5f, TickInterval = 0.5f, Damage = p.Damage * 0.3f });
+                                    p.Alive = false;
+                                    stopped = true;
+                                    break;
+                                }
+                                if (p.BouncesLeft > 0)
+                                {
+                                    p.BouncesLeft--;
+                                    var next = FindNearestEnemy(440f, p.HitHandles);
+                                    if (next != null)
+                                    {
+                                        float sp = (float)Math.Sqrt(p.Vx * p.Vx + p.Vy * p.Vy) * (p.VisualId == "W09" || p.VisualId == "WE09" ? 1.15f : 1f);
+                                        float a = (float)Math.Atan2(next.Y - p.Y, next.X - p.X);
+                                        p.Vx = (float)Math.Cos(a) * sp; p.Vy = (float)Math.Sin(a) * sp;
+                                    }
+                                }
+                                else if (!p.IsOrbit)
+                                {
+                                    if (p.Pierce <= 0) { p.Alive = false; stopped = true; break; }
+                                    p.Pierce--;
+                                }
+                            }
                         }
-                        if (p.SpawnFireZone)
-                            GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = true, Kind = "fire", X = p.X, Y = p.Y, Radius = 60f * ComputeAreaMult(), Life = 1.5f, MaxLife = 1.5f, TickInterval = 0.5f, Damage = p.Damage * 0.3f });
-                        p.Alive = false;
-                        break;
                     }
-                    if (p.BouncesLeft > 0)
+                }
+                else
+                {
+                    int enemyCount = Enemies.Count;
+                    for (int ei = 0; ei < enemyCount; ei++)
                     {
-                        p.BouncesLeft--;
-                        var next = FindNearestEnemy(440f, p.HitHandles);
-                        if (next != null)
-                        {
-                            float sp = (float)Math.Sqrt(p.Vx * p.Vx + p.Vy * p.Vy) * (p.VisualId == "W09" || p.VisualId == "WE09" ? 1.15f : 1f);
-                            float a = (float)Math.Atan2(next.Y - p.Y, next.X - p.X);
-                            p.Vx = (float)Math.Cos(a) * sp; p.Vy = (float)Math.Sin(a) * sp;
-                        }
-                    }
-                    else if (!p.IsOrbit)
-                    {
-                        if (p.Pierce <= 0) { p.Alive = false; break; }
-                        p.Pierce--;
+                        var e = Enemies[ei];
+                        if (!e.Alive || p.HitHandles.Contains(e.Handle)) continue;
+                        float dx = e.X - p.X, dy = e.Y - p.Y;
+                        float r = p.Radius + e.Radius;
+                        if (dx * dx + dy * dy > r * r) continue;
+                        p.HitHandles.Add(e.Handle);
+                        DamageEnemy(e, p.Damage, p.KnockbackPx, p.SlowPct, p.StunSec, p.VulnerablePct, p.VulnerableSec);
+                        if (!p.IsOrbit && p.Pierce <= 0) { p.Alive = false; break; }
+                        if (!p.IsOrbit) p.Pierce--;
                     }
                 }
             }
@@ -2144,6 +2396,8 @@ namespace TimeSurvival.Core
                     SpawnPickup("CHEST01", e.X, e.Y, 1);
                 }
                 if (KilledNormalElite && KilledEnhancedElite) UnlockAch("A06");
+                if (Rng.Drops.Chance(0.25f))
+                    SpawnPickup("ITEM05", e.X + 18f, e.Y - 12f, 1); // Magnet Bell chance from elites!
             }
             else if (e.Kind == EnemyKind.Boss)
             {
@@ -2224,7 +2478,8 @@ namespace TimeSurvival.Core
                     float d = (float)Math.Sqrt(dsq);
                     if (d > 2f)
                     {
-                        float step = Math.Min(d, MagnetSpeed * dt);
+                        float pullSpeed = p.ItemId == "ITEM01" || p.ItemId == "ITEM02" ? 980f : MagnetSpeed;
+                        float step = Math.Min(d, pullSpeed * dt);
                         p.X += (dx / d) * step;
                         p.Y += (dy / d) * step;
                         dx = PlayerX - p.X; dy = PlayerY - p.Y; dsq = dx * dx + dy * dy;
@@ -2265,6 +2520,21 @@ namespace TimeSurvival.Core
             {
                 PlayerHp = Math.Min(PlayerMaxHp, PlayerHp + p.Value);
                 Events.Add(new FxEvent { Type = FxEventType.PickupHeal, X = p.X, Y = p.Y, Value = p.Value });
+            }
+            else if (p.ItemId == "ITEM05")
+            {
+                // Full-map Magnet Bell: pull every loose XP gem & fortune coin straight to the hero!
+                int pulled = 0;
+                for (int j = 0; j < Pickups.Count; j++)
+                {
+                    var other = Pickups[j];
+                    if (other.Alive && (other.ItemId == "ITEM01" || other.ItemId == "ITEM02"))
+                    {
+                        other.Magnetized = true;
+                        pulled++;
+                    }
+                }
+                Events.Add(new FxEvent { Type = FxEventType.PickupMagnet, X = PlayerX, Y = PlayerY, Value = pulled, VisualId = "ITEM05", Text = "聚福全吸！" });
             }
             else if (p.ItemId == "CHEST01")
             {
@@ -2315,7 +2585,7 @@ namespace TimeSurvival.Core
             int aliveCount = 0;
             for (int i = 0; i < Enemies.Count; i++)
                 if (Enemies[i].Alive) aliveCount++;
-            int room = Math.Max(0, GameCatalog.EnemyCap - aliveCount);
+            int room = Math.Max(0, DynamicEnemyCap - aliveCount);
             int toSpawn = Math.Min(count, room);
             if (toSpawn <= 0) return 0;
 

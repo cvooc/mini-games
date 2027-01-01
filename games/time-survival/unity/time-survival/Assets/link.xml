@@ -1,0 +1,8 @@
+<linker>
+    <!-- Preserve TimeSurvival assemblies & JSON serialization models under Managed Stripping Level = High -->
+    <assembly fullname="TimeSurvival.Core" preserve="all"/>
+    <assembly fullname="TimeSurvival.Runtime" preserve="all"/>
+    <assembly fullname="UnityEngine.CoreModule">
+        <type fullname="UnityEngine.JsonUtility" preserve="all"/>
+    </assembly>
+</linker>

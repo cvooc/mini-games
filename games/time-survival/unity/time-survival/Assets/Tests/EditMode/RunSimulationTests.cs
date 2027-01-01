@@ -376,10 +376,26 @@ namespace TimeSurvival.Tests
                     continue;
                 }
 
-                // Autonomous kiting AI: steer gently toward nearest XP gem if safe, else away from closest threat
-                Vec2 move = new Vec2((float)Math.Cos(tick * 0.008), (float)Math.Sin(tick * 0.008));
+                // Human-like plaza kiting AI: circle inside open plaza +-650 while nudging away from close threats & grabbing XP
+                float orbitAng = tick * 0.015f;
+                Vec2 goal = new Vec2((float)Math.Cos(orbitAng) * 320f, (float)Math.Sin(orbitAng) * 320f);
+                Vec2 move = new Vec2(goal.X - sim.PlayerX, goal.Y - sim.PlayerY).Normalized();
+
+                PickupState bestPick = null;
+                float bestPickSq = 360f * 360f;
+                for (int i = 0; i < sim.Pickups.Count; i++)
+                {
+                    var pk = sim.Pickups[i];
+                    if (!pk.Alive) continue;
+                    float dx = pk.X - sim.PlayerX, dy = pk.Y - sim.PlayerY;
+                    float dsq = dx * dx + dy * dy;
+                    if (dsq < bestPickSq) { bestPickSq = dsq; bestPick = pk; }
+                }
+                if (bestPick != null)
+                    move = move * 0.35f + new Vec2(bestPick.X - sim.PlayerX, bestPick.Y - sim.PlayerY).Normalized() * 0.65f;
+
                 EnemyState closestThreat = null;
-                float bestThreatSq = 150f * 150f;
+                float bestThreatSq = 135f * 135f;
                 for (int i = 0; i < sim.Enemies.Count; i++)
                 {
                     var e = sim.Enemies[i];
@@ -390,22 +406,10 @@ namespace TimeSurvival.Tests
                 }
                 if (closestThreat != null)
                 {
-                    move = new Vec2(sim.PlayerX - closestThreat.X, sim.PlayerY - closestThreat.Y).Normalized();
-                }
-                else
-                {
-                    PickupState bestPick = null;
-                    float bestPickSq = 360f * 360f;
-                    for (int i = 0; i < sim.Pickups.Count; i++)
-                    {
-                        var pk = sim.Pickups[i];
-                        if (!pk.Alive) continue;
-                        float dx = pk.X - sim.PlayerX, dy = pk.Y - sim.PlayerY;
-                        float dsq = dx * dx + dy * dy;
-                        if (dsq < bestPickSq) { bestPickSq = dsq; bestPick = pk; }
-                    }
-                    if (bestPick != null)
-                        move = new Vec2(bestPick.X - sim.PlayerX, bestPick.Y - sim.PlayerY).Normalized();
+                    Vec2 away = new Vec2(sim.PlayerX - closestThreat.X, sim.PlayerY - closestThreat.Y).Normalized();
+                    Vec2 tangent = new Vec2(-away.Y, away.X);
+                    Vec2 toCenter = new Vec2(-sim.PlayerX, -sim.PlayerY).Normalized();
+                    move = (away * 0.65f + tangent * 0.45f + (sim.PlayerX * sim.PlayerX + sim.PlayerY * sim.PlayerY > 580f * 580f ? toCenter * 0.6f : Vec2.Zero)).Normalized();
                 }
 
                 sim.Step(move);
@@ -470,7 +474,7 @@ namespace TimeSurvival.Tests
             Assert.AreEqual(24, first);
             Assert.AreEqual(24, sim.Enemies.Count);
 
-            for (int i = 0; i < 10; i++) sim.TriggerDebugSpawnWave(24);
+            for (int i = 0; i < 20; i++) sim.TriggerDebugSpawnWave(24);
             int alive = sim.Enemies.Count(e => e.Alive);
             Assert.LessOrEqual(alive, GameCatalog.EnemyCap);
             Assert.AreEqual(GameCatalog.EnemyCap, alive);
@@ -544,9 +548,9 @@ namespace TimeSurvival.Tests
             sim.Weapons.Add(new WeaponSlotState { WeaponId = "W07", Level = 6, CooldownTimer = 0f });
             sim.Step(Vec2.Zero);
             Assert.AreEqual(0, sim.Destructibles.Count, "Brazier should shatter after player aura hits it.");
-            bool dropped = sim.Pickups.Any(p => p.ItemId == "ITEM03" || p.ItemId == "ITEM04" || p.ItemId == "ITEM02")
+            bool dropped = sim.Pickups.Any(p => p.ItemId == "ITEM03" || p.ItemId == "ITEM04" || p.ItemId == "ITEM05" || p.ItemId == "ITEM02")
                 || sim.Events.Any(e => e.Type == FxEventType.PickupHeal || e.Type == FxEventType.PickupFortune);
-            Assert.IsTrue(dropped, "Breaking a brazier must drop a heal or gold item.");
+            Assert.IsTrue(dropped, "Breaking a brazier must drop a heal, gold, or magnet item.");
         }
 
         [Test]
@@ -555,7 +559,124 @@ namespace TimeSurvival.Tests
             var sim = new RunSimulation(GameMode.Standard, "C01", "M01", 606u, null, _profile);
             sim.Step(Vec2.Zero);
             Assert.GreaterOrEqual(sim.Enemies.Count, 14, $"Expected >=14 opening horde enemies, got {sim.Enemies.Count}");
-            Assert.AreEqual(200, GameCatalog.EnemyCap);
+            Assert.AreEqual(450, GameCatalog.EnemyCap);
+        }
+
+        [Test]
+        public void Waves15_FloorReplenishment_ScalesUpToLateGameHorde()
+        {
+            Assert.AreEqual(15, GameCatalog.Waves15.Length);
+            Assert.AreEqual(450, GameCatalog.EnemyCap);
+            int prevFloor = 0;
+            for (int m = 0; m < 15; m++)
+            {
+                var w = GameCatalog.Waves15[m];
+                Assert.AreEqual(m, w.Minute);
+                Assert.Greater(w.MinActiveFloor, prevFloor);
+                Assert.AreEqual(w.EnemyPoolIds.Length, w.EnemyWeights.Length);
+                prevFloor = w.MinActiveFloor;
+            }
+            Assert.GreaterOrEqual(GameCatalog.Waves15[14].MinActiveFloor, 350);
+            Assert.AreEqual(450, StatCalculator.ComputeWaveFloor(840f, 0, 0f, 1.50f, 450));
+        }
+
+        [Test]
+        public void MagnetBell_ITEM05_PullsAllXpAndFortuneAcrossMap()
+        {
+            var sim = new RunSimulation(GameMode.Standard, "C01", "M01", 808u, null, _profile);
+            sim.Pickups.Clear();
+            sim.Pickups.Add(new PickupState { Handle = 9001, ItemId = "ITEM01", X = 1400f, Y = 0f, Value = 10 });
+            sim.Pickups.Add(new PickupState { Handle = 9002, ItemId = "ITEM02", X = -1400f, Y = 0f, Value = 5 });
+            sim.Pickups.Add(new PickupState { Handle = 9003, ItemId = "ITEM05", X = 0f, Y = 0f, Value = 1 });
+            sim.Step(Vec2.Zero);
+            Assert.IsTrue(sim.Events.Any(e => e.Type == FxEventType.PickupMagnet));
+            Assert.IsTrue(sim.Pickups.All(p => p.Magnetized), "All loose XP & fortune gems should be magnetized across the whole map.");
+        }
+
+        [Test]
+        public void PlayerHit_GrantsInvulnAndKnockbackPulse()
+        {
+            var sim = new RunSimulation(GameMode.Standard, "C01", "M01", 909u, null, _profile);
+            var e = sim.SpawnEnemyAtRing("E01", EnemyKind.Normal, false, 40f, 0f);
+            float startX = e.X;
+            sim.HitPlayer(12);
+            Assert.GreaterOrEqual(sim.PlayerInvulnTimer, 0.64f);
+            Assert.Greater(e.X, startX + 60f, "Soft knockback pulse should push stacked non-boss enemy away on player hit.");
+        }
+
+        [Test]
+        public void MultiDifficultyBotPlaytest_SmoothPacingAcrossDiff1And3()
+        {
+            foreach (int diff in new[] { 1, 3 })
+            {
+                var upg = new Dictionary<string, int> { { "U01", 3 }, { "U02", 3 }, { "U03", 2 }, { "U05", 3 }, { "U08", 2 } };
+                var sim = new RunSimulation(GameMode.Standard, "C01", "M01", (uint)(1234 + diff * 97), upg, _profile, diff);
+                int peakEnemies = 0;
+                int lv3 = 0, lv5 = 0, lv10 = 0;
+                for (int step = 0; step < 900 * 60; step++)
+                {
+                    if (sim.Phase == RunPhase.Choice)
+                    {
+                        // Smart build AI: prioritize paired passives for evolution + maxing held weapons + filling slots
+                        var pairedIds = new HashSet<string>(sim.Weapons.Select(w => GameCatalog.Weapons[w.WeaponId].PairedPassiveId).Where(id => !string.IsNullOrEmpty(id)));
+                        int pick = sim.CurrentChoices.FindIndex(c => c.Kind == ChoiceCardKind.PassiveNew && pairedIds.Contains(c.TargetId));
+                        if (pick < 0) pick = sim.CurrentChoices.FindIndex(c => c.Kind == ChoiceCardKind.WeaponUpgrade);
+                        if (pick < 0) pick = sim.CurrentChoices.FindIndex(c => c.Kind == ChoiceCardKind.WeaponNew);
+                        if (pick < 0) pick = sim.CurrentChoices.FindIndex(c => c.Kind == ChoiceCardKind.PassiveUpgrade && pairedIds.Contains(c.TargetId));
+                        if (pick < 0) pick = sim.CurrentChoices.FindIndex(c => c.Kind == ChoiceCardKind.PassiveNew || c.Kind == ChoiceCardKind.PassiveUpgrade);
+                        if (pick < 0) pick = 0;
+                        sim.SelectChoice(pick);
+                    }
+                    else if (sim.Phase == RunPhase.Chest) sim.CloseChestReveal();
+                    else if (sim.Phase == RunPhase.DownPending) { sim.ConfirmDownEnd(); break; }
+                    else if (sim.Phase == RunPhase.Ended) break;
+                    else
+                    {
+                        float orbitAng = step * 0.014f;
+                        Vec2 goal = new Vec2((float)Math.Cos(orbitAng) * 340f, (float)Math.Sin(orbitAng) * 340f);
+                        Vec2 dir = new Vec2(goal.X - sim.PlayerX, goal.Y - sim.PlayerY).Normalized();
+
+                        PickupState nearPk = null;
+                        float pkSq = 420f * 420f;
+                        for (int i = 0; i < sim.Pickups.Count; i++)
+                        {
+                            var pk = sim.Pickups[i];
+                            if (!pk.Alive) continue;
+                            float dx = pk.X - sim.PlayerX, dy = pk.Y - sim.PlayerY;
+                            float dsq = dx * dx + dy * dy;
+                            if (pk.ItemId == "CHEST02" || pk.ItemId == "CHEST01" || pk.ItemId == "ITEM05") dsq *= 0.2f;
+                            if (dsq < pkSq) { pkSq = dsq; nearPk = pk; }
+                        }
+                        if (nearPk != null) dir = (dir * 0.30f + new Vec2(nearPk.X - sim.PlayerX, nearPk.Y - sim.PlayerY).Normalized() * 0.70f).Normalized();
+
+                        EnemyState closest = null;
+                        float bestSq = 155f * 155f;
+                        for (int i = 0; i < sim.Enemies.Count; i++)
+                        {
+                            var e = sim.Enemies[i];
+                            if (!e.Alive) continue;
+                            float dx = e.X - sim.PlayerX, dy = e.Y - sim.PlayerY;
+                            float dsq = dx * dx + dy * dy;
+                            if (dsq < bestSq) { bestSq = dsq; closest = e; }
+                        }
+                        if (closest != null)
+                        {
+                            Vec2 away = new Vec2(sim.PlayerX - closest.X, sim.PlayerY - closest.Y).Normalized();
+                            Vec2 tangent = new Vec2(-away.Y, away.X);
+                            Vec2 toCenter = new Vec2(-sim.PlayerX, -sim.PlayerY).Normalized();
+                            dir = (away * 0.65f + tangent * 0.45f + (sim.PlayerX * sim.PlayerX + sim.PlayerY * sim.PlayerY > 580f * 580f ? toCenter * 0.6f : Vec2.Zero)).Normalized();
+                        }
+                        sim.Step(dir);
+                        if (sim.Enemies.Count > peakEnemies) peakEnemies = sim.Enemies.Count;
+                        if (lv3 == 0 && sim.ElapsedSeconds >= 180f) lv3 = sim.Level;
+                        if (lv5 == 0 && sim.ElapsedSeconds >= 300f) lv5 = sim.Level;
+                        if (lv10 == 0 && sim.ElapsedSeconds >= 600f) lv10 = sim.Level;
+                    }
+                }
+                Console.WriteLine($"[BOT v26 Diff {diff}] t={sim.ElapsedSeconds:F1}s outcome={sim.Outcome} lv={sim.Level} (3m={lv3} 5m={lv5} 10m={lv10}) kills={sim.KillsAll} peakEnemies={peakEnemies} evo={sim.EvolvedWeaponLines.Count} weapons={sim.Weapons.Count}");
+                Assert.GreaterOrEqual(sim.ElapsedSeconds, 180f, $"Diff {diff} bot died too early at {sim.ElapsedSeconds:F1}s");
+                Assert.GreaterOrEqual(sim.KillsAll, 250, $"Diff {diff} bot kill count too low: {sim.KillsAll}");
+            }
         }
 
         [Test]

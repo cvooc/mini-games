@@ -57,6 +57,8 @@ namespace TimeSurvival.Runtime
                 var tilt = Camera.main.GetComponent<TiltShiftMiniatureEffect>();
                 if (tilt != null) tilt.ApplyQuality(d.QualityTier, d.ReducedMotion);
             }
+            if (ActiveRun != null)
+                ActiveRun.DynamicEnemyCap = d.QualityTier == 0 ? GameCatalog.EnemyCap : (d.QualityTier == 1 ? 350 : 260);
             SaveProfile();
         }
 
@@ -72,6 +74,7 @@ namespace TimeSurvival.Runtime
             SaveProfile();
 
             ActiveRun = new RunSimulation(mode, heroId, stageId, seed, snapshot, Profile, diff);
+            ActiveRun.DynamicEnemyCap = Profile.Data.QualityTier == 0 ? GameCatalog.EnemyCap : (Profile.Data.QualityTier == 1 ? 350 : 260);
             DebugFreeze = false;
             _accumulator = 0f;
             _bossBgmActive = false;
@@ -181,6 +184,14 @@ namespace TimeSurvival.Runtime
                     break;
                 case FxEventType.PickupHeal:
                     AudioEngine.PlaySfx("heal", 0.55f, 1f, 0.08f);
+                    break;
+                case FxEventType.PickupMagnet:
+                    AudioEngine.PlaySfx("chest", 0.72f, 1.15f, 0.15f);
+                    UiController.EnqueueToast("聚福铃响 · 全场福星汇聚！");
+                    break;
+                case FxEventType.WaveEvent:
+                    AudioEngine.PlaySfx("warn", 0.52f, 1.05f, 0.45f);
+                    if (!string.IsNullOrEmpty(ev.Text)) UiController.EnqueueToast(ev.Text);
                     break;
                 case FxEventType.ChestOpened:
                     AudioEngine.PlaySfx("chest", 0.72f, 1f, 0.15f);

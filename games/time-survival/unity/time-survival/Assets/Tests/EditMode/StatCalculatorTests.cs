@@ -22,7 +22,7 @@ namespace TimeSurvival.Tests
             Assert.Greater(StatCalculator.CumulativeXpToReachLevel(30), 2000);
             Assert.Greater(StatCalculator.CumulativeXpToReachLevel(60), StatCalculator.CumulativeXpToReachLevel(30));
             Assert.Greater(StatCalculator.CumulativeXpToReachLevel(110), StatCalculator.CumulativeXpToReachLevel(60));
-            Assert.IsTrue(StatCalculator.XpNeedForLevel(30) == 330);
+            Assert.AreEqual(235, StatCalculator.XpNeedForLevel(30));
         }
 
         [Test]
@@ -46,12 +46,12 @@ namespace TimeSurvival.Tests
         {
             var b01 = GameCatalog.Enemies["B01"];
             StatCalculator.ComputeEnemyStats(b01, 810f, 0f, false, out int hp810, out int dmg810, out float spd810);
-            Assert.AreEqual(7184, hp810);
+            Assert.AreEqual(9461, hp810);
             Assert.Greater(dmg810, 0);
             Assert.Greater(spd810, 0f);
 
             StatCalculator.ComputeEnemyStats(b01, GameCatalog.HorizonSec, 0f, false, out int hpH, out int dmgH, out float spdH);
-            Assert.AreEqual(45018, hpH);
+            Assert.AreEqual(64701, hpH);
             Assert.Greater(dmgH, dmg810);
             Assert.LessOrEqual(spdH, b01.BaseSpeed * 1.20f);
         }
@@ -79,7 +79,7 @@ namespace TimeSurvival.Tests
             {
                 total += StatCalculator.ComputeWaveSpawnCount(sec, 0, 0f);
             }
-            Assert.AreEqual(2034, total);
+            Assert.AreEqual(9572, total);
         }
 
         [Test]

@@ -79,6 +79,31 @@ namespace TimeSurvival.Core
         FallbackFortune
     }
 
+    public enum WaveEventKind
+    {
+        None = 0,
+        FastSwarm = 1,
+        RingEncircle = 2,
+        ArmorWall = 3,
+        EliteHorde = 4,
+        FinalTide = 5
+    }
+
+    public sealed class WaveDef
+    {
+        public int Minute;
+        public int MinActiveFloor;
+        public int SpawnPer10Sec;
+        public float HpMult;
+        public float DmgMult;
+        public string[] EnemyPoolIds;
+        public int[] EnemyWeights;
+        public WaveEventKind EventKind;
+        public int EventCount;
+        public string EventEnemyId;
+        public string EventBanner;
+    }
+
     public enum FxEventType
     {
         Hit = 0,
@@ -97,7 +122,9 @@ namespace TimeSurvival.Core
         EliteWarning,
         AchievementUnlocked,
         Milestone,
-        ScreenShake
+        ScreenShake,
+        PickupMagnet,
+        WaveEvent
     }
 
     [Serializable]

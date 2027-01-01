@@ -413,3 +413,27 @@ powershell -ExecutionPolicy Bypass -File games/time-survival/unity/serve-webgl.p
    - `M01 花灯街`：**`181 FPS`**（低 `143`）
    - `M02 梅林野集`：**`180 FPS`**（低 `167`）
    - `M03 团圆小院`：**`90 FPS`**（低 `83`）
+
+## v26 更新记录（对标《吸血鬼幸存者》15 波数值重构 · 450 同屏怪海空间网格 · 聚福铃 & 微信小游戏瘦身准备）
+
+1. **平滑四段经验曲线 & 大小怪经验分层**（[StatCalculator.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/StatCalculator.cs)、[GameCatalog.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/GameCatalog.cs)）：
+   - `XpNeedForLevel` 重构为平滑四段线性（`Lv 1–15: 5+6(lv-1)`、`Lv 16–35: 95+10(lv-16)`、`Lv 36–55: 295+14(lv-36)`、`Lv 56+: 575+18k+k²/8`），解决中期升级饥荒；
+   - 拉开单怪经验回报（小怪 `2–3` / 机制怪 `4–6` / 重甲 `6–9` / 精英 `45` / Boss `250`）；
+   - 难度 I–V 倍率平滑化（`HpMult 1.00–2.05`、`DmgMult 1.00–1.52`、`DensityMult 1.00–1.50`），前期小怪伤害温和起手（`E01=5 / E02=4`），避免断崖暴毙。
+2. **15 分钟 15 波节奏 + 最小同屏下限 + 定时事件潮**（[GameModels.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/GameModels.cs)、[RunSimulation.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/RunSimulation.cs)）：
+   - 新增 `WaveDef[] Waves15`（1 分钟/波，`W01` 下限 `14` 平滑起手，`W15` 冲向 **`360` 下限 / `450` 上限**）；
+   - 新增 `1.5s` `MinActiveFloor` 自动补怪（割越快、刷越猛、经验越多）；
+   - 新增 `FastSwarm` / `RingEncircle` / `ArmorWall` / `EliteHorde` / `FinalTide` 定时事件潮与提示横幅；
+   - **远距怪前移重定位**（`>16.5m` 普通怪重定位到玩家前方刷怪环）+ **受击保护**（`0.65s` 无敌帧 + `1.1m` 径向温和弹开脉冲）。
+3. **450 同屏怪海 2D 空间网格、软分离与渲染减负**：
+   - `EnemyCap` 提升至 **`450`**（随画质动态适配：`高 450 / 中 350 / 低 260`），`PlayerProjectileCap` 升至 `420`；
+   - 零 GC 预分配 2D 空间哈希网格（`CellSize = 220f`）加速子弹命中与怪群软分离推斥；
+   - [PopupBookWorldView.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/PopupBookWorldView.cs) 在 `>220` 只怪时精简普通小怪阴影与碎纸粒子，镜头外远距怪跳过局部摆动与血条更新。
+4. **3 档经验星视觉、红星聚合与 `ITEM05 聚福铃`**：
+   - `ITEM01` 按单颗经验值呈现青小星（`1–4`）/ 金大星（`5–14`）/ 红聚福大星（`≥15`），达上限自动把最远散落星聚合为高额红星；
+   - 花灯台（14%）与精英（25%）概率掉落 **`ITEM05 聚福铃`**，拾取后全屏磁吸所有经验星与福币。
+5. **微信小游戏前置瘦身与接入文档**：
+   - 清理重复未引用冗余资产 `Assets/Resources/Art/Stage/home_bg_m01.jpg`（`-0.68 MB` 原始体积）；
+   - 新增 [Assets/link.xml](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/link.xml) 保护核心与存档序列化类型；
+   - 新增 [WECHAT_MINIGAME_GUIDE.md](file:///d:/workspace/github/mini-games/games/time-survival/docs/WECHAT_MINIGAME_GUIDE.md) 完整可行性调研、包体实测对照表与 CDN/AutoStreaming/ASTC 瘦身路线图。
+6. **验证结果（纯 C# Bot 压测）**：**`48 passed, 0 failed`**（零强化 Bot 在 `249.0s` 达 `Lv 26 / 1027 kills`，较旧版 `Lv 15 / 450 kills` 翻倍；Diff 3 在 `355.2s` 达 **`Lv 40 / 2664 kills`**）。

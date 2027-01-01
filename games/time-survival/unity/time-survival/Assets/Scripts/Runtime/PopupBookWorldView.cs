@@ -44,7 +44,9 @@ namespace TimeSurvival.Runtime
         private Shader _spriteShader;
         private Sprite _circleSprite;
         private Sprite _softGlowSprite;
+        private Sprite _magnetBellSprite;
         private Sprite _quadSprite;
+        private int _lastEnemyCount;
         private Sprite _crescentSprite;
         private Sprite _sugarFrostSprite;
         private Sprite _warmHearthSprite;
@@ -480,6 +482,7 @@ namespace TimeSurvival.Runtime
             _unlitSpriteMat = new Material(_spriteShader);
             _circleSprite = CreateProceduralCircleSprite(64);
             _softGlowSprite = CreateSoftGlowSprite(64);
+            _magnetBellSprite = CreateMagnetBellSprite(64);
             _quadSprite = CreateProceduralQuadSprite(16);
             _crescentSprite = CreateCrescentArcSprite(64);
             _sugarFrostSprite = CreateSugarFrostSprite(128);
@@ -810,6 +813,11 @@ namespace TimeSurvival.Runtime
                     if (ev.VisualId == "ITEM04")
                         SpawnDamageText(wp + Vector3.up * 1.15f, $"+{(int)ev.Value} 福", new Color(1.00f, 0.88f, 0.32f, 1f), 0.32f);
                     break;
+                case FxEventType.PickupMagnet:
+                    SpawnAuraVfx(wp + Vector3.up * 0.14f, 11.5f, new Color(1.00f, 0.84f, 0.30f, 0.92f), _fanFullCircleRibbonSprite);
+                    SpawnDamageText(wp + Vector3.up * 1.55f, "聚福全吸!", new Color(1.00f, 0.88f, 0.32f, 1f), 0.42f);
+                    SpawnConfetti(wp + Vector3.up * 0.65f, 12);
+                    break;
                 case FxEventType.WeaponFired:
                     if (ev.VisualId == "W01" || ev.VisualId == "WE01")
                         SpawnFanSweepVfx(wp + Vector3.up * 0.55f, ev.VisualId == "WE01", _lastHeroDir, ev.Value);
@@ -835,7 +843,7 @@ namespace TimeSurvival.Runtime
                     }
                     break;
                 case FxEventType.EnemyDefeated:
-                    SpawnConfetti(wp + Vector3.up * 0.45f, _qualityTier == 2 ? 3 : (_qualityTier == 1 ? 5 : 8));
+                    SpawnConfetti(wp + Vector3.up * 0.45f, _lastEnemyCount > 220 ? 2 : (_qualityTier == 2 ? 3 : (_qualityTier == 1 ? 5 : 8)));
                     break;
                 case FxEventType.Explosion:
                     SpawnConfetti(wp + Vector3.up * 0.40f, _qualityTier == 2 ? 5 : 10);
@@ -1233,7 +1241,13 @@ namespace TimeSurvival.Runtime
         private void SyncEnemies(RunSimulation sim, float dt)
         {
             _scratchAliveIds.Clear();
-            for (int i = 0; i < sim.Enemies.Count; i++)
+            int totalEnemies = sim.Enemies.Count;
+            _lastEnemyCount = totalEnemies;
+            bool denseMode = totalEnemies > 220;
+            const float farCullDistSq = 17.5f * 17.5f;
+            float heroWx = sim.PlayerX * WorldScale, heroWz = sim.PlayerY * WorldScale;
+
+            for (int i = 0; i < totalEnemies; i++)
             {
                 var e = sim.Enemies[i];
                 if (!e.Alive) continue;
@@ -1247,20 +1261,25 @@ namespace TimeSurvival.Runtime
                     _enemyViews[e.Handle] = view;
                 }
 
+                Vector3 wp = ToWorld(e.X, e.Y);
+                float dxH = wp.x - heroWx, dzH = wp.z - heroWz;
+                bool isKeyEnemy = e.DefId == "B01" || e.DefId == "EL01" || e.IsEnhanced;
+                bool isFar = !isKeyEnemy && (dxH * dxH + dzH * dzH) > farCullDistSq;
+
                 Sprite spr = LoadDirectionalEnemySprite(e.DefId, e.MoveDirX, e.MoveDirY, out bool allowFlipX);
                 if (spr != null) view.Sr.sprite = spr;
 
                 if (e.FacingLeft != view.LastFacingLeft)
                 {
                     view.LastFacingLeft = e.FacingLeft;
-                    view.FlipSqueeze = 0.07f;
+                    view.FlipSqueeze = isFar ? 0f : 0.07f;
                 }
                 if (view.FlipSqueeze > 0f) view.FlipSqueeze = Mathf.Max(0f, view.FlipSqueeze - dt);
                 float flipXScale = (allowFlipX && view.FlipSqueeze > 0f) ? Mathf.Lerp(1f, 0.68f, view.FlipSqueeze / 0.07f) : 1f;
 
                 view.Sr.flipX = allowFlipX && e.FacingLeft;
-                float waddle = Mathf.Sin(_simVisualTime * 10f + e.Handle * 1.7f) * 6f;
-                float hop = Mathf.Abs(Mathf.Sin(_simVisualTime * 10f + e.Handle * 1.7f)) * 0.07f;
+                float waddle = isFar ? 0f : Mathf.Sin(_simVisualTime * 10f + e.Handle * 1.7f) * 6f;
+                float hop = isFar ? 0f : Mathf.Abs(Mathf.Sin(_simVisualTime * 10f + e.Handle * 1.7f)) * 0.07f;
                 view.TurnPivot.localRotation = Quaternion.Euler(0f, 0f, waddle);
 
                 // Unified meter scale normalized against actual sprite bounds (so 512px B01 = exact 3.20m, NOT 6.40m!)
@@ -1272,12 +1291,13 @@ namespace TimeSurvival.Runtime
 
                 float squash = e.HitReactionTimer > 0f ? 1.14f : 1f;
                 float halfH = view.Sr.sprite != null ? (view.Sr.sprite.bounds.size.y * baseScale * 0.5f) : targetScale * 0.75f;
-                Vector3 wp = ToWorld(e.X, e.Y);
                 view.Go.transform.position = wp;
                 view.TurnPivot.localPosition = new Vector3(0f, halfH * (2f - squash) + hop, 0f);
                 view.TurnPivot.localScale = new Vector3(baseScale * squash * flipXScale, baseScale * (2f - squash), 1f);
                 view.Sr.sortingOrder = e.DefId == "B01" ? 28 : (e.DefId == "EL01" ? 26 : 15);
-                view.Shadow.transform.localScale = new Vector3(targetScale * 1.25f, targetScale * 0.62f, 1f);
+                bool showShadow = isKeyEnemy || (!denseMode && !isFar);
+                if (view.Shadow.gameObject.activeSelf != showShadow) view.Shadow.gameObject.SetActive(showShadow);
+                if (showShadow) view.Shadow.transform.localScale = new Vector3(targetScale * 1.25f, targetScale * 0.62f, 1f);
 
                 Color c = Color.white;
                 if (e.HitFlashTimer > 0f) c = new Color(1f, 0.90f, 0.55f, 1f);
@@ -1287,7 +1307,7 @@ namespace TimeSurvival.Runtime
 
                 if (view.HpBarGo != null)
                 {
-                    bool showHp = e.Hp < e.MaxHp && e.Hp > 0;
+                    bool showHp = !isFar && e.Hp < e.MaxHp && e.Hp > 0;
                     view.HpBarGo.SetActive(showHp);
                     if (showHp && view.HpFillTr != null)
                     {
@@ -1377,35 +1397,64 @@ namespace TimeSurvival.Runtime
                     _pickupViews[p.Handle] = view;
                 }
 
-                string path = p.ItemId == "CHEST01" ? "Art/Items/CHEST01_closed"
+                bool isChest = p.ItemId == "CHEST01" || p.ItemId == "CHEST02";
+                bool isBag = p.ItemId == "ITEM04";
+                bool isHeal = p.ItemId == "ITEM03";
+                bool isMagnet = p.ItemId == "ITEM05";
+                bool isXp = p.ItemId == "ITEM01";
+
+                Sprite spr = isMagnet ? _magnetBellSprite : LoadSprite(
+                    p.ItemId == "CHEST01" ? "Art/Items/CHEST01_closed"
                     : p.ItemId == "CHEST02" ? "Art/Items/CHEST02_closed"
-                    : $"Art/Items/{p.ItemId}";
-                Sprite spr = LoadSprite(path);
+                    : $"Art/Items/{p.ItemId}");
                 if (spr != null)
                 {
                     view.Sr.sprite = spr;
                     if (view.CrossSr != null) view.CrossSr.sprite = spr;
                 }
 
-                bool isChest = p.ItemId == "CHEST01" || p.ItemId == "CHEST02";
-                bool isBag = p.ItemId == "ITEM04";
-                bool isHeal = p.ItemId == "ITEM03";
-                float bob = Mathf.Sin(_simVisualTime * (isChest ? 3.5f : 5.0f) + p.Handle) * 0.05f;
-                float sc = isChest ? 0.56f : (isBag ? 0.48f : (isHeal ? 0.46f : 0.38f));
+                float bob = Mathf.Sin(_simVisualTime * (isChest ? 3.5f : (isMagnet ? 6.5f : 5.0f)) + p.Handle) * (isMagnet ? 0.09f : 0.05f);
+                float sc;
+                Color tint = Color.white;
+                if (isChest) sc = 0.56f;
+                else if (isMagnet) { sc = 0.62f + 0.06f * Mathf.Sin(_simVisualTime * 8f + p.Handle); tint = new Color(1.00f, 0.94f, 0.72f, 1f); }
+                else if (isBag) sc = 0.48f;
+                else if (isHeal) sc = 0.46f;
+                else if (isXp)
+                {
+                    // 3-tier VS-style XP gem differentiation: Jade (1-4), Gold (5-14), Crimson Red Gem (15+)
+                    if (p.Value >= 15)
+                    {
+                        sc = 0.54f + 0.05f * Mathf.Sin(_simVisualTime * 7f + p.Handle);
+                        tint = new Color(1.00f, 0.34f, 0.28f, 1f);
+                    }
+                    else if (p.Value >= 5)
+                    {
+                        sc = 0.44f;
+                        tint = new Color(1.00f, 0.88f, 0.38f, 1f);
+                    }
+                    else
+                    {
+                        sc = 0.35f;
+                        tint = new Color(0.68f, 1.00f, 0.90f, 1f);
+                    }
+                }
+                else sc = 0.38f;
+
                 float halfH = view.Sr.sprite != null ? (view.Sr.sprite.bounds.size.y * sc * 0.5f) : sc * 0.72f;
                 Vector3 wp = ToWorld(p.X, p.Y);
                 view.Go.transform.position = wp;
                 view.TurnPivot.localPosition = new Vector3(0f, halfH + bob, 0f);
-                view.TurnPivot.localRotation = Quaternion.Euler(0f, isChest ? 24f : _simVisualTime * 60f + p.Handle * 20f, 0f);
+                view.TurnPivot.localRotation = Quaternion.Euler(0f, isChest ? 24f : (isMagnet ? Mathf.Sin(_simVisualTime * 8f) * 14f : _simVisualTime * 60f + p.Handle * 20f), 0f);
                 view.TurnPivot.localScale = Vector3.one * sc;
-                view.Sr.sortingOrder = isChest ? 18 : 10;
+                view.Sr.sortingOrder = (isChest || isMagnet) ? 18 : 10;
                 if (view.CrossSr != null)
                 {
                     view.CrossSr.gameObject.SetActive(isChest || p.ItemId == "ITEM02");
                     view.CrossSr.sortingOrder = view.Sr.sortingOrder;
                 }
                 view.Shadow.transform.localScale = new Vector3(sc * 1.32f, sc * 0.65f, 1f);
-                view.Sr.color = p.ItemId == "ITEM01" ? new Color(0.85f, 1f, 0.96f, 1f) : Color.white;
+                view.Sr.color = tint;
             }
 
             _scratchRemoveIds.Clear();
@@ -1417,6 +1466,49 @@ namespace TimeSurvival.Runtime
                 ReleaseStandee(_pickupViews[h], _pickupPool);
                 _pickupViews.Remove(h);
             }
+        }
+
+        private static Sprite CreateMagnetBellSprite(int sz)
+        {
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            float cx = sz * 0.5f;
+            for (int y = 0; y < sz; y++)
+            {
+                float fy = y / (float)(sz - 1);
+                for (int x = 0; x < sz; x++)
+                {
+                    float fx = (x - cx) / (sz * 0.5f);
+                    // Cute festive golden-red bell with cream die-cut outline & red ribbon top
+                    float bellW = Mathf.Lerp(0.56f, 0.28f, Mathf.Clamp01((fy - 0.18f) / 0.54f));
+                    bool inBell = fy >= 0.18f && fy <= 0.72f && Mathf.Abs(fx) <= bellW;
+                    float dxClap = fx / 0.15f, dyClap = (fy - 0.15f) / 0.08f;
+                    bool inClap = dxClap * dxClap + dyClap * dyClap <= 1f;
+                    float dxBow = fx / 0.34f, dyBow = (fy - 0.79f) / 0.12f;
+                    bool inBow = dxBow * dxBow + dyBow * dyBow <= 1f;
+                    float edgeDist = Mathf.Max(
+                        Mathf.Abs(fx) - (fy >= 0.18f && fy <= 0.72f ? bellW : (inBow ? 0.34f : 0.15f)),
+                        Mathf.Max(0.10f - fy, fy - 0.90f));
+                    bool inOutline = !inBell && !inClap && !inBow && fy >= 0.09f && fy <= 0.89f && edgeDist <= 0.10f && (
+                        (fy >= 0.14f && fy <= 0.76f && Mathf.Abs(fx) <= bellW + 0.09f) ||
+                        ((fx / 0.22f) * (fx / 0.22f) + ((fy - 0.15f) / 0.13f) * ((fy - 0.15f) / 0.13f) <= 1f) ||
+                        ((fx / 0.42f) * (fx / 0.42f) + ((fy - 0.79f) / 0.17f) * ((fy - 0.79f) / 0.17f) <= 1f));
+
+                    if (inBow) tex.SetPixel(x, y, new Color(0.88f, 0.20f, 0.18f, 1f));
+                    else if (inClap) tex.SetPixel(x, y, new Color(0.76f, 0.18f, 0.14f, 1f));
+                    else if (inBell)
+                    {
+                        float rim = Mathf.Abs(fx) > bellW * 0.84f || fy < 0.23f ? 0.78f : 1.0f;
+                        float shine = (fx < -0.04f && fx > -0.22f && fy > 0.32f && fy < 0.62f) ? 1.18f : 1.0f;
+                        Color g = new Color(1.00f * rim * shine, 0.80f * rim * shine, 0.24f * rim * shine, 1f);
+                        if (fy > 0.24f && fy < 0.31f) g = new Color(0.90f, 0.24f, 0.18f, 1f); // crimson band
+                        tex.SetPixel(x, y, g);
+                    }
+                    else if (inOutline) tex.SetPixel(x, y, new Color(0.96f, 0.92f, 0.82f, 1f));
+                    else tex.SetPixel(x, y, new Color(0f, 0f, 0f, 0f));
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
         }
 
         private void SyncProjectiles(RunSimulation sim)

@@ -16,8 +16,8 @@ namespace TimeSurvival.Core
         public const int MaxWeaponLevel = 6;
         public const int MaxPassiveLevel = 4;
 
-        public const int EnemyCap = 200;
-        public const int PlayerProjectileCap = 300;
+        public const int EnemyCap = 450;
+        public const int PlayerProjectileCap = 420;
         public const int EnemyProjectileCap = 140;
         public const int GroundZoneCap = 36;
         public const int PickupCap = 240;
@@ -28,9 +28,9 @@ namespace TimeSurvival.Core
 
         public static readonly string[] DifficultyRoman = { "I", "II", "III", "IV", "V" };
         public static readonly string[] DifficultyNames = { "初试守岁", "热闹升级", "年味正浓", "百妖贺岁", "守岁宗师" };
-        public static readonly float[] DifficultyHpMult = { 1.00f, 1.25f, 1.55f, 1.95f, 2.45f };
-        public static readonly float[] DifficultyDmgMult = { 1.00f, 1.15f, 1.30f, 1.50f, 1.75f };
-        public static readonly float[] DifficultyDensityMult = { 1.00f, 1.12f, 1.25f, 1.40f, 1.55f };
+        public static readonly float[] DifficultyHpMult = { 1.00f, 1.18f, 1.40f, 1.70f, 2.05f };
+        public static readonly float[] DifficultyDmgMult = { 1.00f, 1.10f, 1.22f, 1.36f, 1.52f };
+        public static readonly float[] DifficultyDensityMult = { 1.00f, 1.10f, 1.22f, 1.35f, 1.50f };
         public static readonly float[] DifficultyFortuneMult = { 1.00f, 1.20f, 1.45f, 1.75f, 2.10f };
 
         public static readonly string[] CommonWeapons = { "W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W10" };
@@ -66,8 +66,31 @@ namespace TimeSurvival.Core
         public static readonly float[] ChapterDmgGrowth = { 1.00f, 1.04f, 1.08f, 1.12f, 1.16f, 1.20f, 1.24f, 1.28f };
         public static readonly float[] ChapterDensity = { 1.00f, 1.04f, 1.08f, 1.12f, 1.16f, 1.20f, 1.24f, 1.28f };
 
-        public static readonly float[] R10PointsX = { 0, 120, 204, 240, 366, 420, 546, 600, 705, 750, 840, 900 };
-        public static readonly float[] R10PointsY = { 12, 16, 20, 18, 22, 20, 26, 24, 30, 26, 36, 22 };
+        public static readonly float[] R10PointsX = { 0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900 };
+        public static readonly float[] R10PointsY = { 14, 28, 36, 44, 52, 64, 70, 82, 94, 112, 130, 150, 175, 210, 240, 240 };
+
+        /// <summary>
+        /// 15-minute Vampire Survivors-inspired wave schedule (1 wave / minute).
+        /// Combines Minimum Active Floor replenishment with timed Event Surges for dynamic pacing.
+        /// </summary>
+        public static readonly WaveDef[] Waves15 =
+        {
+            new WaveDef { Minute = 0,  MinActiveFloor = 14,  SpawnPer10Sec = 14,  HpMult = 1.00f, DmgMult = 1.00f, EnemyPoolIds = new[] { "E01", "E02" }, EnemyWeights = new[] { 65, 35 }, EventKind = WaveEventKind.None },
+            new WaveDef { Minute = 1,  MinActiveFloor = 28,  SpawnPer10Sec = 28,  HpMult = 1.12f, DmgMult = 1.03f, EnemyPoolIds = new[] { "E01", "E02", "E03" }, EnemyWeights = new[] { 45, 35, 20 }, EventKind = WaveEventKind.None },
+            new WaveDef { Minute = 2,  MinActiveFloor = 40,  SpawnPer10Sec = 36,  HpMult = 1.26f, DmgMult = 1.06f, EnemyPoolIds = new[] { "E01", "E02", "E03", "E04" }, EnemyWeights = new[] { 30, 35, 20, 15 }, EventKind = WaveEventKind.FastSwarm, EventCount = 24, EventEnemyId = "E02", EventBanner = "蹦蹦豆高速群来袭！" },
+            new WaveDef { Minute = 3,  MinActiveFloor = 52,  SpawnPer10Sec = 44,  HpMult = 1.42f, DmgMult = 1.09f, EnemyPoolIds = new[] { "E01", "E02", "E03", "E04", "E06" }, EnemyWeights = new[] { 25, 20, 18, 17, 20 }, EventKind = WaveEventKind.None },
+            new WaveDef { Minute = 4,  MinActiveFloor = 65,  SpawnPer10Sec = 52,  HpMult = 1.60f, DmgMult = 1.12f, EnemyPoolIds = new[] { "E02", "E03", "E05", "E06", "E07" }, EnemyWeights = new[] { 22, 16, 26, 16, 20 }, EventKind = WaveEventKind.None },
+            new WaveDef { Minute = 5,  MinActiveFloor = 85,  SpawnPer10Sec = 64,  HpMult = 1.80f, DmgMult = 1.16f, EnemyPoolIds = new[] { "E01", "E02", "E05", "E06", "E07" }, EnemyWeights = new[] { 22, 22, 20, 16, 20 }, EventKind = WaveEventKind.FastSwarm, EventCount = 36, EventEnemyId = "E01", EventBanner = "花灯首轮大潮来啦！" },
+            new WaveDef { Minute = 6,  MinActiveFloor = 95,  SpawnPer10Sec = 70,  HpMult = 2.02f, DmgMult = 1.20f, EnemyPoolIds = new[] { "E02", "E04", "E05", "E06", "E07", "E08" }, EnemyWeights = new[] { 18, 14, 18, 14, 14, 22 }, EventKind = WaveEventKind.None },
+            new WaveDef { Minute = 7,  MinActiveFloor = 115, SpawnPer10Sec = 82,  HpMult = 2.26f, DmgMult = 1.24f, EnemyPoolIds = new[] { "E01", "E03", "E05", "E08", "E09", "E10" }, EnemyWeights = new[] { 20, 14, 16, 22, 16, 12 }, EventKind = WaveEventKind.RingEncircle, EventCount = 40, EventEnemyId = "E01", EventBanner = "四面八方围过来啦！" },
+            new WaveDef { Minute = 8,  MinActiveFloor = 135, SpawnPer10Sec = 94,  HpMult = 2.52f, DmgMult = 1.28f, EnemyPoolIds = new[] { "E02", "E04", "E06", "E07", "E09", "E11" }, EnemyWeights = new[] { 16, 20, 14, 14, 16, 20 }, EventKind = WaveEventKind.ArmorWall, EventCount = 22, EventEnemyId = "E04", EventBanner = "大年糕重甲阵压境！" },
+            new WaveDef { Minute = 9,  MinActiveFloor = 160, SpawnPer10Sec = 112, HpMult = 2.80f, DmgMult = 1.33f, EnemyPoolIds = new[] { "E02", "E05", "E07", "E08", "E09", "E10", "E11" }, EnemyWeights = new[] { 16, 16, 14, 16, 14, 14, 10 }, EventKind = WaveEventKind.None },
+            new WaveDef { Minute = 10, MinActiveFloor = 190, SpawnPer10Sec = 130, HpMult = 3.10f, DmgMult = 1.38f, EnemyPoolIds = new[] { "E01", "E02", "E05", "E08", "E09", "E10", "E12" }, EnemyWeights = new[] { 18, 20, 14, 16, 12, 10, 10 }, EventKind = WaveEventKind.FastSwarm, EventCount = 55, EventEnemyId = "E08", EventBanner = "万妖贺岁 · 怪海开启！" },
+            new WaveDef { Minute = 11, MinActiveFloor = 225, SpawnPer10Sec = 150, HpMult = 3.45f, DmgMult = 1.43f, EnemyPoolIds = new[] { "E02", "E03", "E05", "E06", "E09", "E11", "E12" }, EnemyWeights = new[] { 16, 12, 14, 12, 12, 14, 20 }, EventKind = WaveEventKind.FastSwarm, EventCount = 50, EventEnemyId = "E12", EventBanner = "闪纸鸢奇袭编队！" },
+            new WaveDef { Minute = 12, MinActiveFloor = 265, SpawnPer10Sec = 175, HpMult = 3.85f, DmgMult = 1.48f, EnemyPoolIds = new[] { "E01", "E02", "E04", "E05", "E07", "E09", "E10", "E11" }, EnemyWeights = new[] { 15, 15, 12, 12, 10, 12, 10, 14 }, EventKind = WaveEventKind.RingEncircle, EventCount = 60, EventEnemyId = "E02", EventBanner = "密集围攻潮！" },
+            new WaveDef { Minute = 13, MinActiveFloor = 310, SpawnPer10Sec = 210, HpMult = 4.30f, DmgMult = 1.54f, EnemyPoolIds = new[] { "E01", "E02", "E04", "E05", "E08", "E09", "E11", "E12" }, EnemyWeights = new[] { 16, 18, 10, 12, 14, 10, 10, 10 }, EventKind = WaveEventKind.EliteHorde, EventCount = 70, EventEnemyId = "E01", EventBanner = "压轴狂潮 · 迎接花灯大王！" },
+            new WaveDef { Minute = 14, MinActiveFloor = 360, SpawnPer10Sec = 240, HpMult = 4.80f, DmgMult = 1.60f, EnemyPoolIds = new[] { "E01", "E02", "E03", "E04", "E05", "E08", "E11", "E12" }, EnemyWeights = new[] { 18, 20, 10, 10, 10, 12, 10, 10 }, EventKind = WaveEventKind.FinalTide, EventCount = 90, EventEnemyId = "E02", EventBanner = "终极守岁狂潮！冲破怪海迎零点！" },
+        };
 
         public static readonly int[] Chest01FixedSec = { 90, 150, 270, 480, 630, 720 };
         public static readonly int[] Chest02FixedSec = { 300, 510, 660, 840 };
@@ -236,20 +259,20 @@ namespace TimeSurvival.Core
 
         private static void InitEnemies()
         {
-            AddEnemy(new EnemyDef { Id = "E01", Name = "糯米团", Description = "软糯滚来的直线小淘气。", BaseHp = 18, BaseDamage = 8, BaseSpeed = 55, Armor = 0, Xp = 2, FortuneChance = 0.12f, FortuneAmount = 1, Group = 0, Radius = 17 });
-            AddEnemy(new EnemyDef { Id = "E02", Name = "蹦蹦豆", Description = "成群蹦跳的小快腿。", BaseHp = 10, BaseDamage = 6, BaseSpeed = 110, Armor = 0, Xp = 1, FortuneChance = 0.10f, FortuneAmount = 1, Group = 0, Radius = 15 });
-            AddEnemy(new EnemyDef { Id = "E03", Name = "小陀螺", Description = "预警后笔直冲刺一截。", BaseHp = 28, BaseDamage = 12, BaseSpeed = 70, Armor = 0, Xp = 2, FortuneChance = 0.10f, FortuneAmount = 1, Group = 0, Radius = 18, TelegraphSec = 0.6f });
-            AddEnemy(new EnemyDef { Id = "E04", Name = "大年糕", Description = "慢速耐拍，抗控减半。", BaseHp = 90, BaseDamage = 14, BaseSpeed = 35, Armor = 2, Xp = 4, FortuneChance = 0.14f, FortuneAmount = 2, Group = 0, Radius = 25 });
-            AddEnemy(new EnemyDef { Id = "E05", Name = "金桔瓣", Description = "散开后会分裂 2 颗小桔瓣。", BaseHp = 36, BaseDamage = 9, BaseSpeed = 60, Armor = 0, Xp = 2, FortuneChance = 0.10f, FortuneAmount = 1, Group = 0, Radius = 18 });
-            AddEnemy(new EnemyDef { Id = "E06", Name = "纸弹弓", Description = "中距离发纸团。", BaseHp = 30, BaseDamage = 10, BaseSpeed = 60, Armor = 0, Xp = 3, FortuneChance = 0.12f, FortuneAmount = 1, Group = 0, Radius = 18 });
-            AddEnemy(new EnemyDef { Id = "E07", Name = "咕嘟锅", Description = "预警后留热圈，击败也留。", BaseHp = 45, BaseDamage = 10, BaseSpeed = 20, Armor = 0, Xp = 3, FortuneChance = 0.11f, FortuneAmount = 1, Group = 1, Radius = 24, TelegraphSec = 0.7f });
-            AddEnemy(new EnemyDef { Id = "E08", Name = "小风车", Description = "弧线绕行，受击加速。", BaseHp = 22, BaseDamage = 8, BaseSpeed = 80, Armor = 0, Xp = 2, FortuneChance = 0.09f, FortuneAmount = 1, Group = 1, Radius = 18 });
-            AddEnemy(new EnemyDef { Id = "E09", Name = "小唢呐", Description = "为周围小热闹鼓劲加速。", BaseHp = 55, BaseDamage = 8, BaseSpeed = 50, Armor = 1, Xp = 4, FortuneChance = 0.14f, FortuneAmount = 2, Group = 1, Radius = 23, TelegraphSec = 0.5f });
-            AddEnemy(new EnemyDef { Id = "E10", Name = "黏黏糖", Description = "留下让玩家慢半拍的糖带。", BaseHp = 50, BaseDamage = 9, BaseSpeed = 65, Armor = 0, Xp = 3, FortuneChance = 0.12f, FortuneAmount = 1, Group = 1, Radius = 20 });
-            AddEnemy(new EnemyDef { Id = "E11", Name = "大铜鼓", Description = "重甲慢坦，考验单发。", BaseHp = 120, BaseDamage = 18, BaseSpeed = 40, Armor = 5, Xp = 5, FortuneChance = 0.18f, FortuneAmount = 2, Group = 2, Radius = 28 });
-            AddEnemy(new EnemyDef { Id = "E12", Name = "闪纸鸢", Description = "预警后朝前闪现一截。", BaseHp = 24, BaseDamage = 14, BaseSpeed = 70, Armor = 0, Xp = 3, FortuneChance = 0.11f, FortuneAmount = 1, Group = 2, Radius = 19, TelegraphSec = 0.6f });
-            AddEnemy(new EnemyDef { Id = "EL01", Name = "掌勺大厨", Description = "大圈锅铲砸击并摇来蹦蹦豆。", BaseHp = 180, BaseDamage = 16, BaseSpeed = 60, Armor = 2, Xp = 25, FortuneChance = 1f, FortuneAmount = 30, Group = 3, Radius = 34, TelegraphSec = 0.8f });
-            AddEnemy(new EnemyDef { Id = "B01", Name = "花灯大王", Description = "压轴大咖！环弹、召唤与远距逼近。", BaseHp = 1800, BaseDamage = 20, BaseSpeed = 45, Armor = 3, Xp = 150, FortuneChance = 1f, FortuneAmount = 150, Group = 4, Radius = 48, TelegraphSec = 0.7f });
+            AddEnemy(new EnemyDef { Id = "E01", Name = "糯米团", Description = "软糯滚来的直线小淘气。", BaseHp = 18, BaseDamage = 5, BaseSpeed = 55, Armor = 0, Xp = 2, FortuneChance = 0.12f, FortuneAmount = 1, Group = 0, Radius = 17 });
+            AddEnemy(new EnemyDef { Id = "E02", Name = "蹦蹦豆", Description = "成群蹦跳的小快腿。", BaseHp = 11, BaseDamage = 4, BaseSpeed = 106, Armor = 0, Xp = 2, FortuneChance = 0.10f, FortuneAmount = 1, Group = 0, Radius = 15 });
+            AddEnemy(new EnemyDef { Id = "E03", Name = "小陀螺", Description = "预警后笔直冲刺一截。", BaseHp = 28, BaseDamage = 8, BaseSpeed = 70, Armor = 0, Xp = 3, FortuneChance = 0.10f, FortuneAmount = 1, Group = 0, Radius = 18, TelegraphSec = 0.6f });
+            AddEnemy(new EnemyDef { Id = "E04", Name = "大年糕", Description = "慢速耐拍，抗控减半。", BaseHp = 78, BaseDamage = 10, BaseSpeed = 36, Armor = 2, Xp = 6, FortuneChance = 0.16f, FortuneAmount = 2, Group = 0, Radius = 25 });
+            AddEnemy(new EnemyDef { Id = "E05", Name = "金桔瓣", Description = "散开后会分裂 2 颗小桔瓣。", BaseHp = 34, BaseDamage = 7, BaseSpeed = 60, Armor = 0, Xp = 4, FortuneChance = 0.10f, FortuneAmount = 1, Group = 0, Radius = 18 });
+            AddEnemy(new EnemyDef { Id = "E06", Name = "纸弹弓", Description = "中距离发纸团。", BaseHp = 30, BaseDamage = 8, BaseSpeed = 60, Armor = 0, Xp = 4, FortuneChance = 0.12f, FortuneAmount = 1, Group = 0, Radius = 18 });
+            AddEnemy(new EnemyDef { Id = "E07", Name = "咕嘟锅", Description = "预警后留热圈，击败也留。", BaseHp = 45, BaseDamage = 8, BaseSpeed = 24, Armor = 0, Xp = 5, FortuneChance = 0.11f, FortuneAmount = 1, Group = 1, Radius = 24, TelegraphSec = 0.7f });
+            AddEnemy(new EnemyDef { Id = "E08", Name = "小风车", Description = "弧线绕行，受击加速。", BaseHp = 22, BaseDamage = 6, BaseSpeed = 80, Armor = 0, Xp = 3, FortuneChance = 0.09f, FortuneAmount = 1, Group = 1, Radius = 18 });
+            AddEnemy(new EnemyDef { Id = "E09", Name = "小唢呐", Description = "为周围小热闹鼓劲加速。", BaseHp = 52, BaseDamage = 6, BaseSpeed = 50, Armor = 1, Xp = 6, FortuneChance = 0.14f, FortuneAmount = 2, Group = 1, Radius = 23, TelegraphSec = 0.5f });
+            AddEnemy(new EnemyDef { Id = "E10", Name = "黏黏糖", Description = "留下让玩家慢半拍的糖带。", BaseHp = 48, BaseDamage = 7, BaseSpeed = 65, Armor = 0, Xp = 5, FortuneChance = 0.12f, FortuneAmount = 1, Group = 1, Radius = 20 });
+            AddEnemy(new EnemyDef { Id = "E11", Name = "大铜鼓", Description = "重甲慢坦，考验单发。", BaseHp = 105, BaseDamage = 13, BaseSpeed = 40, Armor = 4, Xp = 9, FortuneChance = 0.20f, FortuneAmount = 3, Group = 2, Radius = 28 });
+            AddEnemy(new EnemyDef { Id = "E12", Name = "闪纸鸢", Description = "预警后朝前闪现一截。", BaseHp = 26, BaseDamage = 10, BaseSpeed = 70, Armor = 0, Xp = 5, FortuneChance = 0.11f, FortuneAmount = 1, Group = 2, Radius = 19, TelegraphSec = 0.6f });
+            AddEnemy(new EnemyDef { Id = "EL01", Name = "掌勺大厨", Description = "大圈锅铲砸击并摇来蹦蹦豆。", BaseHp = 210, BaseDamage = 12, BaseSpeed = 60, Armor = 2, Xp = 45, FortuneChance = 1f, FortuneAmount = 35, Group = 3, Radius = 34, TelegraphSec = 0.8f });
+            AddEnemy(new EnemyDef { Id = "B01", Name = "花灯大王", Description = "压轴大咖！环弹、召唤与远距逼近。", BaseHp = 2200, BaseDamage = 16, BaseSpeed = 45, Armor = 3, Xp = 250, FortuneChance = 1f, FortuneAmount = 180, Group = 4, Radius = 48, TelegraphSec = 0.7f });
         }
 
         private static void InitStages()

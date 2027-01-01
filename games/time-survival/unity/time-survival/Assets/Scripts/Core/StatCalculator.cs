@@ -9,12 +9,13 @@ namespace TimeSurvival.Core
     {
         public static int XpNeedForLevel(int level)
         {
+            // Smooth 4-segment Vampire Survivors-inspired progression (Lv 55-83 achievable in 15 min)
             if (level <= 1) return 5;
-            if (level <= 9) return 5 + 5 * (level - 1);
-            if (level <= 19) return 60 + 10 * (level - 10);
-            if (level <= 29) return 180 + 15 * (level - 20);
-            int k = level - 30;
-            return 330 + 20 * k + (3 * k * k) / 5;
+            if (level <= 15) return 5 + 6 * (level - 1);
+            if (level <= 35) return 95 + 10 * (level - 16);
+            if (level <= 55) return 295 + 14 * (level - 36);
+            int k = level - 56;
+            return 575 + 18 * k + (k * k) / 8;
         }
 
         public static int CumulativeXpToReachLevel(int targetLevel)
@@ -106,16 +107,25 @@ namespace TimeSurvival.Core
             return 5;                        // P6
         }
 
+        public static WaveDef GetWaveDef(float chapterSec)
+        {
+            int idx = Math.Max(0, Math.Min(GameCatalog.Waves15.Length - 1, (int)Math.Floor(Math.Max(0f, chapterSec) / 60f)));
+            return GameCatalog.Waves15[idx];
+        }
+
         public static float Hpm(int effectiveMinute)
         {
             int m = Math.Max(0, Math.Min(120, effectiveMinute));
-            return 1f + (float)Math.Floor(16.8 * m / (60.0 + m) * 1000.0) / 1000f;
+            if (m < GameCatalog.Waves15.Length) return GameCatalog.Waves15[m].HpMult;
+            int dm = m - 14;
+            return 4.80f + (float)Math.Floor(14.5 * dm / (55.0 + dm) * 1000.0) / 1000f;
         }
 
         public static float Dgm(int effectiveMinute)
         {
             int m = Math.Max(0, Math.Min(120, effectiveMinute));
-            return 1f + 0.035f * m;
+            if (m < GameCatalog.Waves15.Length) return GameCatalog.Waves15[m].DmgMult;
+            return 1.60f + 0.032f * (m - 14);
         }
 
         public static float Spdm(int effectiveMinute)
@@ -198,6 +208,16 @@ namespace TimeSurvival.Core
             float dens = GameCatalog.ChapterDensity[k];
             float c = Math.Max(0f, Math.Min(0.50f, curseBonus));
             return Math.Max(1, (int)Math.Floor(r10 * dens * (1f + c * 0.5f) + 0.5f));
+        }
+
+        public static int ComputeWaveFloor(float chapterSec, int effectiveChapter, float curseBonus, float diffDensityMult, int activeCap)
+        {
+            var wave = GetWaveDef(chapterSec);
+            int k = Math.Max(0, Math.Min(7, effectiveChapter));
+            float dens = GameCatalog.ChapterDensity[k];
+            float c = Math.Max(0f, Math.Min(0.50f, curseBonus));
+            int floor = (int)Math.Round(wave.MinActiveFloor * dens * (1f + c * 0.4f) * diffDensityMult);
+            return Math.Max(10, Math.Min(activeCap, floor));
         }
 
         public static int ComputeXpDrop(int baseXp, float xpGainMult, float curseBonus)
