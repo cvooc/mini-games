@@ -336,6 +336,10 @@ namespace TimeSurvival.Core
         public float MoveDirX;
         public float MoveDirY;
         public bool FacingLeft;
+        public float LastCheckX;
+        public float LastCheckY;
+        public float StuckCheckTimer;
+        public float StuckBoostTimer;
         public bool Alive = true;
     }
 

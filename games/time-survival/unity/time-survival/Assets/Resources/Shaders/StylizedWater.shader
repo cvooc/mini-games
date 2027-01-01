@@ -16,13 +16,15 @@ Shader "TimeSurvival/StylizedWater"
     {
         Tags
         {
-            "Queue"="Transparent"
+            "Queue"="Geometry+50"
             "RenderType"="Transparent"
             "IgnoreProjector"="True"
         }
 
         Cull Back
         ZWrite Off
+        ZTest LEqual
+        Offset -2, -2
         Blend SrcAlpha OneMinusSrcAlpha
 
         Pass

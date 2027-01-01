@@ -8,27 +8,35 @@ namespace TimeSurvival.Runtime
 {
     /// <summary>
     /// Procedural 3D papercraft diorama geometry builder for all three scenes (M01, M02, M03):
+    /// - Thick walnut & gilded-trim miniature diorama table rim enclosing the 44m x 44m board
+    /// - Smooth Catmull-Rom curved spline paths & ground paving decals using ZWrite-Off GroundDecal shader
+    ///   (strict renderQueue layering eliminates 16-bit mobile WebGL Z-fighting!)
     /// - Thick 3D origami walls with stone plinths, pitched overhanging tiled eaves, pillars & crenelations
-    /// - 10-segment curved 3D arched bridges with flush ramps, side skirts, curved railings & glowing finials
-    /// - Stylized dual-layer flowing water using TimeSurvival/StylizedWater with uv2 shore distance foam & shimmer
-    /// - Floating bobbing river lanterns & grounded watercolor paving patches
-    /// Zero GameObject.CreatePrimitive calls and zero physics colliders (100% WebGL stripped-physics safe).
+    /// - 10-segment curved 3D arched bridges with flush ramps, curved railings & glowing finials
+    /// - Stylized dual-layer flowing water using TimeSurvival/StylizedWater with Offset -2,-2
+    /// - Custom calm watercolor floor textures for M02 (woodland moss-sage) & M03 (slate garden stone)
+    /// - Floating bobbing river lanterns
+    /// Zero GameObject.CreatePrimitive calls and zero physics colliders.
     /// </summary>
     public sealed class PapercraftStageBuilder
     {
         private const float WorldScale = 1f / GameCatalog.SimUnitsPerMeter;
+        private const float BoardHalf = 22.2f;
 
         private readonly Material _baseGroundMat;
         private readonly Material _unlitSpriteMat;
         private readonly Sprite _glowSprite;
         private readonly Sprite _circleSprite;
 
+        private Shader _groundDecalShader;
         private Material _waterMat;
         private Material _wallRedMat;
         private Material _wallWhiteMat;
         private Material _roofTileMat;
         private Material _plinthMat;
         private Material _timberMat;
+        private Material _tableRimMat;
+        private Material _goldTrimMat;
         private Material _bridgeStoneDeckMat;
         private Material _bridgeWoodDeckMat;
         private Material _bridgeRedRailMat;
@@ -36,6 +44,9 @@ namespace TimeSurvival.Runtime
         private Material _lanternGlowMat;
         private Material _lanternBodyMat;
         private Material _shadowUnderBridgeMat;
+
+        private Texture2D _m02WoodlandFloorTex;
+        private Texture2D _m03GardenFloorTex;
 
         private readonly Dictionary<GroundPatchKind, Material> _patchMats = new Dictionary<GroundPatchKind, Material>();
         private readonly List<Texture2D> _ownedTextures = new List<Texture2D>();
@@ -53,6 +64,10 @@ namespace TimeSurvival.Runtime
         private Mesh _unitCubeMesh;
         private Mesh _lanternOrbMesh;
         private readonly List<Material> _stageWaterMats = new List<Material>();
+        private readonly List<Material> _transientMats = new List<Material>();
+
+        public Texture2D WoodlandFloorTexture => _m02WoodlandFloorTex;
+        public Texture2D GardenFloorTexture => _m03GardenFloorTex;
 
         public PapercraftStageBuilder(Material baseGroundMat, Material unlitSpriteMat, Sprite glowSprite, Sprite circleSprite)
         {
@@ -71,10 +86,9 @@ namespace TimeSurvival.Runtime
             _ownedMeshes.Add(_lanternOrbMesh);
 
             Shader litShader = Shader.Find("Standard") ?? Shader.Find("Diffuse");
-            Shader alphaCutShader = Shader.Find("Unlit/Transparent") ?? _unlitSpriteMat.shader;
-            Shader alphaLitShader = Shader.Find("Standard") ?? litShader;
+            var resDecal = Resources.Load<Material>("Materials/GroundDecal");
+            _groundDecalShader = resDecal != null ? resDecal.shader : (Shader.Find("TimeSurvival/GroundDecal") ?? Shader.Find("Unlit/Transparent") ?? _unlitSpriteMat.shader);
 
-            // Load persisted StylizedWater material (ensures WebGL includes TimeSurvival/StylizedWater shader)
             var resWaterMat = Resources.Load<Material>("Materials/StylizedWater");
             if (resWaterMat != null)
             {
@@ -82,7 +96,7 @@ namespace TimeSurvival.Runtime
             }
             else
             {
-                var wsh = Shader.Find("TimeSurvival/StylizedWater") ?? Shader.Find("Unlit/Texture") ?? alphaCutShader;
+                var wsh = Shader.Find("TimeSurvival/StylizedWater") ?? Shader.Find("Unlit/Texture") ?? _groundDecalShader;
                 _waterMat = new Material(wsh);
                 var wtex = Resources.Load<Texture2D>("Art/Stage/water_tile");
                 if (wtex != null)
@@ -91,6 +105,7 @@ namespace TimeSurvival.Runtime
                     _waterMat.mainTexture = wtex;
                 }
             }
+            _waterMat.renderQueue = 2050;
             _ownedMaterials.Add(_waterMat);
 
             _wallRedMat = MakeMatteLitMaterial(litShader, MakeWallTexture(true), Color.white);
@@ -98,6 +113,8 @@ namespace TimeSurvival.Runtime
             _roofTileMat = MakeMatteLitMaterial(litShader, MakeRoofTileTexture(), Color.white);
             _plinthMat = MakeMatteLitMaterial(litShader, MakeStoneTexture(new Color(0.46f, 0.45f, 0.43f), new Color(0.32f, 0.31f, 0.30f), 128, 64), Color.white);
             _timberMat = MakeMatteLitMaterial(litShader, MakeWoodTexture(new Color(0.48f, 0.29f, 0.17f), new Color(0.32f, 0.18f, 0.10f)), Color.white);
+            _tableRimMat = MakeMatteLitMaterial(litShader, MakeWoodTexture(new Color(0.24f, 0.15f, 0.10f), new Color(0.14f, 0.08f, 0.05f)), Color.white);
+            _goldTrimMat = MakeMatteLitMaterial(litShader, null, new Color(0.84f, 0.66f, 0.30f, 1f));
             _bridgeStoneDeckMat = MakeMatteLitMaterial(litShader, MakeFlagstoneTexture(new Color(0.68f, 0.65f, 0.59f), new Color(0.44f, 0.42f, 0.38f), 128, 256, 8, 3), Color.white);
             _bridgeWoodDeckMat = MakeMatteLitMaterial(litShader, MakeWoodTexture(new Color(0.62f, 0.34f, 0.19f), new Color(0.38f, 0.20f, 0.11f)), Color.white);
             _bridgeRedRailMat = MakeMatteLitMaterial(litShader, MakeWoodTexture(new Color(0.76f, 0.20f, 0.16f), new Color(0.50f, 0.11f, 0.09f)), Color.white);
@@ -106,20 +123,24 @@ namespace TimeSurvival.Runtime
             Shader unlitCol = Shader.Find("Unlit/Color") ?? _unlitSpriteMat.shader;
             _lanternGlowMat = new Material(unlitCol) { color = new Color(1.00f, 0.82f, 0.38f, 1f) };
             _lanternBodyMat = new Material(unlitCol) { color = new Color(0.96f, 0.32f, 0.18f, 1f) };
-            _shadowUnderBridgeMat = new Material(alphaCutShader) { color = new Color(0.03f, 0.07f, 0.14f, 0.48f) };
+            _shadowUnderBridgeMat = new Material(_groundDecalShader) { color = new Color(0.03f, 0.07f, 0.14f, 0.48f) };
+            _shadowUnderBridgeMat.renderQueue = 2055;
             _ownedMaterials.Add(_lanternGlowMat);
             _ownedMaterials.Add(_lanternBodyMat);
             _ownedMaterials.Add(_shadowUnderBridgeMat);
 
-            // Ground paving patch materials
-            _patchMats[GroundPatchKind.RoadStone] = MakeMatteLitMaterial(litShader, MakeFlagstoneTexture(new Color(0.54f, 0.56f, 0.60f), new Color(0.33f, 0.35f, 0.39f), 256, 256, 6, 4), Color.white);
-            _patchMats[GroundPatchKind.CourtyardTile] = MakeMatteLitMaterial(litShader, MakeFlagstoneTexture(new Color(0.60f, 0.59f, 0.55f), new Color(0.38f, 0.37f, 0.35f), 256, 256, 8, 8), Color.white);
-            _patchMats[GroundPatchKind.Foundation] = MakeMatteLitMaterial(litShader, MakeStoneTexture(new Color(0.66f, 0.63f, 0.57f), new Color(0.42f, 0.40f, 0.36f), 128, 128), Color.white);
-            _patchMats[GroundPatchKind.FlowerBed] = MakeMatteLitMaterial(litShader, MakeFlowerBedTexture(), Color.white);
+            // Calm, cohesive watercolor floor textures specifically crafted for M02 & M03
+            _m02WoodlandFloorTex = MakeWoodlandMossFloorTexture();
+            _m03GardenFloorTex = MakeGardenSlateFloorTexture();
+
+            // Ground decals using ZWrite-Off + Offset -1,-1 shader (zero Z-fighting on 16-bit mobile WebGL!)
+            _patchMats[GroundPatchKind.RoadStone] = MakeDecalMaterial(MakeFlagstoneTexture(new Color(0.56f, 0.58f, 0.62f), new Color(0.32f, 0.34f, 0.38f), 256, 256, 6, 4), 2012);
+            _patchMats[GroundPatchKind.CourtyardTile] = MakeDecalMaterial(MakeFlagstoneTexture(new Color(0.66f, 0.64f, 0.58f), new Color(0.42f, 0.40f, 0.37f), 256, 256, 8, 8), 2010);
+            _patchMats[GroundPatchKind.Foundation] = MakeDecalMaterial(MakeStoneTexture(new Color(0.66f, 0.63f, 0.57f), new Color(0.42f, 0.40f, 0.36f), 128, 128), 2014);
+            _patchMats[GroundPatchKind.FlowerBed] = MakeDecalMaterial(MakeFlowerBedTexture(), 2016);
             _patchMats[GroundPatchKind.RiverBank] = MakeMatteLitMaterial(litShader, MakeRiverBankTexture(), Color.white);
-            _patchMats[GroundPatchKind.PathPebble] = MakeTransparentTextureMaterial(alphaCutShader, MakePebblePathTexture());
-            _patchMats[GroundPatchKind.PlazaMedallion] = MakeTransparentTextureMaterial(alphaCutShader, MakePlazaMedallionTexture());
-            _ = alphaLitShader;
+            _patchMats[GroundPatchKind.PathPebble] = MakeDecalMaterial(MakePebblePathTexture(), 2014);
+            _patchMats[GroundPatchKind.PlazaMedallion] = MakeDecalMaterial(MakePlazaMedallionTexture(), 2020);
         }
 
         public void Build(Transform root, MapLayout layout, string stageId, Color stageGlowColor)
@@ -130,6 +151,8 @@ namespace TimeSurvival.Runtime
 
             if (root == null || layout == null) return;
 
+            BuildDioramaTableRim(root);
+            BuildPathSplines(root, layout, stageId);
             BuildGroundPatches(root, layout, stageId);
             BuildStylizedWater(root, layout, stageId, stageGlowColor);
             Build3DArchedBridges(root, layout, stageGlowColor);
@@ -155,38 +178,38 @@ namespace TimeSurvival.Runtime
             Color shallow, deep, foam, shimmer;
             if (stageId == "M02")
             {
-                // Forest stream: clear warm jade-teal stream with golden woodland moonlight glints
-                shallow = new Color(0.18f, 0.44f, 0.42f, 0.88f);
-                deep = new Color(0.07f, 0.22f, 0.24f, 0.95f);
-                foam = new Color(0.92f, 0.91f, 0.82f, 0.72f);
-                shimmer = new Color(1.00f, 0.86f, 0.56f, 0.58f);
+                // Forest stream: luminous turquoise-jade echoing storybook meadow aesthetic
+                shallow = new Color(0.20f, 0.50f, 0.46f, 0.90f);
+                deep = new Color(0.08f, 0.25f, 0.28f, 0.97f);
+                foam = new Color(0.92f, 0.93f, 0.85f, 0.78f);
+                shimmer = new Color(1.00f, 0.88f, 0.58f, 0.58f);
             }
             else if (stageId == "M03")
             {
-                // Frosted courtyard moat: luminous pale jade-cyan winter pond
-                shallow = new Color(0.20f, 0.50f, 0.56f, 0.88f);
-                deep = new Color(0.07f, 0.25f, 0.34f, 0.96f);
-                foam = new Color(0.90f, 0.96f, 0.98f, 0.80f);
-                shimmer = new Color(0.94f, 0.98f, 1.00f, 0.62f);
+                // Emerald courtyard moat contrasting cleanly against slate garden & warm brick courtyard
+                shallow = new Color(0.18f, 0.48f, 0.54f, 0.92f);
+                deep = new Color(0.05f, 0.22f, 0.34f, 0.98f);
+                foam = new Color(0.88f, 0.96f, 0.98f, 0.82f);
+                shimmer = new Color(0.96f, 0.94f, 0.84f, 0.65f);
             }
             else
             {
-                // Moonlit ancient city canal: deep sapphire-teal reflecting warm red-gold lanterns
-                shallow = new Color(0.15f, 0.39f, 0.54f, 0.90f);
-                deep = new Color(0.05f, 0.16f, 0.32f, 0.97f);
-                foam = new Color(0.84f, 0.92f, 0.98f, 0.76f);
-                shimmer = new Color(1.00f, 0.82f, 0.44f, 0.68f);
+                // Moonlit city canal: deep sapphire reflecting red-gold lanterns
+                shallow = new Color(0.15f, 0.39f, 0.54f, 0.92f);
+                deep = new Color(0.05f, 0.16f, 0.32f, 0.98f);
+                foam = new Color(0.84f, 0.92f, 0.98f, 0.78f);
+                shimmer = new Color(1.00f, 0.82f, 0.44f, 0.70f);
             }
 
             if (_waterMat != null) ApplyWaterColors(_waterMat, shallow, deep, foam, shimmer);
             for (int i = 0; i < _stageWaterMats.Count; i++)
                 if (_stageWaterMats[i] != null) ApplyWaterColors(_stageWaterMats[i], shallow, deep, foam, shimmer);
 
-            // Slightly tint ground patch materials to harmonize with scene time-of-day mood
-            Color roadTint = stageId == "M02" ? new Color(1.0f, 0.93f, 0.84f) : (stageId == "M03" ? new Color(0.92f, 0.98f, 0.98f) : new Color(0.90f, 0.94f, 1.00f));
+            Color roadTint = stageId == "M02" ? new Color(1.0f, 0.96f, 0.88f) : (stageId == "M03" ? new Color(0.94f, 0.96f, 0.94f) : new Color(0.88f, 0.92f, 1.00f));
             if (_patchMats.TryGetValue(GroundPatchKind.RoadStone, out var rMat)) rMat.color = roadTint;
-            if (_patchMats.TryGetValue(GroundPatchKind.CourtyardTile, out var cMat)) cMat.color = roadTint;
+            if (_patchMats.TryGetValue(GroundPatchKind.CourtyardTile, out var cMat)) cMat.color = new Color(0.98f, 0.95f, 0.88f);
             if (_patchMats.TryGetValue(GroundPatchKind.Foundation, out var fMat)) fMat.color = roadTint;
+            if (_patchMats.TryGetValue(GroundPatchKind.PathPebble, out var pMat)) pMat.color = stageId == "M02" ? new Color(1.0f, 0.96f, 0.90f) : Color.white;
         }
 
         private static void ApplyWaterColors(Material mat, Color shallow, Color deep, Color foam, Color shimmer)
@@ -195,6 +218,142 @@ namespace TimeSurvival.Runtime
             if (mat.HasProperty("_DeepColor")) mat.SetColor("_DeepColor", deep);
             if (mat.HasProperty("_FoamColor")) mat.SetColor("_FoamColor", foam);
             if (mat.HasProperty("_ShimmerColor")) mat.SetColor("_ShimmerColor", shimmer);
+        }
+
+        private void BuildDioramaTableRim(Transform root)
+        {
+            var rimRoot = new GameObject("DioramaTableRim").transform;
+            rimRoot.SetParent(root, false);
+
+            const float half = BoardHalf;
+            const float thick = 0.72f;
+            const float height = 0.56f;
+            const float topY = 0.08f;
+            float centerY = topY - height * 0.5f;
+            float span = half * 2f + thick * 2f;
+
+            // Deep walnut miniature board frame wrapping all 4 edges (eliminates harsh cut-off cliff!)
+            AddBox(rimRoot, "RimN", new Vector3(0f, centerY, half + thick * 0.5f), new Vector3(span, height, thick), _tableRimMat, false, true);
+            AddBox(rimRoot, "RimS", new Vector3(0f, centerY, -half - thick * 0.5f), new Vector3(span, height, thick), _tableRimMat, false, true);
+            AddBox(rimRoot, "RimW", new Vector3(-half - thick * 0.5f, centerY, 0f), new Vector3(thick, height, half * 2f), _tableRimMat, false, true);
+            AddBox(rimRoot, "RimE", new Vector3(half + thick * 0.5f, centerY, 0f), new Vector3(thick, height, half * 2f), _tableRimMat, false, true);
+
+            // Subtle gilded storybook trim line running around the inner bevel edge
+            const float trimW = 0.09f;
+            float trimY = topY + 0.008f;
+            AddBox(rimRoot, "TrimN", new Vector3(0f, trimY, half + trimW * 0.5f), new Vector3(half * 2f + trimW * 2f, 0.02f, trimW), _goldTrimMat, false, false);
+            AddBox(rimRoot, "TrimS", new Vector3(0f, trimY, -half - trimW * 0.5f), new Vector3(half * 2f + trimW * 2f, 0.02f, trimW), _goldTrimMat, false, false);
+            AddBox(rimRoot, "TrimW", new Vector3(-half - trimW * 0.5f, trimY, 0f), new Vector3(trimW, 0.02f, half * 2f), _goldTrimMat, false, false);
+            AddBox(rimRoot, "TrimE", new Vector3(half + trimW * 0.5f, trimY, 0f), new Vector3(trimW, 0.02f, half * 2f), _goldTrimMat, false, false);
+        }
+
+        private void BuildPathSplines(Transform root, MapLayout layout, string stageId)
+        {
+            if (layout.PathSplines == null || layout.PathSplines.Count == 0) return;
+            var splineRoot = new GameObject("PathSplines").transform;
+            splineRoot.SetParent(root, false);
+
+            for (int i = 0; i < layout.PathSplines.Count; i++)
+            {
+                var sp = layout.PathSplines[i];
+                if (sp.PointsX == null || sp.PointsX.Length < 2) continue;
+
+                var sampled = SampleCatmullRom(sp.PointsX, sp.PointsY, 10);
+                if (sampled.Count < 2) continue;
+
+                float widthM = Mathf.Max(0.8f, sp.Width * WorldScale);
+                var mesh = CreateSplineRibbonMesh(sampled, widthM, sp.Kind == GroundPatchKind.RoadStone ? 2.6f : 3.2f);
+                _ownedMeshes.Add(mesh);
+
+                var go = new GameObject($"Spline_{sp.Kind}_{i}");
+                go.transform.SetParent(splineRoot, false);
+                go.transform.position = new Vector3(0f, 0.020f + sp.SortOrder * 0.008f, 0f);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+
+                var baseMat = _patchMats.TryGetValue(sp.Kind, out var m) ? m : _patchMats[GroundPatchKind.RoadStone];
+                var inst = new Material(baseMat);
+                inst.renderQueue = 2010 + sp.SortOrder * 2;
+                _transientMats.Add(inst);
+                mr.sharedMaterial = inst;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            _ = stageId;
+        }
+
+        private static List<Vector2> SampleCatmullRom(float[] xs, float[] ys, int subdivisionsPerSeg)
+        {
+            var pts = new List<Vector2>();
+            int n = xs.Length;
+            Vector2 P(int idx)
+            {
+                int k = Mathf.Clamp(idx, 0, n - 1);
+                return new Vector2(xs[k] * WorldScale, ys[k] * WorldScale);
+            }
+
+            if (n == 2)
+            {
+                Vector2 a = P(0), b = P(1);
+                int steps = Mathf.Max(4, Mathf.CeilToInt(Vector2.Distance(a, b) / 1.5f));
+                for (int s = 0; s <= steps; s++) pts.Add(Vector2.Lerp(a, b, s / (float)steps));
+                return pts;
+            }
+
+            for (int i = 0; i < n - 1; i++)
+            {
+                Vector2 p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+                int steps = i == n - 2 ? subdivisionsPerSeg + 1 : subdivisionsPerSeg;
+                for (int s = 0; s < steps; s++)
+                {
+                    float t = s / (float)subdivisionsPerSeg;
+                    float t2 = t * t, t3 = t2 * t;
+                    Vector2 q = 0.5f * ((2f * p1) + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
+                    pts.Add(q);
+                }
+            }
+            return pts;
+        }
+
+        private static Mesh CreateSplineRibbonMesh(List<Vector2> pts, float width, float tileLen)
+        {
+            int count = pts.Count;
+            var verts = new Vector3[count * 2];
+            var norms = new Vector3[count * 2];
+            var uvs = new Vector2[count * 2];
+            var tris = new int[(count - 1) * 6];
+            float halfW = width * 0.5f;
+            float distAcc = 0f;
+
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 p = pts[i];
+                if (i > 0) distAcc += Vector2.Distance(pts[i - 1], p);
+                Vector2 tan = i == 0 ? (pts[1] - p) : (i == count - 1 ? (p - pts[i - 1]) : (pts[i + 1] - pts[i - 1]));
+                if (tan.sqrMagnitude < 1e-6f) tan = Vector2.up;
+                tan.Normalize();
+                Vector2 perp = new Vector2(-tan.y, tan.x) * halfW;
+
+                verts[i * 2] = new Vector3(p.x - perp.x, 0f, p.y - perp.y);
+                verts[i * 2 + 1] = new Vector3(p.x + perp.x, 0f, p.y + perp.y);
+                norms[i * 2] = Vector3.up;
+                norms[i * 2 + 1] = Vector3.up;
+                float v = distAcc / tileLen;
+                uvs[i * 2] = new Vector2(0f, v);
+                uvs[i * 2 + 1] = new Vector2(1f, v);
+
+                if (i < count - 1)
+                {
+                    int ti = i * 6;
+                    int v0 = i * 2;
+                    tris[ti] = v0; tris[ti + 1] = v0 + 2; tris[ti + 2] = v0 + 1;
+                    tris[ti + 3] = v0 + 2; tris[ti + 4] = v0 + 3; tris[ti + 5] = v0 + 1;
+                }
+            }
+
+            var m = new Mesh { name = "SplinePathRibbon", vertices = verts, normals = norms, uv = uvs, triangles = tris };
+            m.RecalculateBounds();
+            return m;
         }
 
         private void BuildGroundPatches(Transform root, MapLayout layout, string stageId)
@@ -207,7 +366,7 @@ namespace TimeSurvival.Runtime
                 var p = layout.GroundPatches[i];
                 float w = Mathf.Max(0.2f, p.Width * WorldScale);
                 float l = Mathf.Max(0.2f, p.Length * WorldScale);
-                float y = 0.014f + p.SortOrder * 0.005f;
+                float y = 0.016f + p.SortOrder * 0.009f;
 
                 var go = new GameObject($"Patch_{p.Kind}_{i}");
                 go.transform.SetParent(patchRoot, false);
@@ -220,13 +379,17 @@ namespace TimeSurvival.Runtime
 
                 var mesh = CreateFlatQuadMesh(w, l, uScale, vScale);
                 _ownedMeshes.Add(mesh);
-                var mf = go.AddComponent<MeshFilter>();
-                mf.sharedMesh = mesh;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = _patchMats.TryGetValue(p.Kind, out var mat) ? mat : _baseGroundMat;
+                var baseMat = _patchMats.TryGetValue(p.Kind, out var mat) ? mat : _baseGroundMat;
+                var inst = new Material(baseMat);
+                inst.renderQueue = 2010 + p.SortOrder * 2;
+                _transientMats.Add(inst);
+                mr.sharedMaterial = inst;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
-                mr.receiveShadows = p.Kind != GroundPatchKind.PathPebble && p.Kind != GroundPatchKind.PlazaMedallion;
+                mr.receiveShadows = false;
             }
+            _ = stageId;
         }
 
         private void BuildStylizedWater(Transform root, MapLayout layout, string stageId, Color stageGlowColor)
@@ -244,28 +407,27 @@ namespace TimeSurvival.Runtime
                 bool horizontal = ww >= wh;
 
                 var instMat = new Material(_waterMat);
+                instMat.renderQueue = 2050;
                 if (instMat.HasProperty("_Flow")) instMat.SetVector("_Flow", new Vector4(wr.FlowX, wr.FlowY, 0f, 0f));
                 _ownedMaterials.Add(instMat);
                 _stageWaterMats.Add(instMat);
 
                 var wGo = new GameObject($"Water_{i}");
                 wGo.transform.SetParent(waterRoot, false);
-                wGo.transform.position = new Vector3((wx0 + wx1) * 0.5f, 0.032f, (wz0 + wz1) * 0.5f);
+                wGo.transform.position = new Vector3((wx0 + wx1) * 0.5f, 0.042f, (wz0 + wz1) * 0.5f);
 
                 int segX = horizontal ? 16 : 6;
                 int segZ = horizontal ? 6 : 16;
                 var mesh = CreateWaterGridMesh(ww, wh, segX, segZ);
                 _ownedMeshes.Add(mesh);
-                var mf = wGo.AddComponent<MeshFilter>();
-                mf.sharedMesh = mesh;
+                wGo.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = wGo.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = instMat;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
                 mr.receiveShadows = false;
 
-                // Bank curbs / natural moss-pebble rims framing water rectangle
-                float curbH = wr.NaturalBank ? 0.06f : 0.18f;
-                float curbW = wr.NaturalBank ? 0.42f : 0.28f;
+                float curbH = wr.NaturalBank ? 0.09f : 0.22f;
+                float curbW = wr.NaturalBank ? 0.44f : 0.30f;
                 Material bankMat = wr.NaturalBank ? _patchMats[GroundPatchKind.RiverBank] : _plinthMat;
                 float cx = (wx0 + wx1) * 0.5f;
                 float cz = (wz0 + wz1) * 0.5f;
@@ -282,16 +444,14 @@ namespace TimeSurvival.Runtime
                 }
             }
 
-            // Floating glowing paper river lanterns
             for (int i = 0; i < layout.WaterLanterns.Count; i++)
             {
                 var wl = layout.WaterLanterns[i];
                 var lRoot = new GameObject($"RiverLantern_{i}").transform;
                 lRoot.SetParent(waterRoot, false);
-                Vector3 basePos = new Vector3(wl.X * WorldScale, 0.09f, wl.Y * WorldScale);
+                Vector3 basePos = new Vector3(wl.X * WorldScale, 0.11f, wl.Y * WorldScale);
                 lRoot.localPosition = basePos;
 
-                // Soft glowing lotus halo resting on the water surface
                 var halo = new GameObject("WaterGlow");
                 halo.transform.SetParent(lRoot, false);
                 halo.transform.localPosition = new Vector3(0f, -0.045f, 0f);
@@ -300,10 +460,9 @@ namespace TimeSurvival.Runtime
                 var hsr = halo.AddComponent<SpriteRenderer>();
                 hsr.sharedMaterial = _unlitSpriteMat;
                 hsr.sprite = _glowSprite != null ? _glowSprite : _circleSprite;
-                hsr.color = new Color(1.00f, 0.72f, 0.28f, 0.50f);
+                hsr.color = new Color(1.00f, 0.72f, 0.28f, 0.52f);
                 hsr.sortingOrder = 4;
 
-                // Paper lotus petal base ring
                 var baseRing = new GameObject("PetalBase");
                 baseRing.transform.SetParent(lRoot, false);
                 baseRing.transform.localPosition = new Vector3(0f, -0.01f, 0f);
@@ -315,7 +474,6 @@ namespace TimeSurvival.Runtime
                 bsr.color = new Color(0.96f, 0.62f, 0.68f, 0.92f);
                 bsr.sortingOrder = 5;
 
-                // Tiny 3D glowing candle orb
                 var orb = new GameObject("Candle");
                 orb.transform.SetParent(lRoot, false);
                 orb.transform.localPosition = new Vector3(0f, 0.08f * wl.Scale, 0f);
@@ -349,18 +507,18 @@ namespace TimeSurvival.Runtime
                 Material railMat = isWood ? _bridgeRedRailMat : _bridgeStoneRailMat;
                 Material skirtMat = isWood ? _timberMat : _plinthMat;
                 const int segments = 10;
-                const float archRise = 0.34f;
-                const float deckThick = 0.14f;
+                const float archRise = 0.36f;
+                const float deckThick = 0.16f;
 
                 var bGo = new GameObject($"Bridge3D_{i}").transform;
                 bGo.SetParent(bridgeRoot, false);
                 bGo.position = new Vector3(bx, 0f, bz);
                 bGo.rotation = b.IsVertical ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
 
-                // Subtle soft arch shadow cast onto the water beneath the bridge
+                // Non-Z-fighting arch shadow resting cleanly above water render queue
                 var shadGo = new GameObject("WaterArchShadow");
                 shadGo.transform.SetParent(bGo, false);
-                shadGo.transform.localPosition = new Vector3(0f, 0.036f, 0f);
+                shadGo.transform.localPosition = new Vector3(0f, 0.068f, 0f);
                 var smesh = CreateFlatQuadMesh(bw * 1.06f, bl * 0.72f, 1f, 1f);
                 _ownedMeshes.Add(smesh);
                 shadGo.AddComponent<MeshFilter>().sharedMesh = smesh;
@@ -368,7 +526,6 @@ namespace TimeSurvival.Runtime
                 smr.sharedMaterial = _shadowUnderBridgeMat;
                 smr.shadowCastingMode = ShadowCastingMode.Off;
 
-                // Build curved 10-segment arched deck mesh (local Z runs across water, local X is walkway width)
                 var deckMesh = CreateArchedDeckMesh(bw, bl, archRise, deckThick, segments);
                 _ownedMeshes.Add(deckMesh);
                 var deckGo = new GameObject("ArchedDeck");
@@ -379,12 +536,10 @@ namespace TimeSurvival.Runtime
                 dmr.shadowCastingMode = ShadowCastingMode.On;
                 dmr.receiveShadows = true;
 
-                // Grounded stone/wood side abutment piers near both water banks
                 float halfLen = bl * 0.5f;
-                AddBox(bGo, "AbutmentN", new Vector3(0f, 0.06f, halfLen * 0.86f), new Vector3(bw + 0.14f, 0.22f, 0.52f), skirtMat, true, true);
-                AddBox(bGo, "AbutmentS", new Vector3(0f, 0.06f, -halfLen * 0.86f), new Vector3(bw + 0.14f, 0.22f, 0.52f), skirtMat, true, true);
+                AddBox(bGo, "AbutmentN", new Vector3(0f, 0.07f, halfLen * 0.86f), new Vector3(bw + 0.14f, 0.24f, 0.52f), skirtMat, true, true);
+                AddBox(bGo, "AbutmentS", new Vector3(0f, 0.07f, -halfLen * 0.86f), new Vector3(bw + 0.14f, 0.24f, 0.52f), skirtMat, true, true);
 
-                // Curved carved side railings + balusters + glowing lantern bollards on left & right sides
                 float railX = bw * 0.46f;
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -395,41 +550,25 @@ namespace TimeSurvival.Runtime
                         float t1 = (s + 1) / (float)segments;
                         float z0 = (t0 - 0.5f) * bl;
                         float z1 = (t1 - 0.5f) * bl;
-                        float y0 = 0.03f + archRise * Mathf.Sin(t0 * Mathf.PI);
-                        float y1 = 0.03f + archRise * Mathf.Sin(t1 * Mathf.PI);
+                        float y0 = 0.04f + archRise * Mathf.Sin(t0 * Mathf.PI);
+                        float y1 = 0.04f + archRise * Mathf.Sin(t1 * Mathf.PI);
 
-                        float dz = z1 - z0;
-                        float dy = y1 - y0;
+                        float dz = z1 - z0, dy = y1 - y0;
                         float segLen = Mathf.Sqrt(dz * dz + dy * dy);
                         float pitch = -Mathf.Atan2(dy, dz) * Mathf.Rad2Deg;
 
-                        // Top handrail beam
-                        var rail = AddBox(bGo, $"Rail_{side}_{s}",
-                            new Vector3(xPos, (y0 + y1) * 0.5f + 0.42f, (z0 + z1) * 0.5f),
-                            new Vector3(0.14f, 0.11f, segLen + 0.04f), railMat, true, true);
+                        var rail = AddBox(bGo, $"Rail_{side}_{s}", new Vector3(xPos, (y0 + y1) * 0.5f + 0.42f, (z0 + z1) * 0.5f), new Vector3(0.14f, 0.11f, segLen + 0.04f), railMat, true, true);
                         rail.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-
-                        // Lower side curb / fascia panel following the arch
-                        var curb = AddBox(bGo, $"Curb_{side}_{s}",
-                            new Vector3(xPos, (y0 + y1) * 0.5f + 0.08f, (z0 + z1) * 0.5f),
-                            new Vector3(0.18f, 0.20f, segLen + 0.04f), railMat, true, true);
+                        var curb = AddBox(bGo, $"Curb_{side}_{s}", new Vector3(xPos, (y0 + y1) * 0.5f + 0.08f, (z0 + z1) * 0.5f), new Vector3(0.18f, 0.20f, segLen + 0.04f), railMat, true, true);
                         curb.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-
-                        // Vertical baluster posts
                         if (s % 2 == 1)
-                        {
-                            AddBox(bGo, $"Baluster_{side}_{s}",
-                                new Vector3(xPos, y0 + 0.22f, z0),
-                                new Vector3(0.10f, 0.44f, 0.10f), railMat, true, true);
-                        }
+                            AddBox(bGo, $"Baluster_{side}_{s}", new Vector3(xPos, y0 + 0.22f, z0), new Vector3(0.10f, 0.44f, 0.10f), railMat, true, true);
                     }
 
-                    // 3 major lantern bollards along each railing (south end, crown center, north end)
-                    float[] postTs = { 0.04f, 0.50f, 0.96f };
-                    foreach (float pt in postTs)
+                    foreach (float pt in new[] { 0.04f, 0.50f, 0.96f })
                     {
                         float pz = (pt - 0.5f) * bl;
-                        float py = 0.03f + archRise * Mathf.Sin(pt * Mathf.PI);
+                        float py = 0.04f + archRise * Mathf.Sin(pt * Mathf.PI);
                         AddBox(bGo, $"Bollard_{side}", new Vector3(xPos, py + 0.34f, pz), new Vector3(0.22f, 0.72f, 0.22f), railMat, true, true);
 
                         var orb = new GameObject("FinialLantern");
@@ -441,7 +580,6 @@ namespace TimeSurvival.Runtime
                         omr.sharedMaterial = pt == 0.50f ? _lanternBodyMat : _lanternGlowMat;
                         omr.shadowCastingMode = ShadowCastingMode.Off;
 
-                        // Warm glow dot beside each glowing finial
                         var halo = new GameObject("FinialGlow");
                         halo.transform.SetParent(bGo, false);
                         halo.transform.localPosition = new Vector3(xPos, py + 0.78f, pz);
@@ -455,10 +593,9 @@ namespace TimeSurvival.Runtime
                     }
                 }
 
-                // Warm glow decal over the bridge crown
                 var crownGlow = new GameObject("BridgeGlow");
                 crownGlow.transform.SetParent(bGo, false);
-                crownGlow.transform.localPosition = new Vector3(0f, archRise + 0.08f, 0f);
+                crownGlow.transform.localPosition = new Vector3(0f, archRise + 0.10f, 0f);
                 crownGlow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 crownGlow.transform.localScale = new Vector3(bw * 1.45f, bw * 1.45f, 1f);
                 var csr = crownGlow.AddComponent<SpriteRenderer>();
@@ -502,12 +639,9 @@ namespace TimeSurvival.Runtime
                 Material bodyMat = ws.Style == WallStyle.CityRedWall ? _wallRedMat : _wallWhiteMat;
                 float plinthH = ws.Style == WallStyle.CityRedWall ? 0.56f : 0.34f;
 
-                // Grounded stone plinth base
                 AddBox(segGo, "Plinth", new Vector3(0f, plinthH * 0.5f, 0f), new Vector3(t + 0.14f, plinthH, len + 0.08f), _plinthMat, true, true);
-                // Thick upright wall body
                 AddBox(segGo, "Body", new Vector3(0f, h * 0.5f, 0f), new Vector3(t, h, len), bodyMat, true, true);
 
-                // Pitched dark-slate tiled overhanging gable eave roof capping the entire wall!
                 float eaveOverhang = ws.Style == WallStyle.CityRedWall ? 0.28f : 0.26f;
                 float roofHalfW = t * 0.5f + eaveOverhang;
                 float roofPeakH = ws.Style == WallStyle.CityRedWall ? 0.32f : 0.36f;
@@ -523,10 +657,8 @@ namespace TimeSurvival.Runtime
                 rmr.shadowCastingMode = ShadowCastingMode.On;
                 rmr.receiveShadows = true;
 
-                // Ridge cap beam
                 AddBox(segGo, "Ridge", new Vector3(0f, roofBaseY + roofPeakH + 0.03f, 0f), new Vector3(0.14f, 0.10f, len + 0.24f), _plinthMat, true, true);
 
-                // City wall crenelated merlons along the top crest
                 if (ws.Style == WallStyle.CityRedWall && len >= 3.0f)
                 {
                     int merlons = Mathf.Max(2, Mathf.FloorToInt(len / 1.45f));
@@ -537,7 +669,6 @@ namespace TimeSurvival.Runtime
                     }
                 }
 
-                // End/Corner pillars with little finial caps
                 float pSize = t + 0.26f;
                 float pHeight = h + 0.22f;
                 if (ws.HasPillarsStart)
@@ -585,7 +716,6 @@ namespace TimeSurvival.Runtime
 
         private void ClearTransientMeshes()
         {
-            // Keep shared base meshes (_unitCubeMesh, _lanternOrbMesh); destroy per-build dynamic meshes/water instances
             for (int i = _ownedMeshes.Count - 1; i >= 0; i--)
             {
                 var m = _ownedMeshes[i];
@@ -595,6 +725,11 @@ namespace TimeSurvival.Runtime
                     _ownedMeshes.RemoveAt(i);
                 }
             }
+            for (int i = _transientMats.Count - 1; i >= 0; i--)
+            {
+                if (_transientMats[i] != null) UnityEngine.Object.Destroy(_transientMats[i]);
+            }
+            _transientMats.Clear();
             for (int i = _stageWaterMats.Count - 1; i >= 0; i--)
             {
                 var mat = _stageWaterMats[i];
@@ -632,17 +767,11 @@ namespace TimeSurvival.Runtime
             var m = new Mesh { name = "PapercraftUnitCube" };
             Vector3[] v =
             {
-                // Front (+Z)
                 new Vector3(-0.5f, -0.5f,  0.5f), new Vector3( 0.5f, -0.5f,  0.5f), new Vector3( 0.5f,  0.5f,  0.5f), new Vector3(-0.5f,  0.5f,  0.5f),
-                // Back (-Z)
                 new Vector3( 0.5f, -0.5f, -0.5f), new Vector3(-0.5f, -0.5f, -0.5f), new Vector3(-0.5f,  0.5f, -0.5f), new Vector3( 0.5f,  0.5f, -0.5f),
-                // Left (-X)
                 new Vector3(-0.5f, -0.5f, -0.5f), new Vector3(-0.5f, -0.5f,  0.5f), new Vector3(-0.5f,  0.5f,  0.5f), new Vector3(-0.5f,  0.5f, -0.5f),
-                // Right (+X)
                 new Vector3( 0.5f, -0.5f,  0.5f), new Vector3( 0.5f, -0.5f, -0.5f), new Vector3( 0.5f,  0.5f, -0.5f), new Vector3( 0.5f,  0.5f,  0.5f),
-                // Top (+Y)
                 new Vector3(-0.5f,  0.5f,  0.5f), new Vector3( 0.5f,  0.5f,  0.5f), new Vector3( 0.5f,  0.5f, -0.5f), new Vector3(-0.5f,  0.5f, -0.5f),
-                // Bottom (-Y)
                 new Vector3(-0.5f, -0.5f, -0.5f), new Vector3( 0.5f, -0.5f, -0.5f), new Vector3( 0.5f, -0.5f,  0.5f), new Vector3(-0.5f, -0.5f,  0.5f),
             };
             Vector2[] uv = new Vector2[24];
@@ -656,25 +785,15 @@ namespace TimeSurvival.Runtime
                 t[ti + 3] = b; t[ti + 4] = b + 3; t[ti + 5] = b + 2;
             }
             m.vertices = v; m.uv = uv; m.triangles = t;
-            m.RecalculateNormals();
-            m.RecalculateBounds();
+            m.RecalculateNormals(); m.RecalculateBounds();
             return m;
         }
 
         private static Mesh CreateOctaOrbMesh(float r)
         {
             var m = new Mesh { name = "LanternOrb" };
-            Vector3[] verts =
-            {
-                new Vector3(0, r, 0), new Vector3(0, -r, 0),
-                new Vector3(r, 0, 0), new Vector3(-r, 0, 0),
-                new Vector3(0, 0, r), new Vector3(0, 0, -r)
-            };
-            int[] tris =
-            {
-                0, 4, 2,  0, 2, 5,  0, 5, 3,  0, 3, 4,
-                1, 2, 4,  1, 5, 2,  1, 3, 5,  1, 4, 3
-            };
+            Vector3[] verts = { new Vector3(0, r, 0), new Vector3(0, -r, 0), new Vector3(r, 0, 0), new Vector3(-r, 0, 0), new Vector3(0, 0, r), new Vector3(0, 0, -r) };
+            int[] tris = { 0, 4, 2, 0, 2, 5, 0, 5, 3, 0, 3, 4, 1, 2, 4, 1, 5, 2, 1, 3, 5, 1, 4, 3 };
             m.vertices = verts; m.triangles = tris;
             m.RecalculateNormals(); m.RecalculateBounds();
             return m;
@@ -708,7 +827,7 @@ namespace TimeSurvival.Runtime
             {
                 float tz = r / (float)segZ;
                 float z = (tz - 0.5f) * length;
-                float distZ = Mathf.Min(tz, 1f - tz) * 2f; // 0 at edge, 1 at centerline
+                float distZ = Mathf.Min(tz, 1f - tz) * 2f;
                 for (int c = 0; c < cols; c++)
                 {
                     float tx = c / (float)segX;
@@ -718,9 +837,7 @@ namespace TimeSurvival.Runtime
                     verts[idx] = new Vector3(x, 0f, z);
                     norms[idx] = Vector3.up;
                     uv[idx] = new Vector2((x + width * 0.5f) / 3.8f, (z + length * 0.5f) / 3.8f);
-                    // Primary shore distance is cross-river axis so foam ribbons hug both riverbanks cleanly!
                     float shoreDist = horizontal ? distZ : distX;
-                    // Gentle pinch near far ends too
                     float endDist = horizontal ? Mathf.Clamp01(distX * 3.5f) : Mathf.Clamp01(distZ * 3.5f);
                     uv2[idx] = new Vector2(Mathf.Min(shoreDist, Mathf.Lerp(0.15f, 1f, endDist)), 1f);
                 }
@@ -731,10 +848,7 @@ namespace TimeSurvival.Runtime
             {
                 for (int c = 0; c < segX; c++)
                 {
-                    int i0 = r * cols + c;
-                    int i1 = i0 + 1;
-                    int i2 = i0 + cols;
-                    int i3 = i2 + 1;
+                    int i0 = r * cols + c, i1 = i0 + 1, i2 = i0 + cols, i3 = i2 + 1;
                     tris[ti++] = i0; tris[ti++] = i2; tris[ti++] = i1;
                     tris[ti++] = i2; tris[ti++] = i3; tris[ti++] = i1;
                 }
@@ -763,26 +877,20 @@ namespace TimeSurvival.Runtime
 
             for (int s = 0; s < segments; s++)
             {
-                float t0 = s / (float)segments;
-                float t1 = (s + 1) / (float)segments;
-                float z0 = (t0 - 0.5f) * length;
-                float z1 = (t1 - 0.5f) * length;
-                float y0 = 0.03f + archRise * Mathf.Sin(t0 * Mathf.PI);
-                float y1 = 0.03f + archRise * Mathf.Sin(t1 * Mathf.PI);
+                float t0 = s / (float)segments, t1 = (s + 1) / (float)segments;
+                float z0 = (t0 - 0.5f) * length, z1 = (t1 - 0.5f) * length;
+                float y0 = 0.04f + archRise * Mathf.Sin(t0 * Mathf.PI);
+                float y1 = 0.04f + archRise * Mathf.Sin(t1 * Mathf.PI);
                 float b0 = Mathf.Max(-0.08f, y0 - thickness);
                 float b1 = Mathf.Max(-0.08f, y1 - thickness);
 
-                // Top walkway face
                 AddQuad(new Vector3(-hw, y0, z0), new Vector3(hw, y0, z0), new Vector3(-hw, y1, z1), new Vector3(hw, y1, z1), 0f, t0 * 2f, 1f, t1 * 2f);
-                // Left side skirt
                 AddQuad(new Vector3(-hw, b0, z0), new Vector3(-hw, y0, z0), new Vector3(-hw, b1, z1), new Vector3(-hw, y1, z1), 0f, t0, 1f, t1);
-                // Right side skirt
                 AddQuad(new Vector3(hw, y0, z0), new Vector3(hw, b0, z0), new Vector3(hw, y1, z1), new Vector3(hw, b1, z1), 0f, t0, 1f, t1);
             }
 
             var m = new Mesh { name = "ArchedBridgeDeck", vertices = verts.ToArray(), uv = uvs.ToArray(), triangles = tris.ToArray() };
-            m.RecalculateNormals();
-            m.RecalculateBounds();
+            m.RecalculateNormals(); m.RecalculateBounds();
             return m;
         }
 
@@ -792,13 +900,9 @@ namespace TimeSurvival.Runtime
             float uLen = Mathf.Max(1f, length / 1.4f);
             var verts = new Vector3[]
             {
-                // Left slope
                 new Vector3(-halfW, 0f, -hl), new Vector3(0f, peakH, -hl), new Vector3(-halfW, 0f, hl), new Vector3(0f, peakH, hl),
-                // Right slope
                 new Vector3(0f, peakH, -hl), new Vector3(halfW, 0f, -hl), new Vector3(0f, peakH, hl), new Vector3(halfW, 0f, hl),
-                // South gable triangle
                 new Vector3(-halfW, 0f, -hl), new Vector3(halfW, 0f, -hl), new Vector3(0f, peakH, -hl),
-                // North gable triangle
                 new Vector3(halfW, 0f, hl), new Vector3(-halfW, 0f, hl), new Vector3(0f, peakH, hl),
             };
             var uvs = new Vector2[]
@@ -808,27 +912,20 @@ namespace TimeSurvival.Runtime
                 new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 1),
                 new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 1),
             };
-            var tris = new[]
-            {
-                0, 2, 1, 2, 3, 1,
-                4, 6, 5, 6, 7, 5,
-                8, 10, 9,
-                11, 13, 12
-            };
+            var tris = new[] { 0, 2, 1, 2, 3, 1, 4, 6, 5, 6, 7, 5, 8, 10, 9, 11, 13, 12 };
             var m = new Mesh { name = "OrigamiPitchedRoof", vertices = verts, uv = uvs, triangles = tris };
-            m.RecalculateNormals();
-            m.RecalculateBounds();
+            m.RecalculateNormals(); m.RecalculateBounds();
             return m;
         }
 
         // =========================================================================
-        // Procedural Watercolor Paper Texture Generators
+        // Procedural Watercolor Paper Texture Generators (Mipmap + Aniso = crisp!)
         // =========================================================================
 
         private Material MakeMatteLitMaterial(Shader sh, Texture2D tex, Color tint)
         {
             var mat = new Material(sh);
-            mat.mainTexture = tex;
+            if (tex != null) mat.mainTexture = tex;
             mat.color = tint;
             if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0f);
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
@@ -837,11 +934,12 @@ namespace TimeSurvival.Runtime
             return mat;
         }
 
-        private Material MakeTransparentTextureMaterial(Shader sh, Texture2D tex)
+        private Material MakeDecalMaterial(Texture2D tex, int renderQueue)
         {
-            var mat = new Material(sh);
+            var mat = new Material(_groundDecalShader);
             mat.mainTexture = tex;
             mat.color = Color.white;
+            mat.renderQueue = renderQueue;
             _ownedMaterials.Add(mat);
             return mat;
         }
@@ -856,10 +954,55 @@ namespace TimeSurvival.Runtime
         private Texture2D RegisterTex(Texture2D t, TextureWrapMode wrap)
         {
             t.wrapMode = wrap;
-            t.filterMode = FilterMode.Bilinear;
-            t.Apply();
+            t.filterMode = FilterMode.Trilinear;
+            t.anisoLevel = 4;
+            t.Apply(updateMipmaps: true);
             _ownedTextures.Add(t);
             return t;
+        }
+
+        /// <summary>Warm moss-sage watercolor woodland lawn for M02 梅林野集 (replaces harsh orange floor!)</summary>
+        private Texture2D MakeWoodlandMossFloorTexture()
+        {
+            const int sz = 256;
+            var t = new Texture2D(sz, sz, TextureFormat.RGBA32, true);
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float w1 = Mathf.Sin(x / 256f * Mathf.PI * 4f) * Mathf.Cos(y / 256f * Mathf.PI * 4f) * 0.045f;
+                    float w2 = Mathf.Sin((x + y) / 256f * Mathf.PI * 8f) * 0.025f;
+                    float grain = (Hash(x / 2, y / 2) - 0.5f) * 0.055f;
+                    float moss = Mathf.Clamp01(0.5f + w1 * 7f + w2 * 5f);
+                    Color c = Color.Lerp(new Color(0.28f, 0.36f, 0.25f), new Color(0.39f, 0.45f, 0.31f), moss);
+                    // Subtle warm paper speckle & tiny fallen pink plum petals
+                    if (Hash(x / 3, y / 3) > 0.992f) c = new Color(0.84f, 0.48f, 0.52f);
+                    c.r = Mathf.Clamp01(c.r + grain); c.g = Mathf.Clamp01(c.g + grain); c.b = Mathf.Clamp01(c.b + grain * 0.8f); c.a = 1f;
+                    t.SetPixel(x, y, c);
+                }
+            }
+            return RegisterTex(t, TextureWrapMode.Repeat);
+        }
+
+        /// <summary>Calm blue-slate mossy garden floor for M03 团圆小院 (distinct from emerald moat & warm courtyard bricks!)</summary>
+        private Texture2D MakeGardenSlateFloorTexture()
+        {
+            const int sz = 256;
+            var t = new Texture2D(sz, sz, TextureFormat.RGBA32, true);
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float w = Mathf.Sin(x / 256f * Mathf.PI * 6f) * Mathf.Sin(y / 256f * Mathf.PI * 6f) * 0.04f;
+                    float grain = (Hash(x / 2, y / 2) - 0.5f) * 0.05f;
+                    Color c = Color.Lerp(new Color(0.20f, 0.28f, 0.26f), new Color(0.27f, 0.36f, 0.32f), Mathf.Clamp01(0.5f + w * 8f));
+                    // Delicate frost & fallen petal flecks
+                    if (Hash(x / 4, y / 4) > 0.993f) c = new Color(0.76f, 0.82f, 0.82f);
+                    c.r = Mathf.Clamp01(c.r + grain); c.g = Mathf.Clamp01(c.g + grain); c.b = Mathf.Clamp01(c.b + grain); c.a = 1f;
+                    t.SetPixel(x, y, c);
+                }
+            }
+            return RegisterTex(t, TextureWrapMode.Repeat);
         }
 
         private Texture2D MakeWallTexture(bool isRedCity)
@@ -985,33 +1128,30 @@ namespace TimeSurvival.Runtime
         private Texture2D MakePebblePathTexture()
         {
             const int w = 256, h = 256;
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, true);
             var clear = new Color(0f, 0f, 0f, 0f);
             for (int y = 0; y < h; y++)
             {
-                float fy = Mathf.Min(y, h - 1 - y) / (h * 0.16f);
                 for (int x = 0; x < w; x++)
                 {
-                    float fx = Mathf.Min(x, w - 1 - x) / (w * 0.18f);
-                    float edge = Mathf.Clamp01(Mathf.Min(fx, fy));
-                    float n = (Hash(x / 3, y / 3) - 0.5f) * 0.08f;
-                    float wobble = Mathf.Sin(y * 0.08f) * 0.12f + Mathf.Cos(x * 0.09f) * 0.12f;
-                    float alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edge + wobble * 0.35f)) * 0.90f;
+                    float fx = Mathf.Min(x, w - 1 - x) / (w * 0.22f);
+                    float edge = Mathf.Clamp01(fx);
+                    float n = (Hash(x / 3, y / 3) - 0.5f) * 0.06f;
+                    float wobble = Mathf.Sin(y / 256f * Mathf.PI * 6f) * 0.10f;
+                    float alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edge + wobble * 0.30f)) * 0.92f;
                     if (alpha < 0.02f) { t.SetPixel(x, y, clear); continue; }
-                    // Warm compacted dirt path base
-                    Color dirt = new Color(0.56f + n, 0.45f + n, 0.34f + n, alpha);
-                    t.SetPixel(x, y, dirt);
+                    // Warm cream-sand woodland footpath base
+                    t.SetPixel(x, y, new Color(0.68f + n, 0.59f + n, 0.44f + n, alpha));
                 }
             }
-            // Stamp scattered rounded cobblestones along the path
-            for (int i = 0; i < 62; i++)
+            for (int i = 0; i < 64; i++)
             {
                 float cx = 42f + Hash(i, 11) * (w - 84f);
-                float cy = 22f + Hash(i, 29) * (h - 44f);
+                float cy = 12f + Hash(i, 29) * (h - 24f);
                 float rx = 7f + Hash(i, 41) * 9f;
                 float ry = 5f + Hash(i, 53) * 7f;
-                float shade = 0.60f + Hash(i, 71) * 0.20f;
-                Color stone = new Color(shade, shade * 0.96f, shade * 0.88f, 0.95f);
+                float shade = 0.72f + Hash(i, 71) * 0.16f;
+                Color stone = new Color(shade, shade * 0.96f, shade * 0.88f, 0.94f);
                 for (int y = Mathf.Max(0, (int)(cy - ry - 2)); y < Mathf.Min(h, (int)(cy + ry + 2)); y++)
                 {
                     for (int x = Mathf.Max(0, (int)(cx - rx - 2)); x < Mathf.Min(w, (int)(cx + rx + 2)); x++)
@@ -1019,20 +1159,17 @@ namespace TimeSurvival.Runtime
                         float dx = (x - cx) / rx, dy = (y - cy) / ry;
                         float d = dx * dx + dy * dy;
                         if (d < 1.0f)
-                        {
-                            Color rim = d > 0.72f ? Color.Lerp(stone, new Color(0.32f, 0.26f, 0.20f, 0.9f), 0.55f) : stone;
-                            t.SetPixel(x, y, rim);
-                        }
+                            t.SetPixel(x, y, d > 0.72f ? Color.Lerp(stone, new Color(0.40f, 0.34f, 0.25f, 0.9f), 0.45f) : stone);
                     }
                 }
             }
-            return RegisterTex(t, TextureWrapMode.Clamp);
+            return RegisterTex(t, TextureWrapMode.Repeat);
         }
 
         private Texture2D MakePlazaMedallionTexture()
         {
             const int sz = 256;
-            var t = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            var t = new Texture2D(sz, sz, TextureFormat.RGBA32, true);
             float c = sz * 0.5f;
             for (int y = 0; y < sz; y++)
             {
@@ -1044,12 +1181,11 @@ namespace TimeSurvival.Runtime
                     float ang = Mathf.Atan2(dy, dx);
                     float petal = Mathf.Abs(Mathf.Sin(ang * 4f));
                     Color col = new Color(0.56f, 0.55f, 0.52f, 0.95f);
-                    if (r > 0.84f || (r > 0.58f && r < 0.64f)) col = new Color(0.82f, 0.66f, 0.32f, 0.96f); // gold trim rings
-                    else if (r > 0.30f && r < 0.56f && petal > 0.55f) col = new Color(0.72f, 0.30f, 0.24f, 0.94f); // subtle crimson auspicious petals
-                    else if (r < 0.24f) col = new Color(0.76f, 0.26f, 0.22f, 0.96f); // warm red medallion core
+                    if (r > 0.84f || (r > 0.58f && r < 0.64f)) col = new Color(0.82f, 0.66f, 0.32f, 0.96f);
+                    else if (r > 0.30f && r < 0.56f && petal > 0.55f) col = new Color(0.72f, 0.30f, 0.24f, 0.94f);
+                    else if (r < 0.24f) col = new Color(0.76f, 0.26f, 0.22f, 0.96f);
                     else if (Mathf.Abs(r - 0.74f) < 0.02f) col = new Color(0.36f, 0.34f, 0.32f, 0.96f);
-                    float alpha = Mathf.SmoothStep(0.96f, 0.90f, r);
-                    col.a *= alpha;
+                    col.a *= Mathf.SmoothStep(0.96f, 0.90f, r);
                     t.SetPixel(x, y, col);
                 }
             }
@@ -1059,7 +1195,7 @@ namespace TimeSurvival.Runtime
         private Texture2D MakeFlowerBedTexture()
         {
             const int w = 128, h = 96;
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, true);
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
@@ -1086,10 +1222,10 @@ namespace TimeSurvival.Runtime
                 for (int x = 0; x < w; x++)
                 {
                     float n = (Hash(x / 2, y / 2) - 0.5f) * 0.14f;
-                    bool moss = Hash(x / 6, y / 6) > 0.55f;
+                    bool moss = Hash(x / 6, y / 6) > 0.45f;
                     Color c = moss
-                        ? new Color(0.28f + n, 0.38f + n, 0.24f + n, 1f)
-                        : new Color(0.46f + n, 0.41f + n, 0.35f + n, 1f);
+                        ? new Color(0.28f + n, 0.40f + n, 0.25f + n, 1f)
+                        : new Color(0.48f + n, 0.44f + n, 0.36f + n, 1f);
                     t.SetPixel(x, y, c);
                 }
             }

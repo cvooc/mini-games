@@ -46,12 +46,12 @@ namespace TimeSurvival.Tests
         {
             var b01 = GameCatalog.Enemies["B01"];
             StatCalculator.ComputeEnemyStats(b01, 810f, 0f, false, out int hp810, out int dmg810, out float spd810);
-            Assert.AreEqual(9461, hp810);
+            Assert.AreEqual(22400, hp810);
             Assert.Greater(dmg810, 0);
             Assert.Greater(spd810, 0f);
 
             StatCalculator.ComputeEnemyStats(b01, GameCatalog.HorizonSec, 0f, false, out int hpH, out int dmgH, out float spdH);
-            Assert.AreEqual(64701, hpH);
+            Assert.AreEqual(121584, hpH);
             Assert.Greater(dmgH, dmg810);
             Assert.LessOrEqual(spdH, b01.BaseSpeed * 1.20f);
         }

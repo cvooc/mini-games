@@ -548,6 +548,8 @@ namespace TimeSurvival.Core
             PlayerX = nextPx;
             PlayerY = nextPy;
 
+            Map.GetFlowField().UpdateTarget(PlayerX, PlayerY);
+
             for (int i = Enemies.Count - 1; i >= 0; i--)
                 if (!Enemies[i].Alive) Enemies.RemoveAt(i);
             RebuildEnemySpatialGrid();
@@ -1079,16 +1081,16 @@ namespace TimeSurvival.Core
             d.Alive = false;
             Events.Add(new FxEvent { Type = FxEventType.Explosion, X = d.X, Y = d.Y, Value = 75f, VisualId = d.DefId });
             float roll = Rng.Drops.NextFloat();
-            if (roll < 0.38f)
+            if (roll < 0.22f)
             {
-                SpawnPickup("ITEM03", d.X, d.Y, 25); // Tangyuan heal!
+                SpawnPickup("ITEM03", d.X, d.Y, 20); // Tangyuan heal (restrained for Option-A tension)
             }
-            else if (roll < 0.76f)
+            else if (roll < 0.68f)
             {
-                int fg = Math.Max(12, (int)Math.Round(StatCalculator.ComputeFortuneDrop(20, ComputeGreedMult(), ComputeCurseBonus()) * DiffFortuneMult));
+                int fg = Math.Max(12, (int)Math.Round(StatCalculator.ComputeFortuneDrop(22, ComputeGreedMult(), ComputeCurseBonus()) * DiffFortuneMult));
                 SpawnPickup("ITEM04", d.X, d.Y, fg); // Gold pouch!
             }
-            else if (roll < 0.90f)
+            else if (roll < 0.86f)
             {
                 SpawnPickup("ITEM05", d.X, d.Y, 1); // Magnet Bell (full-map XP vacuum!)
             }
@@ -1262,8 +1264,20 @@ namespace TimeSurvival.Core
 
                 float moveMult = (1f - Math.Min(0.60f, e.SlowPct)) * (e.HasteTimer > 0f ? 1.20f : 1f);
                 float spd = e.BaseSpeed * 1.45f * moveMult;
-                e.MoveDirX = nx;
-                e.MoveDirY = ny;
+
+                // Smart 44x44 flow-field steering so enemies smoothly detour around walls, pass through Moon Gates/Paifangs, and cross arched bridges
+                float steerX = nx, steerY = ny;
+                if (e.StuckBoostTimer > 0f) e.StuckBoostTimer -= dt;
+                var flow = Map.GetFlowField();
+                bool useDirect = dist < 260f && e.StuckBoostTimer <= 0f && flow.HasClearLine(e.X, e.Y, PlayerX, PlayerY);
+                if (!useDirect && flow.SampleFlow(e.X, e.Y, out float fx, out float fy))
+                {
+                    steerX = fx;
+                    steerY = fy;
+                }
+                e.MoveDirX = steerX;
+                e.MoveDirY = steerY;
+                float prevEx = e.X, prevEy = e.Y;
 
                 // Special behaviors
                 if (e.DefId == "E03") // Charger
@@ -1306,7 +1320,7 @@ namespace TimeSurvival.Core
                 }
                 else if (e.DefId == "E07") // Hotpot hazard
                 {
-                    e.X += nx * spd * dt; e.Y += ny * spd * dt;
+                    e.X += steerX * spd * dt; e.Y += steerY * spd * dt;
                     e.ActionTimer -= dt;
                     if (e.ActionTimer <= 0f)
                     {
@@ -1316,13 +1330,13 @@ namespace TimeSurvival.Core
                 }
                 else if (e.DefId == "E08") // Pinwheel curve
                 {
-                    float tx = -ny * 0.45f, ty = nx * 0.45f;
-                    var d = new Vec2(nx + tx, ny + ty).Normalized();
+                    float tx = -steerY * 0.40f, ty = steerX * 0.40f;
+                    var d = new Vec2(steerX + tx, steerY + ty).Normalized();
                     e.X += d.X * spd * dt; e.Y += d.Y * spd * dt;
                 }
                 else if (e.DefId == "E09") // Suona haste aura
                 {
-                    e.X += nx * spd * dt; e.Y += ny * spd * dt;
+                    e.X += steerX * spd * dt; e.Y += steerY * spd * dt;
                     e.ActionTimer -= dt;
                     if (e.ActionTimer <= 0f)
                     {
@@ -1338,12 +1352,12 @@ namespace TimeSurvival.Core
                 }
                 else if (e.DefId == "E10") // Sticky sugar trail (slows player only)
                 {
-                    e.X += nx * spd * dt; e.Y += ny * spd * dt;
+                    e.X += steerX * spd * dt; e.Y += steerY * spd * dt;
                     e.ActionTimer -= dt;
                     if (e.ActionTimer <= 0f)
                     {
                         e.ActionTimer = 2.0f;
-                        GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = false, Kind = "e10_glue", X = e.X, Y = e.Y, Width = 70f, Length = 120f, Radius = 45f, Angle = (float)Math.Atan2(ny, nx), Life = 2.0f, MaxLife = 2.0f, SlowPct = 0.20f });
+                        GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = false, Kind = "e10_glue", X = e.X, Y = e.Y, Width = 70f, Length = 120f, Radius = 45f, Angle = (float)Math.Atan2(steerY, steerX), Life = 2.0f, MaxLife = 2.0f, SlowPct = 0.20f });
                     }
                 }
                 else if (e.DefId == "E12") // Kite blink
@@ -1359,13 +1373,13 @@ namespace TimeSurvival.Core
                     }
                     else
                     {
-                        e.X += nx * spd * dt; e.Y += ny * spd * dt;
+                        e.X += steerX * spd * dt; e.Y += steerY * spd * dt;
                         e.ActionTimer -= dt;
                         if (e.ActionTimer <= 0f && dist > 150f)
                         {
                             float step = Math.Min(180f, Math.Max(0f, dist - 120f));
-                            e.BlinkTargetX = e.X + nx * step;
-                            e.BlinkTargetY = e.Y + ny * step;
+                            e.BlinkTargetX = e.X + steerX * step;
+                            e.BlinkTargetY = e.Y + steerY * step;
                             Map.FindNearestWalkable(ref e.BlinkTargetX, ref e.BlinkTargetY, e.Radius);
                             e.TelegraphTimer = 0.6f;
                             GroundZones.Add(new GroundZoneState { Handle = _nextHandle++, IsPlayer = false, Kind = "blink_warn", X = e.BlinkTargetX, Y = e.BlinkTargetY, Radius = 24f, Life = 0.6f, MaxLife = 0.6f });
@@ -1374,7 +1388,7 @@ namespace TimeSurvival.Core
                 }
                 else if (e.DefId == "EL01") // Chef elite
                 {
-                    e.X += nx * spd * dt; e.Y += ny * spd * dt;
+                    e.X += steerX * spd * dt; e.Y += steerY * spd * dt;
                     e.ActionTimer -= dt;
                     if (e.ActionTimer <= 0f && dist <= 260f)
                     {
@@ -1394,7 +1408,7 @@ namespace TimeSurvival.Core
                 }
                 else if (e.DefId == "B01") // Boss Lantern King
                 {
-                    e.X += nx * spd * dt; e.Y += ny * spd * dt;
+                    e.X += steerX * spd * dt; e.Y += steerY * spd * dt;
                     e.ActionTimer -= dt;
                     if (e.ActionTimer <= 0f)
                     {
@@ -1421,17 +1435,17 @@ namespace TimeSurvival.Core
                         if (e.FarAwayTimer >= 3.0f)
                         {
                             e.FarAwayTimer = 0f;
-                            e.X += nx * 240f; e.Y += ny * 240f;
+                            e.X += steerX * 240f; e.Y += steerY * 240f;
                         }
                     }
                     else e.FarAwayTimer = 0f;
                 }
                 else
                 {
-                    e.X += nx * spd * dt; e.Y += ny * spd * dt;
+                    e.X += steerX * spd * dt; e.Y += steerY * spd * dt;
                 }
 
-                if (Math.Abs(nx) > 0.05f) e.FacingLeft = nx < 0f;
+                if (Math.Abs(steerX) > 0.05f) e.FacingLeft = steerX < 0f;
 
                 // Soft spatial-grid separation so 450 enemies fan out organically instead of collapsing to 1 point
                 if (e.DefId != "B01" && _spatialGrid.Count > 0)
@@ -1495,6 +1509,33 @@ namespace TimeSurvival.Core
                 e.X = ex;
                 e.Y = ey;
 
+                // Lightweight anti-stuck detection: boost pure flow steering if barely moving against a wall corner
+                if (e.DefId != "E06")
+                {
+                    e.StuckCheckTimer += dt;
+                    if (e.StuckCheckTimer >= 0.28f)
+                    {
+                        float mvSq = (e.X - e.LastCheckX) * (e.X - e.LastCheckX) + (e.Y - e.LastCheckY) * (e.Y - e.LastCheckY);
+                        float expect = spd * 0.08f;
+                        if (mvSq < expect * expect)
+                        {
+                            e.StuckBoostTimer = 0.70f;
+                            if (flow.SampleFlow(e.X, e.Y, out float bfx, out float bfy))
+                            {
+                                e.X += bfx * spd * 0.14f;
+                                e.Y += bfy * spd * 0.14f;
+                                float sx2 = e.X, sy2 = e.Y;
+                                Map.ResolveCircleMove(ref sx2, ref sy2, e.Radius, isPlayer: false);
+                                e.X = sx2; e.Y = sy2;
+                            }
+                        }
+                        e.LastCheckX = e.X;
+                        e.LastCheckY = e.Y;
+                        e.StuckCheckTimer = 0f;
+                    }
+                }
+                _ = prevEx; _ = prevEy;
+
                 // Soft enemy contact hit on player
                 float hitR = e.Radius + PlayerRadius;
                 if (dist <= hitR && e.ContactTimer <= 0f)
@@ -1550,11 +1591,11 @@ namespace TimeSurvival.Core
             int dmg = StatCalculator.ComputePlayerHitDamage(rawEnemyDamage, ComputeArmor());
             PlayerHp = Math.Max(0, PlayerHp - dmg);
             TookEnemyDamage = true;
-            PlayerInvulnTimer = 0.65f;
+            PlayerInvulnTimer = 0.50f;
             PlayerHitAnimTimer = 0.25f;
 
-            // Gentle anti-stunlock radial breathing pulse pushing stacked non-boss enemies back ~1.1m
-            const float pulseRad = 155f;
+            // Gentle anti-stunlock radial breathing pulse pushing stacked non-boss enemies back ~0.75m
+            const float pulseRad = 135f;
             const float pulseRadSq = pulseRad * pulseRad;
             for (int i = 0; i < Enemies.Count; i++)
             {
@@ -1565,7 +1606,7 @@ namespace TimeSurvival.Core
                 if (dSq > 1e-4f && dSq <= pulseRadSq)
                 {
                     float d = (float)Math.Sqrt(dSq);
-                    float push = (e.DefId == "EL01" || e.DefId == "E04") ? 55f : 110f;
+                    float push = (e.DefId == "EL01" || e.DefId == "E04") ? 36f : 75f;
                     float ex = e.X + (dx / d) * push;
                     float ey = e.Y + (dy / d) * push;
                     Map.ResolveCircleMove(ref ex, ref ey, e.Radius, isPlayer: false);
@@ -1683,7 +1724,7 @@ namespace TimeSurvival.Core
                     bool hitAny = ApplyArcDamage(baseAngle, range, arc, dmgForHit, def);
                     if (!evo && slot.Level >= 6)
                         hitAny |= ApplyArcDamage(baseAngle + (float)Math.PI, range, arc, dmgForHit * 0.6f, def);
-                    if (evo && hitAny) TryLifesteal(3, 1.2f);
+                    if (evo && hitAny) TryLifesteal(2, 2.2f);
                     break;
                 }
                 case "W02": // Tanghulu linear pierce (flies well past viewport edges!)
@@ -1767,8 +1808,8 @@ namespace TimeSurvival.Core
                     bool hitAny = ApplyRadialDamage(PlayerX, PlayerY, rad, dmgForHit, slowPct: slow, slowSec: 0.9f, vulnPct: vuln, vulnSec: 0.9f);
                     if (hitAny)
                     {
-                        if (evo) TryLifesteal(2, 1.2f);
-                        else if (slot.Level >= 4) TryLifesteal(1, 2.0f);
+                        if (evo) TryLifesteal(2, 2.0f);
+                        else if (slot.Level >= 4) TryLifesteal(1, 3.2f);
                     }
                     break;
                 }
@@ -1930,8 +1971,8 @@ namespace TimeSurvival.Core
                         exclude.Add(tgt.Handle);
                         float colDmg = dmgForHit * ((evo || slot.Level >= 4) ? 0.75f : 0.50f);
                         DamageEnemy(tgt, dmgForHit, 0f, 0f, (evo || slot.Level >= 6) ? 0.50f : 0f, 0f);
-                        if (evo) TryLifesteal(2, 1.0f);
-                        else if (slot.Level >= 3) TryLifesteal(1, 1.5f);
+                        if (evo) TryLifesteal(2, 1.8f);
+                        else if (slot.Level >= 3) TryLifesteal(1, 2.5f);
                         float d = (float)Math.Sqrt((tgt.X - PlayerX) * (tgt.X - PlayerX) + (tgt.Y - PlayerY) * (tgt.Y - PlayerY));
                         float ropeAng = (float)Math.Atan2(tgt.Y - PlayerY, tgt.X - PlayerX);
                         Projectiles.Add(new ProjectileState { Handle = _nextHandle++, IsPlayer = true, VisualId = vis, X = PlayerX, Y = PlayerY, IsBeam = true, BeamAngle = ropeAng, BeamLength = Math.Max(60f, d), BeamWidth = 36f, Life = 0.40f, MaxLife = 0.40f });
@@ -2228,7 +2269,7 @@ namespace TimeSurvival.Core
                 {
                     z.TickTimer = z.TickInterval;
                     bool hitAny = ApplyRadialDamage(z.X, z.Y, z.Radius, z.Damage, z.SlowPct, 0.7f, z.VulnPct, 0.7f);
-                    if (hitAny && z.LifestealOnHit) TryLifesteal(1, 1.8f);
+                    if (hitAny && z.LifestealOnHit) TryLifesteal(1, 2.8f);
                 }
             }
         }
@@ -2252,7 +2293,7 @@ namespace TimeSurvival.Core
                     float diff = Math.Abs(NormalizeAngle(ang - centerAngle));
                     if (diff > halfRad) continue;
                 }
-                DamageEnemy(e, rawDmg, 42f, 0f, 0f, 0f);
+                DamageEnemy(e, rawDmg, 26f, 0f, 0f, 0f);
                 hitAny = true;
             }
             if (hitAny)
@@ -2419,12 +2460,12 @@ namespace TimeSurvival.Core
                 }
             }
 
-            // Vampire Survivors random Heal (at ANY HP!) & Gold Pouch drops
-            float healChance = (PlayerHp <= PlayerMaxHp * 0.40f ? 0.060f : 0.022f) * ComputeLuckMult();
-            if (_tangyuanCooldown <= 0f && Rng.Drops.Chance(Math.Min(0.25f, healChance)))
+            // Restrained free heals so positioning & defensive/lifesteal choices truly matter (Option A)
+            float healChance = (PlayerHp <= PlayerMaxHp * 0.35f ? 0.018f : 0.006f) * ComputeLuckMult();
+            if (_tangyuanCooldown <= 0f && Rng.Drops.Chance(Math.Min(0.10f, healChance)))
             {
-                _tangyuanCooldown = 6.0f;
-                SpawnPickup("ITEM03", e.X - 10f, e.Y, 25);
+                _tangyuanCooldown = 18.0f;
+                SpawnPickup("ITEM03", e.X - 10f, e.Y, 20);
             }
             float bagChance = 0.028f * ComputeLuckMult();
             if (_goldBagCooldown <= 0f && Rng.Drops.Chance(Math.Min(0.20f, bagChance)))

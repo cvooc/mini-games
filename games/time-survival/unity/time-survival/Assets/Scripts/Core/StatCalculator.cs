@@ -118,7 +118,7 @@ namespace TimeSurvival.Core
             int m = Math.Max(0, Math.Min(120, effectiveMinute));
             if (m < GameCatalog.Waves15.Length) return GameCatalog.Waves15[m].HpMult;
             int dm = m - 14;
-            return 4.80f + (float)Math.Floor(14.5 * dm / (55.0 + dm) * 1000.0) / 1000f;
+            return 8.00f + (float)Math.Floor(16.0 * dm / (55.0 + dm) * 1000.0) / 1000f;
         }
 
         public static float Dgm(int effectiveMinute)

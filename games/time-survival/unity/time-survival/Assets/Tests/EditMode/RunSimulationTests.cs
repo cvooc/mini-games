@@ -600,8 +600,38 @@ namespace TimeSurvival.Tests
             var e = sim.SpawnEnemyAtRing("E01", EnemyKind.Normal, false, 40f, 0f);
             float startX = e.X;
             sim.HitPlayer(12);
-            Assert.GreaterOrEqual(sim.PlayerInvulnTimer, 0.64f);
-            Assert.Greater(e.X, startX + 60f, "Soft knockback pulse should push stacked non-boss enemy away on player hit.");
+            Assert.GreaterOrEqual(sim.PlayerInvulnTimer, 0.44f);
+            Assert.Greater(e.X, startX + 45f, "Soft knockback pulse should push stacked non-boss enemy away on player hit.");
+        }
+
+        [Test]
+        public void FlowField_RoutesAroundWallsAndAcrossBridges_AllStages()
+        {
+            // M01: player north of canal at (0, 1650), enemy south of canal at (0, 720) -> MUST steer toward x=+-920 stone bridges
+            var m01 = MapLayout.CreateForStage("M01");
+            var f01 = m01.GetFlowField();
+            f01.UpdateTarget(0f, 1650f, force: true);
+            Assert.IsTrue(f01.IsCellReachable(0f, 720f), "M01 south avenue should reach north bank via arched stone bridges.");
+            Assert.IsTrue(f01.SampleFlow(0f, 720f, out float fx1, out float fy1));
+            Assert.Greater(Math.Abs(fx1), 0.35f, $"M01 flow should route laterally toward bridges, got ({fx1:F2}, {fy1:F2}).");
+
+            // M02: player south of forest stream at (0, -1700), enemy north at (0, -700) -> MUST route toward x=+-860 wood bridges
+            var m02 = MapLayout.CreateForStage("M02");
+            var f02 = m02.GetFlowField();
+            f02.UpdateTarget(0f, -1700f, force: true);
+            Assert.IsTrue(f02.IsCellReachable(0f, -700f), "M02 village should reach south orchard via arched wood bridges.");
+            Assert.IsTrue(f02.SampleFlow(0f, -700f, out float fx2, out float fy2));
+            Assert.Greater(Math.Abs(fx2), 0.35f, $"M02 flow should steer laterally toward wood bridges, got ({fx2:F2}, {fy2:F2}).");
+
+            // M03: player inside courtyard at (0, 0), enemies outside white walls & across moat bridges must ALL be reachable!
+            var m03 = MapLayout.CreateForStage("M03");
+            var f03 = m03.GetFlowField();
+            f03.UpdateTarget(0f, 0f, force: true);
+            Assert.IsTrue(f03.IsCellReachable(-1260f, 520f), "M03 enemy outside west wall should route through west side gate.");
+            Assert.IsTrue(f03.IsCellReachable(-1950f, 350f), "M03 enemy across west moat should route over stone bridge + side gate.");
+            Assert.IsTrue(f03.IsCellReachable(0f, -1820f), "M03 enemy across south moat should route over south bridge + Moon Gate.");
+            Assert.IsTrue(f03.SampleFlow(-650f, -1080f, out float fx3, out float fy3));
+            Assert.Greater(fx3, 0.35f, $"M03 enemy outside south wall at (-650,-1080) should route EAST toward Moon Gate, got ({fx3:F2}, {fy3:F2}).");
         }
 
         [Test]
@@ -673,8 +703,9 @@ namespace TimeSurvival.Tests
                         if (lv10 == 0 && sim.ElapsedSeconds >= 600f) lv10 = sim.Level;
                     }
                 }
-                Console.WriteLine($"[BOT v26 Diff {diff}] t={sim.ElapsedSeconds:F1}s outcome={sim.Outcome} lv={sim.Level} (3m={lv3} 5m={lv5} 10m={lv10}) kills={sim.KillsAll} peakEnemies={peakEnemies} evo={sim.EvolvedWeaponLines.Count} weapons={sim.Weapons.Count}");
-                Assert.GreaterOrEqual(sim.ElapsedSeconds, 180f, $"Diff {diff} bot died too early at {sim.ElapsedSeconds:F1}s");
+                Console.WriteLine($"[BOT v27 Diff {diff}] t={sim.ElapsedSeconds:F1}s outcome={sim.Outcome} lv={sim.Level} (3m={lv3} 5m={lv5} 10m={lv10}) kills={sim.KillsAll} peakEnemies={peakEnemies} evo={sim.EvolvedWeaponLines.Count} weapons={sim.Weapons.Count}");
+                float minSurvival = diff == 1 ? 180f : 110f; // Option A: Diff 3 sharply pressures lightly-upgraded builds!
+                Assert.GreaterOrEqual(sim.ElapsedSeconds, minSurvival, $"Diff {diff} bot died too early at {sim.ElapsedSeconds:F1}s");
                 Assert.GreaterOrEqual(sim.KillsAll, 250, $"Diff {diff} bot kill count too low: {sim.KillsAll}");
             }
         }

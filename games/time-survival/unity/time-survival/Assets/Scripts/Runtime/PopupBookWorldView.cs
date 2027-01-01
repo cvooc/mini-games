@@ -474,12 +474,14 @@ namespace TimeSurvival.Runtime
             if (_cam != null)
             {
                 _cam.fieldOfView = DebugCfg.cameraFov;
-                _cam.farClipPlane = 180f;
+                _cam.nearClipPlane = 4.0f;
+                _cam.farClipPlane = 115f;
                 _cam.transform.rotation = Quaternion.Euler(DebugCfg.cameraTiltDeg, 0f, 0f);
             }
 
             _spriteShader = Shader.Find("Sprites/Default");
             _unlitSpriteMat = new Material(_spriteShader);
+            _unlitSpriteMat.renderQueue = 2060;
             _circleSprite = CreateProceduralCircleSprite(64);
             _softGlowSprite = CreateSoftGlowSprite(64);
             _magnetBellSprite = CreateMagnetBellSprite(64);
@@ -618,13 +620,26 @@ namespace TimeSurvival.Runtime
 
             if (_groundMat == null) return;
 
-            var floorTex = Resources.Load<Texture2D>($"Art/Stage/floor_{_activeStageId.ToLower()}")
-                           ?? Resources.Load<Texture2D>("Art/Stage/floor_m01");
-            if (floorTex != null)
+            if (_activeStageId == "M02" && _stageBuilder != null && _stageBuilder.WoodlandFloorTexture != null)
             {
-                floorTex.wrapMode = TextureWrapMode.Repeat;
-                _groundMat.mainTexture = floorTex;
-                _groundMat.mainTextureScale = new Vector2(GroundTiles, GroundTiles);
+                _groundMat.mainTexture = _stageBuilder.WoodlandFloorTexture;
+                _groundMat.mainTextureScale = new Vector2(9f, 9f);
+            }
+            else if (_activeStageId == "M03" && _stageBuilder != null && _stageBuilder.GardenFloorTexture != null)
+            {
+                _groundMat.mainTexture = _stageBuilder.GardenFloorTexture;
+                _groundMat.mainTextureScale = new Vector2(10f, 10f);
+            }
+            else
+            {
+                var floorTex = Resources.Load<Texture2D>($"Art/Stage/floor_{_activeStageId.ToLower()}")
+                               ?? Resources.Load<Texture2D>("Art/Stage/floor_m01");
+                if (floorTex != null)
+                {
+                    floorTex.wrapMode = TextureWrapMode.Repeat;
+                    _groundMat.mainTexture = floorTex;
+                    _groundMat.mainTextureScale = new Vector2(GroundTiles, GroundTiles);
+                }
             }
 
             Color floorTint;
@@ -635,27 +650,27 @@ namespace TimeSurvival.Runtime
 
             if (_activeStageId == "M02")
             {
-                // 年货大集: warm sunset terracotta-amber fairground
-                floorTint = new Color(1.00f, 0.96f, 0.90f, 1f);
-                fogCol = new Color(0.231f, 0.125f, 0.098f, 1f); // #3B2019
-                sunCol = new Color(1.00f, 0.839f, 0.612f, 1f);  // #FFD69C
-                skyAmb = new Color(0.56f, 0.38f, 0.28f, 1f);
-                eqAmb = new Color(0.45f, 0.28f, 0.20f, 1f);
-                grdAmb = new Color(0.30f, 0.18f, 0.14f, 1f);
-                shadowLeak = new Color(0.38f, 0.20f, 0.16f, 1f);
-                _stageGlowColor = new Color(1.00f, 0.54f, 0.20f, 0.42f);
+                // 梅林野集: calm warm-sage moonlight meadow so huts/plums/bamboo pop cleanly
+                floorTint = new Color(0.96f, 0.98f, 0.92f, 1f);
+                fogCol = new Color(0.118f, 0.145f, 0.125f, 1f);
+                sunCol = new Color(1.00f, 0.89f, 0.72f, 1f);
+                skyAmb = new Color(0.46f, 0.50f, 0.42f, 1f);
+                eqAmb = new Color(0.36f, 0.39f, 0.32f, 1f);
+                grdAmb = new Color(0.24f, 0.27f, 0.22f, 1f);
+                shadowLeak = new Color(0.22f, 0.28f, 0.22f, 1f);
+                _stageGlowColor = new Color(1.00f, 0.64f, 0.26f, 0.40f);
             }
             else if (_activeStageId == "M03")
             {
-                // 团圆小院: frosted snow-jade winter plum courtyard
-                floorTint = new Color(0.96f, 1.00f, 0.99f, 1f);
-                fogCol = new Color(0.098f, 0.188f, 0.220f, 1f); // #193038
-                sunCol = new Color(0.863f, 0.957f, 0.941f, 1f); // #DCF4F0
-                skyAmb = new Color(0.44f, 0.56f, 0.60f, 1f);
-                eqAmb = new Color(0.34f, 0.44f, 0.48f, 1f);
-                grdAmb = new Color(0.24f, 0.32f, 0.36f, 1f);
-                shadowLeak = new Color(0.20f, 0.32f, 0.38f, 1f);
-                _stageGlowColor = new Color(1.00f, 0.64f, 0.34f, 0.36f);
+                // 团圆小院: deep calm mossy-slate outer garden contrasting warm brick courtyard & emerald moat
+                floorTint = new Color(0.92f, 0.98f, 0.96f, 1f);
+                fogCol = new Color(0.086f, 0.138f, 0.158f, 1f);
+                sunCol = new Color(0.863f, 0.957f, 0.941f, 1f);
+                skyAmb = new Color(0.44f, 0.54f, 0.56f, 1f);
+                eqAmb = new Color(0.34f, 0.42f, 0.45f, 1f);
+                grdAmb = new Color(0.22f, 0.28f, 0.32f, 1f);
+                shadowLeak = new Color(0.20f, 0.30f, 0.36f, 1f);
+                _stageGlowColor = new Color(1.00f, 0.64f, 0.34f, 0.38f);
             }
             else
             {
@@ -913,26 +928,38 @@ namespace TimeSurvival.Runtime
             _groundRenderer.receiveShadows = true;
             _groundRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            // Outer dark mist apron plane extending past map walls so edges fade smoothly into night fog
+            // Hollow 4-strip OuterMistApron strictly OUTSIDE ±GroundHalfSize (ZERO overlap under GroundPlane = zero mobile Z-fighting!)
             var apron = new GameObject("OuterMistApron");
             apron.transform.SetParent(_worldRoot, false);
-            apron.transform.position = new Vector3(0f, -0.025f, 0f);
-            var amf = apron.AddComponent<MeshFilter>();
-            _apronRenderer = apron.AddComponent<MeshRenderer>();
-            const float ah = 58f;
-            var am = new Mesh
-            {
-                name = "OuterApronQuad",
-                vertices = new[] { new Vector3(-ah, 0f, -ah), new Vector3(ah, 0f, -ah), new Vector3(-ah, 0f, ah), new Vector3(ah, 0f, ah) },
-                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
-                uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one },
-                triangles = new[] { 0, 2, 1, 2, 3, 1 }
-            };
-            am.RecalculateBounds();
-            amf.sharedMesh = am;
+            apron.transform.position = new Vector3(0f, -0.42f, 0f);
             _apronMat = new Material(Shader.Find("Unlit/Color") ?? _spriteShader) { color = RenderSettings.fogColor };
-            _apronRenderer.sharedMaterial = _apronMat;
-            _apronRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            const float ah = 62f;
+            float ringW = ah - h;
+            void AddApronStrip(string n, float cx, float cz, float sx, float sz)
+            {
+                var st = new GameObject(n);
+                st.transform.SetParent(apron.transform, false);
+                st.transform.localPosition = new Vector3(cx, 0f, cz);
+                var smf = st.AddComponent<MeshFilter>();
+                var smr = st.AddComponent<MeshRenderer>();
+                float hsx = sx * 0.5f, hsz = sz * 0.5f;
+                var sm = new Mesh
+                {
+                    vertices = new[] { new Vector3(-hsx, 0f, -hsz), new Vector3(hsx, 0f, -hsz), new Vector3(-hsx, 0f, hsz), new Vector3(hsx, 0f, hsz) },
+                    normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
+                    uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one },
+                    triangles = new[] { 0, 2, 1, 2, 3, 1 }
+                };
+                sm.RecalculateBounds();
+                smf.sharedMesh = sm;
+                smr.sharedMaterial = _apronMat;
+                smr.shadowCastingMode = ShadowCastingMode.Off;
+                if (n == "ApronN") _apronRenderer = smr;
+            }
+            AddApronStrip("ApronN", 0f, h + ringW * 0.5f, ah * 2f, ringW);
+            AddApronStrip("ApronS", 0f, -h - ringW * 0.5f, ah * 2f, ringW);
+            AddApronStrip("ApronW", -h - ringW * 0.5f, 0f, ringW, h * 2f);
+            AddApronStrip("ApronE", h + ringW * 0.5f, 0f, ringW, h * 2f);
         }
 
         private void BuildCraftedStageMap(MapLayout layout)
@@ -966,6 +993,22 @@ namespace TimeSurvival.Runtime
                 if (p.GlowRadius > 0.05f)
                     AddGroundGlowDecal(root.transform, new Vector3(0f, 0f, -0.35f), p.GlowRadius, _stageGlowColor);
 
+                // Soft grounded contact shadow so every cutout standee sits firmly on the diorama table
+                if (p.SortOrder >= 6 && (p.SpritePath == null || !p.SpritePath.Contains("lotus")))
+                {
+                    var csGo = new GameObject("ContactShadow");
+                    csGo.transform.SetParent(root.transform, false);
+                    csGo.transform.localPosition = new Vector3(0f, 0.055f, -0.08f);
+                    csGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    float cRad = Mathf.Clamp(p.Scale * 2.1f, 0.9f, 3.2f);
+                    csGo.transform.localScale = new Vector3(cRad, cRad * 0.50f, 1f);
+                    var cssr = csGo.AddComponent<SpriteRenderer>();
+                    cssr.sharedMaterial = _unlitSpriteMat;
+                    cssr.sprite = _circleSprite;
+                    cssr.color = new Color(0.04f, 0.06f, 0.12f, 0.24f);
+                    cssr.sortingOrder = 1;
+                }
+
                 _activeProps[p.Id ?? $"MapProp_{i}"] = new SceneryPropObj
                 {
                     Go = root,
@@ -987,7 +1030,7 @@ namespace TimeSurvival.Runtime
             var shadowGo = new GameObject("Shadow");
             shadowGo.transform.SetParent(_heroRoot, false);
             shadowGo.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            shadowGo.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            shadowGo.transform.localPosition = new Vector3(0f, 0.062f, 0f);
             shadowGo.transform.localScale = new Vector3(1.12f, 0.60f, 1f);
             _heroShadow = shadowGo.AddComponent<SpriteRenderer>();
             _heroShadow.sharedMaterial = _unlitSpriteMat;
@@ -1001,7 +1044,7 @@ namespace TimeSurvival.Runtime
             // Persistent rotating hollow lantern-cloud aura for W07/WE07 (暖手炉)
             var hearthGo = new GameObject("HearthAura");
             hearthGo.transform.SetParent(_heroRoot, false);
-            hearthGo.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+            hearthGo.transform.localPosition = new Vector3(0f, 0.085f, 0f);
             hearthGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             _hearthAuraSr = hearthGo.AddComponent<SpriteRenderer>();
             _hearthAuraSr.sharedMaterial = _unlitSpriteMat;
@@ -1050,7 +1093,7 @@ namespace TimeSurvival.Runtime
         {
             var go = new GameObject("GlowDecal");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(localOffset.x, 0.025f, localOffset.z);
+            go.transform.localPosition = new Vector3(localOffset.x, 0.068f, localOffset.z);
             go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             go.transform.localScale = new Vector3(diameter, diameter * 0.85f, 1f);
             var sr = go.AddComponent<SpriteRenderer>();
@@ -2079,7 +2122,7 @@ namespace TimeSurvival.Runtime
             var shadowGo = new GameObject("Shadow");
             shadowGo.transform.SetParent(go.transform, false);
             shadowGo.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            shadowGo.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            shadowGo.transform.localPosition = new Vector3(0f, 0.062f, 0f);
             var sh = shadowGo.AddComponent<SpriteRenderer>();
             sh.sharedMaterial = _unlitSpriteMat;
             sh.sprite = _circleSprite;

@@ -141,6 +141,21 @@ namespace TimeSurvival.Editor
                 EditorUtility.SetDirty(waterMat);
             }
 
+            const string decalMatPath = "Assets/Resources/Materials/GroundDecal.mat";
+            var decalShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Resources/Shaders/GroundDecal.shader")
+                ?? Shader.Find("TimeSurvival/GroundDecal");
+            if (decalShader != null)
+            {
+                var decalMat = AssetDatabase.LoadAssetAtPath<Material>(decalMatPath);
+                if (decalMat == null)
+                {
+                    decalMat = new Material(decalShader);
+                    AssetDatabase.CreateAsset(decalMat, decalMatPath);
+                }
+                else decalMat.shader = decalShader;
+                EditorUtility.SetDirty(decalMat);
+            }
+
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             // Wide high 45-degree 3D Pop-up Book telephoto miniature camera
@@ -150,8 +165,8 @@ namespace TimeSurvival.Editor
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.075f, 0.125f, 0.259f, 1.0f); // #132042 calm night sky
             cam.fieldOfView = 32f;
-            cam.nearClipPlane = 0.5f;
-            cam.farClipPlane = 150f;
+            cam.nearClipPlane = 4.0f;
+            cam.farClipPlane = 115f;
             camGo.transform.position = new Vector3(0f, 26f, -26f);
             camGo.transform.rotation = Quaternion.Euler(45f, 0f, 0f);
             camGo.AddComponent<AudioListener>();

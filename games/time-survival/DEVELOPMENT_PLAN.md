@@ -437,3 +437,26 @@ powershell -ExecutionPolicy Bypass -File games/time-survival/unity/serve-webgl.p
    - 新增 [Assets/link.xml](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/link.xml) 保护核心与存档序列化类型；
    - 新增 [WECHAT_MINIGAME_GUIDE.md](file:///d:/workspace/github/mini-games/games/time-survival/docs/WECHAT_MINIGAME_GUIDE.md) 完整可行性调研、包体实测对照表与 CDN/AutoStreaming/ASTC 瘦身路线图。
 6. **验证结果（纯 C# Bot 压测）**：**`48 passed, 0 failed`**（零强化 Bot 在 `249.0s` 达 `Lv 26 / 1027 kills`，较旧版 `Lv 15 / 450 kills` 翻倍；Diff 3 在 `355.2s` 达 **`Lv 40 / 2664 kills`**）。
+
+## v27 更新记录（44×44 动态流场寻路 · 选项 A 阶梯难度重构 · 手机 Web 闪烁根治 · 三场景微缩沙盘精致化）
+
+1. **零 GC 动态 44×44 流场自动寻路**（[MapFlowField.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/MapFlowField.cs)、[MapLayout.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/MapLayout.cs)、[RunSimulation.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/RunSimulation.cs)）：
+   - 将 `44m × 44m` 地图烘焙为 `1.0m` 精度可通行网格，墙边附带贴边惩罚权重，使怪物自然从**门洞中央、牌坊正中、拱桥桥面中央**流畅通过。
+   - 仅当玩家跨入新格子时触发一次 8 邻域加权 Dijkstra（预分配最小堆零 GC，`<0.05ms`）；配合近距直线视距判断与 `0.28s` 轻卡滞检测，彻底根治撞墙/隔河原地踏步。
+2. **选项 A 阶梯难度与构筑博弈重构**（[GameCatalog.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/GameCatalog.cs)、[StatCalculator.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/StatCalculator.cs)、[RunSimulation.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Core/RunSimulation.cs)）：
+   - 收敛偏高的初始基础武器（`W01: 20/0.72s → 15/0.88s` 击退 `42→26`、`W02: 12/0.52s → 9/0.68s`、`W04/W09/W10/W11/W12` 同步微调），拉开升星与进化的质变差距。
+   - 强化怪物基础血攻与后期坡度（`Waves15` `HpMult` 平滑爬升至 `8.00×`、`DifficultyHpMult {1.00, 1.30, 1.70, 2.20, 2.85}`、`DifficultyDmgMult {1.00, 1.15, 1.32, 1.52, 1.75}`、`DifficultyFortuneMult {1.00, 1.25, 1.55, 1.90, 2.35}`）。
+   - 克制免费回血（普通击杀汤圆 `0.6% / 1.8%` 冷却 `18s` 回 `20 HP`，花灯台汤圆占比 `22%`，吸血冷却适度拉长），受击保护收敛为 `0.50s` 无敌 + `0.75m` 轻弹开，确保难度 I 有挑战可通、难度 II–V 明显压迫感递增。
+3. **手机 WebGL 16-bit 深度缓冲 Z-Fighting 闪烁全链路根治**：
+   - 新增 [GroundDecal.shader](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Resources/Shaders/GroundDecal.shader)（`ZWrite Off` + `Offset -1,-1` + `Queue=Geometry+10`），持久化 `GroundDecal.mat`；
+   - [StylizedWater.shader](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Resources/Shaders/StylizedWater.shader) 升级为 `Queue=Geometry+50` + `Offset -2,-2`；
+   - 主相机裁剪面收紧为 **`near=4.0f, far=115f`**（16-bit 深度精度提升 ~12×）；
+   - 将 `OuterMistApron` 重构为 **四条独立外裙框**（严格位于 `±22.2m` 地图外部 `y=-0.42f`，零重叠）；
+   - 所有程序化纹理启用 `mipChain=true`、`FilterMode.Trilinear` 与 `anisoLevel=4`，消除远景摩尔纹闪烁；阴影/光晕贴片统一抬升至 `0.055–0.085m`（`renderQueue=2060`）。
+4. **三场景精致微缩沙盘美学与布局重构**（[PapercraftStageBuilder.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/PapercraftStageBuilder.cs)、[PopupBookWorldView.cs](file:///d:/workspace/github/mini-games/games/time-survival/unity/time-survival/Assets/Scripts/Runtime/PopupBookWorldView.cs)）：
+   - 四周包覆深胡桃木色 + 烫金内边 **立体书沙盘底座边框（`DioramaTableRim`）**，所有建筑/树木/灯柱底部补齐柔和 **落地接触阴影（`ContactShadow`）**。
+   - 新增 **Catmull-Rom 连续曲线道路网格（`MapPathSpline`）**，告别生硬重叠矩形；
+   - **`M02 梅林野集`** 替换刺眼橘褐底图为 **温润水彩苔绿/暖米林地草坪**，S 形弯曲鹅卵石小道串联 4 组生活化茅屋农院；
+   - **`M03 团圆小院`** 替换浅青底图为 **清雅暗青苔石园**，与院内暖灰砖坪、深翡翠护院玉带河形成清晰三层明暗冷暖对比；
+   - **`M01 花灯街`** 重排为 4 个成簇坊市酒肆组团 + 中心八角花灯圆坛 + 亲水驳岸梅林。
+5. **验证结果**：纯 C# NUnit 与团结 EditMode 测试 **`49/49 Passed`**（新增 `FlowField_RoutesAroundWallsAndAcrossBridges_AllStages` 覆盖三图全桥全门）。
